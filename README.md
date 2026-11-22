@@ -160,7 +160,7 @@ An `.ngd` file holds a design together with the script that produced it. For 15 
 | N | 36 / 4 | MNL | 0.395655 | 0.395733 | +0.02% | 6 |
 | O | 36 / 3 | MNL | 0.1321 | 0.1286 | −2.7% | 16 |
 
-The new design has a lower criterion in 13 of 15 cases. The median reduction is 3.35% and the largest is 14.17%. The criterion rises by 0.02% for N and 4.36% for L. Generation took 1–418 seconds on the original desktop, with a median of 44 seconds. These are comparisons with saved designs. Native Ngene run times and time to a common quality threshold were not recorded. Six archived designs (A, B, E, G, I, M) violate one or more translated level-frequency bounds. Of the nine that meet the row and frequency rules, seven improved, with a median reduction of 2.62% across all nine.
+The new design has a lower criterion in 13 of 15 cases. The median reduction is 3.35% and the largest is 14.17%. The criterion rises by 0.02% for N and 4.36% for L. The Seconds column records DCE-design generation time on the original desktop, with a range of 1–418 seconds and a median of 44 seconds. Six archived designs (A, B, E, G, I, M) violate one or more translated level-frequency bounds. Of the nine that meet the row and frequency rules, seven improved, with a median reduction of 2.62% across all nine.
 
 An independent rerun from the [public 0.2.0 source](https://github.com/czaj/DCE-design/tree/8ea83116ca33f500f402218c0b5c22165ae4ac0f) reproduced all 15 pairs of criterion values. A fresh evaluation at seed 73 favoured the same 13 new designs. The original study files are held by the project teams.
 
@@ -177,6 +177,18 @@ With the toolbox's own conventions (constants in the criterion, a respondent ans
 | D (5 blocks of 4) | 1.256 | 1.401 | 1.237 |
 
 In the third case the surrogate search alone gave a design that was worse for the panel model than Ngene's; the stage on the panel criterion itself corrected that. Ngene's designs were made for the criterion of the first table, so this second table shows what the two stages do; it is not a comparison of the two programs.
+
+### Time to the same D-error on one computer
+
+We reran three fixed-prior MNL studies (J, K and O above) on the same Intel Core i9-13900KS. We chose cases where DCE-design had matched or improved on the archived score under the study constraints. Both programs used the same study specification, included the status quo constant in the criterion and generated their own starting designs. Ngene Desktop 1.4.0.24011 ran the original swap settings once per study for one hour. DCE-design 0.2.1 ran in MATLAB R2026b on one thread.
+
+| Design | Best Ngene D-error in 1 h (target) | Ngene time to target | DCE-design time to target | Best DCE-design D-error in 1 h | Reduction after 1 h |
+|---|---:|---:|---:|---:|---:|
+| J | 0.061585 | 23 min 23 s | 3.182 s | 0.061127 | 0.74% |
+| K | 0.274326 | 30 min 47 s | 0.417 s | 0.260009 | 5.22% |
+| O | 0.130702 | 55 min 02 s | 2.514 s | 0.127911 | 2.14% |
+
+Time to target runs from the start of computation to the first design at or below the target, using Ngene's six displayed decimal places. DCE-design times are medians over seeds 1, 2 and 3. The full default calls, including final evaluation and blocking, took 54, 33 and 36 seconds respectively (medians). For the one-hour comparison, DCE-design continued with independent starts and kept the best design found within 3,600 seconds. An independent MNL calculation reproduced the scores of all nine first qualifying designs from MATLAB and all three of its one-hour designs.
 
 ## Two designs from a project-specific Python search
 
