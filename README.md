@@ -243,7 +243,11 @@ If you use the toolbox, please cite it:
 
 and record the version, seed, specification, command, starting cards (if supplied) and draw method. The methods it builds on are listed in [FEATURES.md](FEATURES.md); the blocking criterion is that of Bliemer, Hess, Collins & Amaris (2026) and the orthogonal arrays are found with the algorithm of Xu (2002).
 
+### Method-specific citations
+
+For panel mixed-logit designs, cite Bliemer & Rose (2010), *Construction of experimental designs for mixed logit models allowing for correlation across choice observations*. For Bayesian efficiency approximations, cite Bliemer, Rose & Hess (2008). For mixed-level orthogonal arrays, cite Xu (2002). For the non-orthogonal blocking criterion, cite Bliemer, Hess, Collins & Amaris (2026). Full references and the scope of each algorithm are in [Methods and sources](FEATURES.md).
+
 #
-The codes are published under a Creative Commons Attribution 4.0 License. This means that you are free to use, share, or modify these codes for any purpose, even commercially. What we ask in return is that you acknowledge the source of the codes or reference one of our papers (see czaj.org/research for details).
+The codes are published under a Creative Commons Attribution 4.0 License. This means that you are free to use, share, or modify these codes for any purpose, even commercially. See the citation guidance in this README for the software and the methods you used.
 
 The codes come with no warranty. We test them against published results and against other software, as described above, but errors may remain; if you find one, or have a suggestion, please let us know. Related packages: [DCE](https://github.com/czaj/DCE) (estimation of discrete choice models), [CDM](https://github.com/czaj/CDM) (count data models) and [Tools](https://github.com/czaj/Tools).
