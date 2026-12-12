@@ -1,5 +1,7 @@
 # DCE-design
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25133465.svg)](https://doi.org/10.5281/zenodo.25133465)
+
 Experimental designs for discrete choice experiments in MATLAB: generate a design, block it, evaluate it, compare it with an existing one.
 
 The toolbox finds efficient designs: it minimises the D-error (or A-error) of a multinomial logit, a cross-sectional or a panel mixed logit model, or of a weighted combination of models, with fixed or Bayesian priors, under level-balance rules and constraints on the choice tasks. It also builds orthogonal and full factorial designs, reads Ngene scripts, and says what it notices about a specification and a design. Each design comes with its evaluation and checks. To reproduce the cards, keep the specification, starting design, seed, exact call and software versions. Use the same draw method and a fixed search budget in starts and passes. A wall-clock cutoff can stop a run at a different move.
@@ -239,9 +241,9 @@ Requires MATLAB R2022a or later (paged matrix functions) and the Statistics and 
 
 If you use the toolbox, please cite it:
 
-> Czajkowski, M. (2026). *DCE-design: experimental designs for discrete choice experiments in MATLAB* (version 0.2.1). https://github.com/czaj/DCE-design
+> Czajkowski, M. (2026). *DCE-design: experimental designs for discrete choice experiments in MATLAB* (version 0.2.1). Zenodo. https://doi.org/10.5281/zenodo.25133465
 
-and record the version, seed, specification, command, starting cards (if supplied) and draw method. The methods it builds on are listed in [FEATURES.md](FEATURES.md); the blocking criterion is that of Bliemer, Hess, Collins & Amaris (2026) and the orthogonal arrays are found with the algorithm of Xu (2002).
+The DOI covers all versions and resolves to the latest one; the DOI of each release is listed on its Zenodo page. Source code: https://github.com/czaj/DCE-design. Record the version, seed, specification, command, starting cards (if supplied) and draw method. The methods it builds on are listed in [FEATURES.md](FEATURES.md); the blocking criterion is that of Bliemer, Hess, Collins & Amaris (2026) and the orthogonal arrays are found with the algorithm of Xu (2002).
 
 ### Method-specific citations
 
