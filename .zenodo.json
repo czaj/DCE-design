@@ -1,0 +1,28 @@
+{
+  "title": "DCE-design: experimental designs for discrete choice experiments in MATLAB",
+  "upload_type": "software",
+  "description": "<p>Efficient (D-error; multinomial logit, cross-sectional and panel mixed logit, weighted models, Bayesian priors), orthogonal and full factorial designs for discrete choice experiments, with constraints, balanced blocking, evaluation of existing designs and a translator for Ngene scripts.</p><p>Please cite the software and report the version, the seed and the specification of the design.</p>",
+  "creators": [
+    {
+      "name": "Czajkowski, Mikołaj",
+      "affiliation": "University of Warsaw",
+      "orcid": "0000-0001-5118-2308"
+    }
+  ],
+  "license": "cc-by-4.0",
+  "access_right": "open",
+  "keywords": [
+    "discrete choice experiment",
+    "experimental design",
+    "D-efficiency",
+    "mixed logit",
+    "stated preferences",
+    "MATLAB"
+  ],
+  "language": "eng",
+  "communities": [
+    {
+      "identifier": "czaj"
+    }
+  ]
+}
