@@ -530,6 +530,8 @@ bad.model.utility.a = 'b_price*price + b_main*purpose';
 bad.model.utility.b = 'b_price*price + b_main*purpose';
 T = add(T, 'errors', 'Parameter that the design cannot identify', throws(@() dce_design(bad, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0), 'dce:search:notIdentified'), '');
 T = add(T, 'errors', 'Unknown option', throws(@() dce_design(specH, 'Restart', 2), 'dce:options:unknown'), '');
+T = add(T, 'errors', 'Options Parallel and Verbose with a value that has no meaning', ...
+    throws(@() dce_design(specH, 'Verbose', 0, 'Parallel', 'yes'), 'dce:options:value') && throws(@() dce_design(specH, 'Verbose', 'off'), 'dce:options:value'), '');
 bad = spQ;
 bad.altLevels.a.q = [1 2 3];
 T = add(T, 'errors', 'altLevels with a level for which a dummy coded attribute has no coefficient', ...

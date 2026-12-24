@@ -108,6 +108,22 @@ end
 if ~(isnumeric(o.MaxTime) && isscalar(o.MaxTime) && o.MaxTime > 0)
     dd_err('options:value', 'Option MaxTime must be a positive number of seconds.');
 end
+if isstring(o.Parallel) && isscalar(o.Parallel)
+    o.Parallel = char(o.Parallel);
+end
+if ischar(o.Parallel)
+    o.Parallel = lower(o.Parallel);
+    if ~any(strcmp(o.Parallel, {'auto', 'on', 'off'}))
+        dd_err('options:value', 'Option Parallel must be ''auto'', true or false.');
+    end
+elseif (islogical(o.Parallel) || isnumeric(o.Parallel)) && isscalar(o.Parallel)
+    o.Parallel = logical(o.Parallel);
+else
+    dd_err('options:value', 'Option Parallel must be ''auto'', true or false.');
+end
+if ~((isnumeric(o.Verbose) || islogical(o.Verbose)) && isscalar(o.Verbose))
+    dd_err('options:value', 'Option Verbose must be 0 (silent), 1 (summary) or 2 (progress).');
+end
 o.deadline = posixtime(datetime('now')) + o.MaxTime;
 end
 
