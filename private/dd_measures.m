@@ -41,7 +41,7 @@ for m = 1:C.M
     r.method = how;
     r.DerrorFixed = dd_crit(If, Mf, 'd');
     r.AerrorFixed = dd_crit(If, Mf, 'a');
-    ld = dd_logdet(If);
+    ld = dd_logdet(If, Mf.xs);
     if isfinite(ld)
         Om = inv(If);
         r.avc = Om;

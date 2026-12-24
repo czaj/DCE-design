@@ -59,7 +59,7 @@ for i = 1:numel(rsub)
     end
     % The noise-corrected estimate is a difference; if the sum over blocks is
     % not positive definite although the pooled estimate is, use the latter.
-    if ~isempty(ess) && ~isfinite(dd_logdet(It(:, :, 1, i))) && isfinite(dd_logdet(Ipool(:, :, i)))
+    if ~isempty(ess) && ~isfinite(dd_logdet(It(:, :, 1, i), Mm.xs)) && isfinite(dd_logdet(Ipool(:, :, i), Mm.xs))
         It(:, :, 1, i) = Ipool(:, :, i);
         pooled = true;
     end

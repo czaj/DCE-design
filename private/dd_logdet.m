@@ -1,8 +1,16 @@
-function ld = dd_logdet(A)
+function ld = dd_logdet(A, s)
 %DD_LOGDET Log-determinants of a stack of symmetric matrices. Internal.
 %   A is P-by-P-by-(anything). ld has size(A) with the first two dimensions
 %   removed (as a column for one page dimension). Pages that are not positive
 %   definite return -Inf. Uses an LDL' elimination vectorised over pages.
+%
+%   A pivot counts as zero when it is not above 1e-12 of the largest diagonal
+%   element. With ld = DD_LOGDET(A, s), s (P-by-1) being the size of the
+%   regressor behind each row and column (for example the largest level of a
+%   price), a pivot is also accepted when it passes the same test in the
+%   matrix with rows and columns divided by s. An information matrix is then
+%   not taken for singular only because one attribute is in millions and
+%   another is 0/1. The log-determinants themselves do not depend on s.
 
 sz = size(A);
 P = sz(1);
@@ -15,9 +23,17 @@ for j = 1:P
     scale = max(scale, abs(A(j, j, :)));
 end
 tol = 1e-12 * scale;
+if nargin > 1 && ~isempty(s)
+    s2 = reshape(s, [], 1).^2;
+    scaleS = zeros(1, 1, N);
+    for j = 1:P
+        scaleS = max(scaleS, abs(A(j, j, :)) / s2(j));
+    end
+    tol = min(tol, 1e-12 * scaleS .* reshape(s2, P, 1));
+end
 for j = 1:P
     d = A(j, j, :);
-    bad = bad | ~(d > tol);
+    bad = bad | ~(d > tol(min(j, end), 1, :));
     d(bad) = 1;
     ld = ld + log(d);
     if j < P

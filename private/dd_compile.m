@@ -728,6 +728,23 @@ Mm.zeroPrior = zeroPrior;
 Mm.eff = true(Mm.Pt, 1);
 Mm.exMode = 'nuisance';
 Mm.Peff = Mm.Pt;
+% Size of the regressor behind every parameter: its largest absolute value
+% over the levels (for a lognormal coefficient times the mean of the
+% coefficient, through which its parameters move the utility). With it
+% dd_logdet tells a parameter without information from one whose attribute is
+% only measured in large units.
+xs = zeros(P, 1);
+for t = 1:numel(tAlt)
+    v = abs(tConst(t));
+    for f = 1:tNF(t)
+        v = v * max(abs(tTab{t, f}));
+    end
+    xs(tPar(t)) = max(xs(tPar(t)), v);
+end
+ln = rdist == 2;
+xs(ln) = xs(ln) .* exp(b0(ln) + s0(ln).^2 / 2);
+xs(~(xs > 0) | ~isfinite(xs)) = 1;
+Mm.xs = [xs; xs(ridx)];
 end
 
 % =============================================================================

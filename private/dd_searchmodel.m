@@ -30,6 +30,9 @@ for m = 1:C.M
         Mm.Pr = 0;
         Mm.rdist(Mm.rdist ~= 2) = 0;     % lognormal coefficients stay marked: dd_draws gives the surrogate their means
         Mm.sdist(:) = 0;
+        ln = Mm.rdist == 2;              % the surrogate's parameters are the coefficients themselves
+        Mm.xs = Mm.xs(1:Mm.P);
+        Mm.xs(ln) = Mm.xs(ln) ./ exp(Mm.b0(ln) + Mm.s0(ln).^2 / 2);
         Mm.isBayes = any(Mm.bdist > 0);
         if ~Mm.isBayes
             Mm.stat = 'fixed';

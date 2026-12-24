@@ -15,23 +15,25 @@ n = size(It, 3);
 R = size(It, 4);
 eff = Mm.eff;
 allIn = all(eff);
+xs = Mm.xs;         % size of the regressors: keeps the test for a singular matrix independent of the units of the attributes
 if ~allIn && strcmp(Mm.exMode, 'known')
     It = It(eff, eff, :, :);
+    xs = xs(eff);
     allIn = true;
 end
 Pe = Mm.Peff;
 switch crit
     case 'd'
-        ld = reshape(dd_logdet(It), n, R);
+        ld = reshape(dd_logdet(It, xs), n, R);
         if ~allIn
-            nuisance = reshape(dd_logdet(It(~eff, ~eff, :, :)), n, R);
+            nuisance = reshape(dd_logdet(It(~eff, ~eff, :, :), xs(~eff)), n, R);
             valid = isfinite(ld) & isfinite(nuisance);
             ld(valid) = ld(valid) - nuisance(valid);
             ld(~valid) = -Inf;
         end
         fr = exp(-ld / Pe);
     case 'a'
-        ld = reshape(dd_logdet(It), n, R);
+        ld = reshape(dd_logdet(It, xs), n, R);
         fr = inf(n, R);
         ok = isfinite(ld);
         if any(ok(:))

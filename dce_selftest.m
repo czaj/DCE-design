@@ -204,6 +204,23 @@ A = pagemtimes(A, 'transpose', A, 'none') + eye(6);
 ld = dd_logdet(A);
 ldRef = arrayfun(@(i) log(det(A(:, :, i))), (1:40)');
 T = add(T, 'information', 'Batched log-determinant', max(abs(ld - ldRef)) < 1e-10 && dd_logdet(zeros(3)) == -Inf, '');
+% the unit of an attribute must not decide whether a model counts as identified
+spU = struct();
+spU.alternatives = {'a', 'b'};
+spU.rows = 12;
+spU.attributes.price = [1 2 3 4];
+spU.attributes.q = [0 1];
+spU.dominance = false;
+spU.model.utility = struct('a', 'b_p*price + b_q*q', 'b', 'b_p*price + b_q*q');
+spU.model.priors = struct('b_p', -0.4, 'b_q', 0.5);
+VU = [1 0 3 1; 2 1 1 0; 3 0 2 1; 4 1 1 0; 1 1 4 0; 2 0 4 1; 3 1 2 0; 4 0 3 1; 1 0 2 1; 2 1 3 0; 3 1 4 0; 4 0 1 1];
+rU1 = dce_evaluate(spU, VU, 'Verbose', 0);
+spU.attributes.price = [1 2 3 4] * 1e6;
+spU.model.priors.b_p = -0.4e-6;
+rU6 = dce_evaluate(spU, VU .* [1e6 1 1e6 1], 'Verbose', 0);
+T = add(T, 'information', 'A price in millions instead of units: identified, the D-error scales with the unit, the same t-ratios', ...
+    rU6.models.identified && abs(rU6.models.Derror * 1e6 / rU1.models.Derror - 1) < 1e-9 && max(abs(rU6.models.tRatio ./ rU1.models.tRatio - 1)) < 1e-9, ...
+    sprintf('%.6f', rU6.models.Derror * 1e6));
 
 % Bayesian draws
 spB = specH;

@@ -709,9 +709,15 @@ st.LOBOratio = st.DerrorLOBO / st.Derror;
 end
 
 function ld = logdetPD(A)
+% The rank is judged on the matrix scaled to a unit diagonal, so that the
+% verdict does not depend on the units of the regressors.
 A = (A + A') / 2;
 [Rc, flag] = chol(A);
-if flag ~= 0 || rank(A) < size(A, 1)
+if flag == 0
+    s = sqrt(diag(A));
+    flag = rank(A ./ (s * s')) < size(A, 1);
+end
+if flag ~= 0
     ld = -Inf;
 else
     ld = 2 * sum(log(diag(Rc)));
