@@ -6,7 +6,8 @@ function T = bench_ngene_designs(files, outFile, varargin)
 %   (Ngene's conventions kept), evaluates Ngene's design, generates a design
 %   for the same specification and evaluates it in the same way. files is a
 %   cell array of paths or a folder (searched recursively).
-%   BENCH_NGENE_DESIGNS(files, outFile) also writes the table as CSV.
+%   BENCH_NGENE_DESIGNS(files, outFile) also writes the table as CSV and
+%   prints "Results saved to: <full path>".
 %   Further arguments are options of dce_design.
 %
 %   Columns: file, rows, blocks, models, status, D-error (or weighted
@@ -57,5 +58,7 @@ for i = 1:n
 end
 if nargin > 1 && ~isempty(outFile)
     writetable(T, outFile);
+    d = dir(outFile);
+    fprintf('Results saved to: %s\n', fullfile(d(1).folder, d(1).name));
 end
 end

@@ -3,8 +3,8 @@
 %
 % Run from this folder:  test_dce_block
 % or:  matlab -batch "cd('<this folder>'); test_dce_block"
+% (tests\run_tests.m runs it after dce_selftest)
 
-clear; clc;
 nFail = 0;
 tStart = tic;
 
