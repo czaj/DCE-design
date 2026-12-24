@@ -31,15 +31,25 @@ spec = dd_readspec(spec);
 nRows = [];
 useCons = true;
 maxRows = 20000;
+if mod(numel(varargin), 2) ~= 0
+    dd_err('options:type', 'Options must be name-value pairs.');
+end
 keep = true(1, numel(varargin));
 for i = 1:2:numel(varargin)
     switch lower(char(varargin{i}))
         case 'rows', nRows = varargin{i + 1}; keep([i i + 1]) = false;
-        case 'constraints', useCons = logical(varargin{i + 1}); keep([i i + 1]) = false;
+        case 'constraints', useCons = varargin{i + 1}; keep([i i + 1]) = false;
         case 'maxrows', maxRows = varargin{i + 1}; keep([i i + 1]) = false;
     end
 end
 varargin = varargin(keep);
+if ~(islogical(useCons) || isnumeric(useCons)) || ~isscalar(useCons)
+    dd_err('options:value', 'Option Constraints must be true or false.');
+end
+useCons = logical(useCons);
+if ~isnumeric(maxRows) || ~isscalar(maxRows) || ~(maxRows >= 2)
+    dd_err('options:value', 'Option MaxRows must be a number of at least 2.');
+end
 
 % compile once to learn the columns (rows and blocks are set afterwards)
 s0 = baseSpec(spec, 1e6);

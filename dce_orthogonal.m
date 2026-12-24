@@ -52,6 +52,9 @@ type = 'simultaneous';
 tries = 20;
 orders = 200;
 maxRows = [];
+if mod(numel(varargin), 2) ~= 0
+    dd_err('options:type', 'Options must be name-value pairs.');
+end
 keep = true(1, numel(varargin));
 for i = 1:2:numel(varargin)
     switch lower(char(varargin{i}))
@@ -68,6 +71,11 @@ elseif any(strcmp(type, {'seq', 'sequential'}))
     type = 'sequential';
 else
     dd_err('orthogonal:type', 'Type must be ''simultaneous'' or ''sequential''.');
+end
+for v = {tries, orders}
+    if ~isnumeric(v{1}) || ~isscalar(v{1}) || ~(v{1} >= 1) || v{1} ~= round(v{1})
+        dd_err('options:value', 'Options Tries and Orders must be positive integers.');
+    end
 end
 rowsWanted = 2;
 if isfield(spec, 'rows') && ~isempty(spec.rows)

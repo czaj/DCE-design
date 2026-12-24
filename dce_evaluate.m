@@ -31,6 +31,9 @@ function result = dce_evaluate(spec, design, varargin)
 
 spec = dd_readspec(spec);
 blocks = [];
+if mod(numel(varargin), 2) ~= 0
+    dd_err('options:type', 'Options must be name-value pairs.');
+end
 keep = true(1, numel(varargin));
 for i = 1:2:numel(varargin)
     if strcmpi(char(varargin{i}), 'Blocks')

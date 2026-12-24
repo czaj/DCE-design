@@ -21,9 +21,16 @@ function info = dce_check(spec, varargin)
 %   See also dce_design, dce_evaluate, dce_ngene.
 
 verbose = nargout == 0;
+if mod(numel(varargin), 2) ~= 0
+    error('dce:options:type', 'Options must be name-value pairs.');
+end
 for i = 1:2:numel(varargin)
     if strcmpi(char(varargin{i}), 'Verbose')
-        verbose = logical(varargin{i + 1});
+        verbose = varargin{i + 1};
+        if ~(islogical(verbose) || isnumeric(verbose)) || ~isscalar(verbose)
+            error('dce:options:value', 'Option Verbose must be true or false.');
+        end
+        verbose = logical(verbose);
     else
         error('dce:options:unknown', 'Unknown option ''%s''.', char(varargin{i}));
     end
