@@ -459,6 +459,10 @@ spLn.model.random = struct('b_q', 'lognormal(0.3)', 'b_c', 'normal(0.1)');
 rLn = dce_evaluate(spLn, [3 1 1 3; 3 3 1 1; 1 3 3 1; 2 1 1 2], 'Verbose', 0, 'EvalRandomDraws', 64);
 T = add(T, 'search', 'Dominance with a lognormal coefficient exp(-1 + 0.3 z): more of the attribute is better', ...
     isequal(rLn.checks.violations(:, 1)', [1 3 4]), mat2str(rLn.checks.violations(:, 1)'));
+spLn.model.priors = struct('b_c', -0.5);
+ckLn = dce_check(spLn);
+T = add(T, 'search', 'A lognormal coefficient without a prior is not announced as an attribute that does not matter', ...
+    any(contains(ckLn.notes, 'lognormal coefficient(s) b_q')) && ~any(contains(ckLn.notes, 'zero priors')), '');
 spLc = struct();
 spLc.alternatives = {'a', 'b', 'none'};
 spLc.rows = 12;

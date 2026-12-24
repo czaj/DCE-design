@@ -476,6 +476,11 @@ for m = 1:M
         C.notes{end + 1} = sprintf('Model %d: zero priors for %s (the design is then optimised as if these attributes did not matter).', ...
             m, strjoin(z, ', '));
     end
+    z = C.model(m).zeroPriorLn;
+    if ~isempty(z)
+        C.notes{end + 1} = sprintf(['Model %d: no prior for the lognormal coefficient(s) %s; the mean of the underlying normal is taken as 0, ' ...
+            'so the median coefficient is 1 in absolute value.'], m, strjoin(z, ', '));
+    end
 end
 C.spec = spec;
 C.hash = dd_spechash(spec);
@@ -724,7 +729,10 @@ if ~Mm.isBayes
 end
 Mm.stat = st;
 Mm.reg = reg;
-Mm.zeroPrior = zeroPrior;
+% a lognormal coefficient without a prior is not zero: the mean of the underlying normal is
+isLn = cellfun(@(nm) any(rdist(reg(strcmp(nm, {reg.name})).idx) == 2), zeroPrior);
+Mm.zeroPrior = zeroPrior(~isLn);
+Mm.zeroPriorLn = zeroPrior(isLn);
 Mm.eff = true(Mm.Pt, 1);
 Mm.exMode = 'nuisance';
 Mm.Peff = Mm.Pt;
