@@ -9,7 +9,10 @@ if isempty(p)
 end
 here = pwd;
 if ~ispc
-    if p(1) ~= '/'
+    if strcmp(p, '~') || strncmp(p, '~/', 2)
+        % ~ is the home folder, as in MATLAB's own functions
+        p = [getenv('HOME') p(2:end)];
+    elseif p(1) ~= '/' && p(1) ~= '~'
         p = fullfile(here, p);
     end
     return
