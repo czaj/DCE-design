@@ -6,8 +6,9 @@ function files = dce_export(result, folder, varargin)
 %                         per attribute of each alternative, in level values
 %     <name>_long.csv     one row per task and alternative: Task, Block,
 %                         Alternative, one column per attribute (fixed levels
-%                         of status-quo alternatives filled in; empty where an
-%                         alternative does not have the attribute)
+%                         of status-quo alternatives filled in; NaN, in the
+%                         workbook an empty cell, where an alternative does
+%                         not have the attribute)
 %     <name>.xlsx         sheets Design, Long, Labels (when spec.labels is
 %                         given), Models, Probabilities, LevelCounts, Notes
 %     <name>.json         everything in machine-readable form, including the

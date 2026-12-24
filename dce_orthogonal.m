@@ -31,7 +31,9 @@ function result = dce_orthogonal(spec, varargin)
 %     'Type'     'simultaneous' or 'sequential'
 %     'Tries'    20     attempts to find an orthogonal array for a given size
 %     'Orders'   200    row orders tried for the other alternatives (sequential)
-%     'MaxRows'  4 times the first suitable number of rows
+%     'MaxRows'  4 times the smallest number of rows an array for these
+%                columns can have, or the first suitable number at or above
+%                spec.rows if that is larger
 %     'Seed'     1
 %     and the evaluation options of dce_design.
 %

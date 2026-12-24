@@ -20,8 +20,11 @@ function result = dce_evaluate(spec, design, varargin)
 %           - a result struct of dce_design, or a .csv / .xlsx / .ngd file.
 %
 %   Options (name-value, as in dce_design): 'Blocks' (vector), 'Seed',
-%   'EvalBayesDraws', 'EvalRandomDraws', 'PanelRespondents', 'Verbose', ...
-%   spec.rows is replaced by the number of rows of the design.
+%   'EvalBayesDraws', 'EvalRandomDraws', 'EvalPanelDraws',
+%   'EvalPanelRespondents', 'PanelBayesDraws', 'PanelIntegration',
+%   'PanelExactMax', 'DrawType', 'Verbose'. The options of the search are
+%   accepted and have no effect here. spec.rows is replaced by the number of
+%   rows of the design.
 %
 %   Use it to compare designs under the same priors, to check a design made
 %   elsewhere (for example in Ngene), or to re-evaluate a fielded design under

@@ -122,7 +122,7 @@ Given as name-value pairs or in `spec.search`.
 | `PanelDraws`, `EvalPanelDraws` | 32, 128 | panel models: draws per choice sequence in stage 2 of the search and for the reported values |
 | `PanelExactMax` | 5000 | panel models: a respondent's choice sequences are all listed when there are at most this many, otherwise simulated |
 | `PanelRespondents`, `EvalPanelRespondents` | 500, 2000 | panel models, when a respondent's choice sequences are more than `PanelExactMax` and are simulated: respondents on which the moves of stage 2 are screened, and respondents on which they are confirmed and from which the values are reported (separate samples) |
-| `PanelBayesDraws` | 16 | panel models: prior draws for the reported values |
+| `PanelBayesDraws` | 16 | panel models: prior draws for the reported values (cross-sectional mixed logit models use four times as many; both at most `EvalBayesDraws`) |
 | `PanelIntegration` | `'importance'` | `'prior'` is the usual simulation, with `EvalRandomDraws` draws shared by all sequences |
 | `Normalize` | on with several models | scale each model by its single-model reference design |
 | `Candidates` | 3 | best distinct designs that are fully evaluated before one is chosen |
