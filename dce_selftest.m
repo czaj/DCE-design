@@ -741,6 +741,12 @@ spR.model.priors = struct('b1', 0.5, 'b2', -0.3);
 rR = dce_evaluate(spR, [0 1 2 1; 1 2 0 0; 2 0 1 2; 0 0 1 1], 'Verbose', 0);
 T = add(T, 'evaluation', 'Columns of a design table whose names differ only in upper and lower case are kept apart', ...
     abs(dce_evaluate(spR, rR.design, 'Verbose', 0).objective - rR.objective) < 1e-12, '');
+spR.attributes = struct('Block', [0 1 2], 'x', [0 1 2]);
+spR.model.utility = struct('a', 'b1*Block + b2*x', 'b', 'b1*Block + b2*x');
+rR = dce_evaluate(spR, [0 1 2 1; 1 2 0 0; 2 0 1 2; 0 0 1 1], 'Verbose', 0);
+fr = dce_export(rR, tmp, 'Name', 'block_attribute', 'Verbose', false);
+T = add(T, 'export', 'An attribute called Block does not collide with the block column of the long file', ...
+    isequal(readtable(fr.long).Properties.VariableNames, {'Task', 'Block', 'Alternative', 'Block_1', 'x'}), '');
 for constructed = {rFr2, rOb, rOs}
     x = constructed{1};
     files = dce_export(x,tmp,'Name',x.spec.type,'Verbose',false);

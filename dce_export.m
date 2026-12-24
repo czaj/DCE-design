@@ -84,7 +84,9 @@ for j = 1:J
 end
 long = table(repelem((1:S)', J), repelem(result.blocks, J), repmat(result.alternatives(:), S, 1), ...
     'VariableNames', {'Task', 'Block', 'Alternative'});
-long = [long array2table(L, 'VariableNames', att)];
+% an attribute called Task, Block or Alternative gets a number, as in the design table
+attVar = matlab.lang.makeUniqueStrings(att, {'Task', 'Block', 'Alternative'});
+long = [long array2table(L, 'VariableNames', attVar)];
 
 files = struct();
 if any(strcmp(fmt, 'csv'))
@@ -122,7 +124,7 @@ if any(strcmp(fmt, 'xlsx'))
                 txt = repmat({''}, height(long), 1);
                 [tf, loc] = ismember(L(:, a), lv);
                 txt(tf) = C.labels.(att{a})(loc(tf));
-                lab.(att{a}) = txt;
+                lab.(attVar{a}) = txt;
             end
         end
         writetable(lab, files.xlsx, 'Sheet', 'Labels');
