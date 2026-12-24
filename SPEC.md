@@ -67,7 +67,7 @@ The same as JSON:
 | `rows` | yes | Number of choice tasks in the design. Not needed for `type = 'full'`; a lower bound for orthogonal designs. |
 | `blocks` | no | Number of blocks; each respondent answers one. Default 1. |
 | `attributes` | yes | `name -> vector of levels` (numbers). An attribute with one level is a constant. |
-| `altLevels` | no | `alternative -> attribute -> levels`, when an alternative uses other levels than `attributes`. |
+| `altLevels` | no | `alternative -> attribute -> levels`, when an alternative uses other levels than `attributes`. For a dummy or effects coded attribute they must be among the levels in `attributes` (the coefficients belong to those). |
 | `fixed` | no | `alternative -> attribute -> value`: the attribute is constant in that alternative (status quo, opt-out). |
 | `scenario` | no | Attributes that describe the choice context: one design column shared by all alternatives. |
 | `base` | no | `attribute -> level`: base level for dummy and effects coding. Default: the **first** level listed. |
@@ -81,11 +81,11 @@ The same as JSON:
 | `reject` | no | Expressions; a task is infeasible if any is true. |
 | `require` | no | Expressions; a task is infeasible unless all are true. |
 | `dominance` | no | `'auto'` (default), `true`, `false`, or a list of alternatives. See [Dominance](#dominance-identical-alternatives-repeated-tasks). |
-| `maxProb` | no | Reject tasks in which one alternative's choice probability at the prior means exceeds this. |
+| `maxProb` | no | Reject tasks in which one alternative's choice probability exceeds this. The probability is that of the first model, computed as a multinomial logit at the prior means of its coefficients (for a mixed logit the reported `maxProbability` averages over the random coefficients and can differ a little). |
 | `balance` | no | `'strict'` (default): every level of a column appears equally often (as equally as the number of rows allows). `'none'`: no restriction. |
 | `frequency` | no | `attribute -> struct` with `exact`, or `min` and/or `max` (one number, or one per level): overrides `balance` for that attribute. |
 | `unique` | no | `true` (default): no choice task may be repeated. |
-| `mirror` | no | `true` (default): a task that equals another after exchanging two interchangeable alternatives counts as a repeat. |
+| `mirror` | no | `true` (default): a task that equals another after exchanging two interchangeable alternatives counts as a repeat. The interchangeable pairs are those that the dominance check compares and that have the same levels, so with `dominance = false` no mirror images are detected; with three or more such alternatives only exchanges of two of them are detected, not rotations. |
 | `panelUnit` | no | `'block'` (default): in panel models a respondent answers one block. `'design'`: every row (Ngene's convention). |
 | `start` | no | Starting design: a table, a matrix of level values, a result struct, or a `.csv` / `.xlsx` / `.ngd` file. |
 | `search` | no | Options of `dce_design` (see README), e.g. `{"Seed": 3, "Restarts": 8}`. |

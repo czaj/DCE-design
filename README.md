@@ -109,16 +109,19 @@ Given as name-value pairs or in `spec.search`.
 | `Kicks` | 3; 1 for costly problems | perturb-and-reoptimise rounds per start |
 | `Method` | `'auto'` | `'swap'`, `'rowexchange'`, `'both'` or `'exhaustive'`; see Search above and SPEC.md |
 | `CandidateMax`, `ExhaustiveMax` | 3000, 2e6 | candidate tasks for row exchange; largest number of designs an exhaustive search will evaluate |
-| `MaxTime` | Inf | seconds; the best design so far is then returned (the result says so) |
-| `Parallel` | `'auto'` | `'auto'` uses an open parallel pool, `true` opens one, `false` never |
+| `KickSize`, `MaxPasses`, `Tol` | 4, 200, 1e-9 | random exchanges per perturbation; most passes of one local search; relative improvement that counts |
+| `MaxTime` | Inf | seconds; after that every start ends with the pass it is in (a start that has not begun still makes one pass), and the best design so far is blocked, evaluated and returned (the result says so). The call therefore takes longer than `MaxTime` |
+| `Parallel` | `'auto'` | `'auto'` uses an open parallel pool, `true` opens one, `false` never (a pool needs the Parallel Computing Toolbox; without it the starts run one after another) |
 | `Start` | — | starting design: level values, a table, a result, or a file |
 | `BayesDraws`, `EvalBayesDraws` | 128, 2048 | prior draws in the search and for the reported values |
 | `RandomDraws`, `EvalRandomDraws` | 128, 1000 | random-coefficient draws of cross-sectional mixed logit models (`rp`) |
+| `DrawType` | `'sobol'` | `'sobol'` (scrambled Sobol points) or `'halton'` (randomised Halton points) for the prior and random-coefficient draws |
 | `ScreenDraws`, `ScreenTop`, `FullCheck` | 8, 4, false | Bayesian search: draws used to rank moves, moves confirmed on all draws, and an optional final pass that evaluates every move on all draws |
 | `PanelSurrogate` | `'mnl'` | how a panel model enters stage 1 of the search: multinomial logit at the prior means, or `'rp'` |
 | `PanelPolish` | 3 | passes of stage 2, on the panel criterion itself (0 switches it off) |
 | `PanelDraws`, `EvalPanelDraws` | 32, 128 | panel models: draws per choice sequence in stage 2 of the search and for the reported values |
-| `PanelRespondents`, `EvalPanelRespondents` | 500, 2000 | panel models, when a respondent's choice sequences are more than `PanelExactMax` (5000) and are simulated: respondents on which the moves of stage 2 are screened, and respondents on which they are confirmed and from which the values are reported (separate samples) |
+| `PanelExactMax` | 5000 | panel models: a respondent's choice sequences are all listed when there are at most this many, otherwise simulated |
+| `PanelRespondents`, `EvalPanelRespondents` | 500, 2000 | panel models, when a respondent's choice sequences are more than `PanelExactMax` and are simulated: respondents on which the moves of stage 2 are screened, and respondents on which they are confirmed and from which the values are reported (separate samples) |
 | `PanelBayesDraws` | 16 | panel models: prior draws for the reported values |
 | `PanelIntegration` | `'importance'` | `'prior'` is the usual simulation, with `EvalRandomDraws` draws shared by all sequences |
 | `Normalize` | on with several models | scale each model by its single-model reference design |
@@ -129,7 +132,7 @@ Given as name-value pairs or in `spec.search`.
 
 ## How it was checked
 
-`dce_selftest` (under a minute) must pass after any change:
+`dce_selftest` (one to two minutes) must pass after any change; `tests/run_tests.m` runs it together with the blocking tests (`matlab -batch "run('tests/run_tests.m')"` from the repository folder):
 
 - **Published designs.** The four designs of Bliemer, Rose & Chorus (2017) give their D-errors (0.304, 0.076, 0.057, 0.064) and their numbers of tasks with a dominated alternative (8, 5, 2, 0 of 8). Three designs from Hole's `dcreate` give their D-efficiencies to ten digits, with linear and dummy coding. The design of Zwerina, Huber & Kuhfeld gives 27^(−1/2) under effects coding.
 - **Information matrices.** For the multinomial logit, the cross-sectional and the panel mixed logit (normal, lognormal, uniform and triangular coefficients), the information matrix equals minus the numerical second derivative of the expected log-likelihood (relative error below 2e-6). The panel information from simulated respondents agrees with the one from all choice sequences.
@@ -137,7 +140,7 @@ Given as name-value pairs or in `spec.search`.
 - **MNL standard errors.** Choices are simulated and the multinomial logit is re-estimated 300 times. The spread of the estimates matches the predicted standard errors (ratios 0.97–1.06).
 - **Panel mixed logit standard errors.** An independent check fits 600 synthetic samples of 1,500 respondents, with five choices per person and a normally distributed coefficient. The ratios of the empirical standard deviations to the toolbox predictions were 1.002 for the constant, 1.027 for the mean and 0.965 for the spread. To reproduce this optional check, run `python tests/validate_panel_se.py` with MATLAB, NumPy and SciPy available.
 - **Search.** On two problems small enough to enumerate (46,656 and 25,344 designs) the default search finds the global optimum. Constraints, level frequencies, duplicates, reproducibility and the running objective are checked on generated designs.
-- **Orthogonal arrays.** The construction finds L8, L9, L12 (2^11), L16 (4^5), L18 (2 × 3^7) and L36 (3^4 × 2^2).
+- **Orthogonal arrays.** The construction finds L8, L9, L12 (2^11), L16 (4^5), L18 (2 × 3^7) and L36 (3^4 × 2^2). It is a search, and it does not find every array that exists: with the default 20 tries it missed, for example, 27 and 36 rows with eight or thirteen three-level columns, 32 rows with 31 two-level or nine four-level columns, 49 rows with eight seven-level columns and 64 rows with eight four-level columns. `dce_orthogonal` then tries the next sizes and, if none works, returns the most nearly orthogonal array and says in the result that the design is not orthogonal.
 - **Ngene.** The script and design printed in Bliemer et al. (2026) give the same D-error through the translator as through a native specification. Two Bayesian designs that Ngene saved together with their scripts evaluate here to D-errors 0.0937 and 0.1433; Ngene had reported 0.0936 and 0.1433.
 
 ## Compared with designs made in Ngene
@@ -231,7 +234,8 @@ For two alternatives both searches retained exactly the same marginal level coun
 | `dce_*.m` | public functions |
 | `private/` | the engine (`dd_*.m`) |
 | `examples/` | runnable examples |
-| `tests/` | `run_tests.m`, `bench_ngene_designs.m` (compare with designs saved by Ngene) |
+| `tests/` | `run_tests.m` (all tests), `bench_ngene_designs.m` (compare with designs saved by Ngene), `validate_panel_se.py` (optional check of panel standard errors; needs Python) |
+| `test_dce_block.m` | tests and worked example of `dce_block` (the published hotel design); run by `tests/run_tests.m` |
 | `SPEC.md`, `AGENTS.md`, `FEATURES.md` | specification reference, guide for AI agents, feature comparison |
 | `CITATION.cff`, `LICENSE` | how to cite; licence (CC BY 4.0) |
 

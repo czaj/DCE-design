@@ -58,7 +58,9 @@ Within MATLAB the same steps are `dce_check(spec)`, `r = dce_design(spec)`, `dce
 
 | Identifier | Meaning | What to do |
 |---|---|---|
+| `dce:spec:file`, `dce:spec:json` | specification file not found, or not valid JSON | check the path (relative paths start at MATLAB's current folder) and the JSON |
 | `dce:spec:unknownField` | misspelt or unsupported field | fix the name (the message lists the known ones) |
+| `dce:spec:<field>` | any other problem with one field (`alternatives`, `attributes`, `altLevels`, `fixed`, `base`, `models`, `weights`, `blocks`, `type`, ...) | the message names the field and what it expects |
 | `dce:spec:priors`, `dce:spec:random` | wrong number or form of priors | one entry per non-base level; see SPEC.md |
 | `dce:spec:utility` | utility string not understood | `par[.dummy] * attr * attr + ...` |
 | `dce:spec:constraint` | expression refers to an unknown name or has bad syntax | use `alternative.attribute` |
@@ -67,9 +69,11 @@ Within MATLAB the same steps are `dce_check(spec)`, `r = dce_design(spec)`, `dce
 | `dce:search:infeasible` | constraints (with level balance) leave too few tasks | the message says which rule excludes what; relax it or use `frequency` bounds |
 | `dce:search:notIdentified` | a parameter has no variation between alternatives | drop it or change the utility |
 | `dce:search:exhaustive` | the problem is too large for `Method = 'exhaustive'` | use the default method |
+| `dce:options:unknown`, `dce:options:value` | misspelt option, or a value it cannot take | see the options table in README.md |
+| `dce:design:file` | design file (to evaluate, or to start from) not found | check the path |
 | `dce:design:blocks` | missing or invalid block assignments | supply finite numeric block labels for each task |
-| `dce:design:levels`, `dce:design:columns` | a design to evaluate does not match the specification | check column names and level values |
-| `dce:ngene:unsupported` | Ngene feature not supported | write the specification directly |
+| `dce:design:levels`, `dce:design:columns`, `dce:design:rows` | a design to evaluate or to start from does not match the specification | check column names, level values and the number of rows |
+| `dce:ngene:unsupported`, `dce:ngene:syntax` | Ngene feature not supported, or script not understood | write the specification directly |
 | `dce:export:exists` | output file exists | new name or folder |
 
 ## Checking the installation
@@ -77,4 +81,4 @@ Within MATLAB the same steps are `dce_check(spec)`, `r = dce_design(spec)`, `dce
 ```
 matlab -batch "addpath('<toolbox>'); dce_selftest"
 ```
-All checks must pass (about a minute). Run it after any change to the toolbox.
+All checks must pass (one to two minutes). Run it after any change to the toolbox; `tests/run_tests.m` runs it together with the blocking tests.
