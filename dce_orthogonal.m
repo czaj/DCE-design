@@ -120,6 +120,9 @@ end
 S0 = ceil(minRows / step) * step;
 if isempty(maxRows)
     maxRows = max(4 * step, S0);
+elseif ~isnumeric(maxRows) || ~isscalar(maxRows) || ~(maxRows >= S0)
+    dd_err('orthogonal:rows', ['MaxRows must be a number of at least %d: an orthogonal array for these columns needs a multiple of %d rows, ' ...
+        'and the design at least %d.'], S0, step, minRows);
 end
 found = false;
 bestA = [];

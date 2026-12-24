@@ -587,6 +587,8 @@ spOm.model.random = struct('b1', 'normal(0.2)');
 rOm = dce_orthogonal(spOm, 'Verbose', 0, 'Type', 'sequential', 'Orders', 20);
 T = add(T, 'designs', 'Sequential orthogonal design when the first model is a mixed logit', ...
     rOm.search.orthogonal && rOm.rows == 18 && rOm.models.identified, sprintf('D-error %.4f', rOm.models.Derror));
+T = add(T, 'errors', 'Orthogonal design: MaxRows below the smallest suitable number of rows', ...
+    throws(@() dce_orthogonal(spO, 'Verbose', 0, 'MaxRows', 12), 'dce:orthogonal:rows'), '');
 spOb = spO;
 spOb.blocks = 2;
 spOb.type = 'orthogonal';
