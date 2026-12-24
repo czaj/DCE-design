@@ -19,12 +19,20 @@ if nargin < 6
 end
 nW = 0;
 if isequal(o.Parallel, true) || (ischar(o.Parallel) && strcmpi(o.Parallel, 'on'))
+    if exist('gcp', 'file') ~= 2
+        dd_err('options:parallel', 'Parallel = true needs the Parallel Computing Toolbox. Leave Parallel at ''auto'' or set it to false.');
+    end
     p = gcp();
     nW = p.NumWorkers;
 elseif ischar(o.Parallel) && strcmpi(o.Parallel, 'auto')
-    p = gcp('nocreate');
-    if ~isempty(p)
-        nW = p.NumWorkers;
+    % without the Parallel Computing Toolbox (or a licence for it) there is no
+    % pool to use, and the starts run one after another
+    try
+        p = gcp('nocreate');
+        if ~isempty(p)
+            nW = p.NumWorkers;
+        end
+    catch
     end
 end
 Dall = cell(nRestarts, 1);
