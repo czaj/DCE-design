@@ -687,7 +687,7 @@ isRand = false(1, n);
 isBayes = false;
 for i = 1:n
     e = ent{i};
-    if ~isempty(regexp(e, '^ec\b', 'once', 'ignorecase'))
+    if ~isempty(regexp(e, '^ec\>', 'once', 'ignorecase'))
         error('dce:ngene:unsupported', 'Error components (parameter %s) are not supported.', par);
     end
     if any(strcmp(e, {'+', '-'}))

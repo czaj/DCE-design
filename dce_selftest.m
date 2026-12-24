@@ -502,7 +502,8 @@ C2 = dd_compile(s2);
 T = add(T, 'ngene', 'Composite script compiles', C2.M == 2 && C2.model(2).Pr == 4 && C2.model(1).isBayes && all(~C2.model(1).eff(strcmp(C2.model(1).thBase, 'c0'))), '');
 T = add(T, 'ngene', 'Unsupported Ngene features raise an error', ...
     throws(@() dce_ngene('design ;alts = a, b ;rows = 8 ;orth = ood ;model: U(a) = b1 * x[0,1] / U(b) = b1 * x $'), 'dce:ngene:unsupported') && ...
-    throws(@() dce_ngene('design ;alts = a, b ;rows = 8 ;eff = (ecpanel,d) ;model: U(a) = b1 * x[0,1] / U(b) = b1 * x $'), 'dce:ngene:unsupported'), '');
+    throws(@() dce_ngene('design ;alts = a, b ;rows = 8 ;eff = (ecpanel,d) ;model: U(a) = b1 * x[0,1] / U(b) = b1 * x $'), 'dce:ngene:unsupported') && ...
+    throws(@() dce_ngene('design ;alts = a, b ;rows = 8 ;eff = (mnl,d) ;model: U(a) = b1[0.1] * x[0,1] + s1[ec,0.5] / U(b) = b1 * x $'), 'dce:ngene:unsupported'), '');
 
 % errors
 T = add(T, 'errors', 'Unknown field', throws(@() dce_design(setfield(specH, 'row', 3), 'Verbose', 0), 'dce:spec:unknownField'), ''); %#ok<SFLD>
