@@ -690,6 +690,9 @@ T = add(T,'export','A collision on the last file leaves earlier destinations unt
     throws(@() dce_export(r1,tmp,'Name','collision'),'dce:export:exists') && ~isfile(fullfile(tmp,'collision_design.csv')), '');
 T = add(T,'evaluation','A blocked panel requires its actual assignment', ...
     throws(@() dce_evaluate(spP,removevars(rP.design,'Block'),'Verbose',0),'dce:design:blocks'), '');
+T = add(T, 'errors', 'A design file or starting design file that does not exist', ...
+    throws(@() dce_evaluate(specS, fullfile(tmp, 'no_such_design.csv'), 'Verbose', 0), 'dce:design:file') && ...
+    throws(@() dce_design(specS, 'Verbose', 0, 'Start', fullfile(tmp, 'no_such_design.csv')), 'dce:design:file'), '');
 for constructed = {rFr2, rOb, rOs}
     x = constructed{1};
     files = dce_export(x,tmp,'Name',x.spec.type,'Verbose',false);

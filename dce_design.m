@@ -102,6 +102,9 @@ if ~isempty(start)
     if isstruct(start) && isfield(start, 'design')
         start = start.design;
     elseif ischar(start) || (isstring(start) && isscalar(start))
+        if exist(char(start), 'file') ~= 2
+            dd_err('design:file', 'Starting design file not found: %s', char(start));
+        end
         [~, ~, ext] = fileparts(char(start));
         if strcmpi(ext, '.ngd')
             start = dce_readngd(char(start));

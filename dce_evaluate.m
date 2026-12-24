@@ -40,6 +40,9 @@ varargin = varargin(keep);
 
 if ischar(design) || (isstring(design) && isscalar(design))
     file = char(design);
+    if exist(file, 'file') ~= 2
+        dd_err('design:file', 'Design file not found: %s', file);
+    end
     [~, ~, ext] = fileparts(file);
     if strcmpi(ext, '.ngd')
         design = dce_readngd(file);
