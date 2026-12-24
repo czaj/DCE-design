@@ -684,6 +684,7 @@ T = add(T, 'export', 'A relative folder or file name is returned as a full path;
     isempty(txt) && isequal(fieldnames(fr), {'design'; 'long'; 'report'}) && all(cellfun(@isfile, struct2cell(fr))) && ...
     strcmp(fr.design, fullfile(tmpFull, 'relative', 'hotel_design.csv')) && isfile(repFile) && strcmp(repFile, fullfile(tmpFull, 'report_only.txt')), '');
 T = add(T, 'export', 'Existing files are not overwritten', throws(@() dce_export(r1, tmp, 'Name', 'hotel_test'), 'dce:export:exists'), '');
+T = add(T, 'export', 'An unknown format is an error', throws(@() dce_export(r1, tmp, 'Name', 'nothing', 'Formats', {'pdf'}), 'dce:export:format'), '');
 fclose(fopen(fullfile(tmp,'collision.xlsx'),'w'));
 T = add(T,'export','A collision on the last file leaves earlier destinations untouched', ...
     throws(@() dce_export(r1,tmp,'Name','collision'),'dce:export:exists') && ~isfile(fullfile(tmp,'collision_design.csv')), '');

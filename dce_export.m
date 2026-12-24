@@ -46,6 +46,10 @@ addParameter(p, 'Overwrite', false);
 addParameter(p, 'Verbose', true);
 parse(p, varargin{:});
 fmt = lower(cellstr(p.Results.Formats));
+unknownFmt = setdiff(fmt, {'csv', 'xlsx', 'json', 'mat', 'txt'});
+if ~isempty(unknownFmt)
+    error('dce:export:format', 'Unknown format ''%s''. Formats are csv, xlsx, json, mat and txt.', strjoin(unknownFmt, ''', '''));
+end
 stem = char(p.Results.Name);
 if isempty(stem)
     stem = regexprep(result.name, '[^A-Za-z0-9_\-]', '_');
