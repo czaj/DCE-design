@@ -712,6 +712,19 @@ T = add(T,'evaluation','A blocked panel requires its actual assignment', ...
 T = add(T, 'errors', 'A design file or starting design file that does not exist', ...
     throws(@() dce_evaluate(specS, fullfile(tmp, 'no_such_design.csv'), 'Verbose', 0), 'dce:design:file') && ...
     throws(@() dce_design(specS, 'Verbose', 0, 'Start', fullfile(tmp, 'no_such_design.csv')), 'dce:design:file'), '');
+spR = struct();
+spR.alternatives = {'a', 'b'};
+spR.rows = 4;
+spR.attributes.share = [0 1/3 2/3 1];
+spR.dominance = false;
+spR.model.utility = struct('a', 'bs*share', 'b', 'bs*share');
+spR.model.priors.bs = 0.8;
+VR = [0 1/3; 1/3 1; 2/3 0; 1 2/3];
+rR = dce_evaluate(spR, VR, 'Verbose', 0);
+writetable(rR.design, fullfile(tmp, 'thirds.csv'));
+T = add(T, 'evaluation', 'A design read from csv matches levels such as 1/3, which a text file does not hold exactly', ...
+    abs(dce_evaluate(spR, fullfile(tmp, 'thirds.csv'), 'Verbose', 0).objective - rR.objective) < 1e-12 && ...
+    throws(@() dce_evaluate(spR, [VR(1:3, :); 0.5 0], 'Verbose', 0), 'dce:design:levels'), '');
 for constructed = {rFr2, rOb, rOs}
     x = constructed{1};
     files = dce_export(x,tmp,'Name',x.spec.type,'Verbose',false);

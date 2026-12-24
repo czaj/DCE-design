@@ -27,6 +27,16 @@ D = zeros(size(V));
 for k = 1:C.K
     [tf, loc] = ismember(V(:, k), C.levels{k});
     if ~all(tf)
+        % a value that went through a text file can differ from its level in
+        % the last digits (a csv holds 1/3 as 0.333333333333333)
+        lv = reshape(C.levels{k}, 1, []);
+        rest = find(~tf);
+        [dist, near] = min(abs(V(rest, k) - lv), [], 2);
+        ok = dist <= 1e-9 * max(abs(lv));
+        loc(rest(ok)) = near(ok);
+        tf(rest(ok)) = true;
+    end
+    if ~all(tf)
         bad = unique(V(~tf, k))';
         dd_err('design:levels', '%s: column %s contains %s, not among its levels (%s).', where, C.colName{k}, mat2str(bad), mat2str(C.levels{k}));
     end
