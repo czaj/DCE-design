@@ -427,6 +427,36 @@ spQ3.model.utility = struct('sq', 'asc_sq + b_q.dummy*q + b_c*cost', 'a', 'b_q.d
 spQ3.model.priors = struct('asc_sq', 0.3, 'b_q', [0.4 0.7], 'b_c', -0.05);
 T = add(T, 'errors', 'Fewer distinct feasible tasks than rows', throws(@() dce_design(spQ3, 'Verbose', 0, 'Restarts', 1), 'dce:search:infeasible'), '');
 
+% lognormal coefficients: where a value of the coefficient is needed, it is
+% the coefficient's mean, not the prior (the mean of the underlying normal)
+spLn = struct();
+spLn.alternatives = {'a', 'b'};
+spLn.rows = 4;
+spLn.attributes.quality = [1 2 3];
+spLn.attributes.cost = [1 2 3];
+spLn.balance = 'none';
+spLn.model.type = 'rp';
+spLn.model.utility = struct('a', 'b_q*quality + b_c*cost', 'b', 'b_q*quality + b_c*cost');
+spLn.model.priors = struct('b_q', -1, 'b_c', -0.5);
+spLn.model.random = struct('b_q', 'lognormal(0.3)', 'b_c', 'normal(0.1)');
+rLn = dce_evaluate(spLn, [3 1 1 3; 3 3 1 1; 1 3 3 1; 2 1 1 2], 'Verbose', 0, 'EvalRandomDraws', 64);
+T = add(T, 'search', 'Dominance with a lognormal coefficient exp(-1 + 0.3 z): more of the attribute is better', ...
+    isequal(rLn.checks.violations(:, 1)', [1 3 4]), mat2str(rLn.checks.violations(:, 1)'));
+spLc = struct();
+spLc.alternatives = {'a', 'b', 'none'};
+spLc.rows = 12;
+spLc.blocks = 3;
+spLc.attributes.x = [0 1 2];
+spLc.attributes.cost = [10 20 30 40];
+spLc.maxProb = 0.95;
+spLc.model.type = 'rppanel';
+spLc.model.utility = struct('a', 'b_x*x + b_c*cost', 'b', 'b_x*x + b_c*cost', 'none', 'asc');
+spLc.model.priors = struct('b_x', 0.6, 'b_c', -3, 'asc', -0.5);
+spLc.model.random = struct('b_x', 'normal(0.4)', 'b_c', '-lognormal(0.4)');
+rLc = dce_design(spLc, 'Verbose', 0, 'Restarts', 2, 'Kicks', 0, 'PanelPolish', 0);
+T = add(T, 'search', 'Panel model with a lognormal cost coefficient -exp(-3 + 0.4 z): surrogate search and maxProb use its mean', ...
+    rLc.models.identified && rLc.checks.constraintsOK, sprintf('panel D-error %.4f', rLc.models.Derror));
+
 % =========================== 5. Ngene, export, errors ==========================
 ng = ['design' newline ';alts = hotel1*, hotel2*' newline ';rows = 18' newline ';eff = (mnl,d)' newline ...
     ';cond:' newline 'if(hotel1.purpose = 0, hotel2.purpose = 0), if(hotel1.purpose = 1, hotel2.purpose = 1)' newline ...

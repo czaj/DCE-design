@@ -129,11 +129,11 @@ end
 % ---- priors ----------------------------------------------------------------------
 for m = 1:C.M
     Mm = C.model(m);
-    if all(Mm.b0 == 0)
+    if all(dd_meanbeta(Mm) == 0)
         adv = add(adv, 'priors', 'warning', sprintf(['Model %s: all priors are zero. The design is then optimal only if no attribute matters ' ...
             '(all alternatives equally likely), and dominated alternatives cannot be detected. Even rough priors with the right signs help.'], Mm.name));
     end
-    ib = find(Mm.bdist == 1);
+    ib = find(Mm.bdist == 1 & Mm.rdist ~= 2);      % the sign of a lognormal coefficient does not depend on its prior
     wrong = zeros(size(ib));
     for q = 1:numel(ib)
         mu = Mm.ba(ib(q));

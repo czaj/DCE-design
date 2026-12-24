@@ -28,7 +28,7 @@ for m = 1:C.M
         Mm.thBase = Mm.parBase;
         Mm.ridx = zeros(1, 0);
         Mm.Pr = 0;
-        Mm.rdist(:) = 0;
+        Mm.rdist(Mm.rdist ~= 2) = 0;     % lognormal coefficients stay marked: dd_draws gives the surrogate their means
         Mm.sdist(:) = 0;
         Mm.isBayes = any(Mm.bdist > 0);
         if ~Mm.isBayes

@@ -49,6 +49,12 @@ for m = 1:C.M
         d.B = B;
         d.Sg = Sg(Mm.ridx, :);
     end
+    if strcmp(Mm.type, 'mnl') && any(Mm.rdist == 2)
+        % multinomial-logit surrogate of a panel model (dd_searchmodel): a
+        % lognormal coefficient enters with its mean, not with the mean of
+        % the underlying normal
+        d.B = dd_meanbeta(Mm, d.B);
+    end
     if ~strcmp(Mm.type, 'mnl')
         d.eta = standardise(uniformPoints(nRand, Mm.Pr, seed + 104729 * m + 1, method), Mm);
         d.Beta = cell(1, d.R);
