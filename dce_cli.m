@@ -11,8 +11,10 @@ function summary = dce_cli(specFile, outFolder, varargin)
 %
 %   Its field files holds the full paths of the files written. On failure it
 %   prints DCE_RESULT {"ok":false,"error":"dce:spec:...","message":"..."}
-%   and rethrows, so that  matlab -batch  exits with a non-zero status. This
-%   is the entry point meant for scripts and AI agents:
+%   and rethrows, so that  matlab -batch  exits with a non-zero status. Output
+%   files that exist already are an error (dce:export:exists) before the
+%   search starts, unless 'Overwrite' is true. This is the entry point meant
+%   for scripts and AI agents:
 %
 %     matlab -batch "addpath('<toolbox>'); dce_cli('spec.json','out')"
 %
@@ -31,6 +33,7 @@ try
     end
     evalFile = '';
     exportArgs = {};
+    given = struct('name', '', 'overwrite', false);
     keep = true(1, numel(varargin));
     for i = 1:2:numel(varargin)
         switch lower(char(varargin{i}))
@@ -39,14 +42,27 @@ try
                 keep([i i + 1]) = false;
             case {'name', 'overwrite'}
                 exportArgs = [exportArgs varargin(i:i + 1)]; %#ok<AGROW>
+                given.(lower(char(varargin{i}))) = varargin{i + 1};
                 keep([i i + 1]) = false;
         end
     end
     args = varargin(keep);
+    spec = dd_readspec(specFile);
+    if ~given.overwrite
+        % dce_export does not replace files: look for them now, not after the search
+        stem = char(given.name);
+        if isempty(stem)
+            stem = 'design';
+            if isfield(spec, 'name') && ~isempty(spec.name)
+                stem = regexprep(char(spec.name), '[^A-Za-z0-9_\-]', '_');
+            end
+        end
+        dd_checkfree(dd_fullpath(outFolder), stem, {'csv', 'xlsx', 'json', 'mat', 'txt'});
+    end
     if isempty(evalFile)
-        r = dce_design(specFile, 'Verbose', 0, args{:});
+        r = dce_design(spec, 'Verbose', 0, args{:});
     else
-        r = dce_evaluate(specFile, evalFile, 'Verbose', 0, args{:});
+        r = dce_evaluate(spec, evalFile, 'Verbose', 0, args{:});
     end
     files = dce_export(r, outFolder, exportArgs{:});
     summary = struct('ok', true, 'name', r.name, 'rows', r.rows, 'blocks', max(r.blocks), ...

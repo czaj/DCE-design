@@ -59,11 +59,7 @@ if ~isfolder(folder)
     mkdir(folder);
 end
 if ~p.Results.Overwrite
-    formats = {'csv','csv','txt','mat','json','xlsx'};
-    suffixes = {'_design.csv','_long.csv','_report.txt','.mat','.json','.xlsx'};
-    for k = find(ismember(formats,fmt))
-        target(folder, [stem suffixes{k}], false);
-    end
+    dd_checkfree(folder, stem, fmt);
 end
 C = dd_compile(evalSpec(result));
 S = result.rows;

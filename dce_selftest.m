@@ -756,6 +756,14 @@ fclose(fid);
 txt = evalc('sm = dce_cli(sj, fullfile(tmp, ''cli''), ''Restarts'', 3, ''Kicks'', 1);');
 T = add(T, 'export', 'JSON specification through dce_cli gives the same design', ...
     sm.ok && contains(txt, 'DCE_RESULT {') && abs(sm.objective - r1.objective) < 1e-12 && isfile(sm.files.xlsx), '');
+bad = specS;
+bad.reject = {'hotel1.price > 0'};          % the search would stop with dce:search:infeasible
+sb = fullfile(tmp, 'infeasible.json');
+fid = fopen(sb, 'w');
+fprintf(fid, '%s', jsonencode(bad));
+fclose(fid);
+txt = evalc('early = throws(@() dce_cli(sb, fullfile(tmp, ''cli'')), ''dce:export:exists'');');
+T = add(T, 'export', 'dce_cli reports existing output files before the search', early && contains(txt, 'DCE_RESULT {"ok":false'), '');
 txt = evalc('dce_cli(sj, fullfile(tmp, ''cli-eval''), ''Evaluate'', sm.files.design)');
 lines = splitlines(strtrim(txt));
 last = char(lines(end));
