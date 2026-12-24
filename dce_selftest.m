@@ -529,6 +529,10 @@ bad.model.utility.a = 'b_price*price + b_main*purpose';
 bad.model.utility.b = 'b_price*price + b_main*purpose';
 T = add(T, 'errors', 'Parameter that the design cannot identify', throws(@() dce_design(bad, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0), 'dce:search:notIdentified'), '');
 T = add(T, 'errors', 'Unknown option', throws(@() dce_design(specH, 'Restart', 2), 'dce:options:unknown'), '');
+bad = spQ;
+bad.altLevels.a.q = [1 2 3];
+T = add(T, 'errors', 'altLevels with a level for which a dummy coded attribute has no coefficient', ...
+    throws(@() dce_check(bad, 'Verbose', false), 'dce:spec:altLevels'), '');
 
 % =========================== 6. methods, other design types, advice ============
 % search method: chosen from the level-frequency rules

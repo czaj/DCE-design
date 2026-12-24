@@ -561,6 +561,11 @@ for j = 1:J
                 else
                     k = ctx.colIndex(j, ia);
                     src = ctx.levels{k}(:);
+                    if isCoded && ~all(ismember(src, ctx.G.(a)))
+                        dd_err('spec:altLevels', ['%s: attribute %s is %s coded, but spec.altLevels gives alternative %s the level(s) %s, which are not among ' ...
+                            'its levels (%s) and so have no coefficient. Add them to spec.attributes.%s.'], ...
+                            where, a, term.coding, ctx.alts{j}, num2str(setdiff(src', ctx.G.(a))), num2str(ctx.G.(a)), a);
+                    end
                 end
                 if isCoded
                     val = double(src == reg(ri).nb(e));
