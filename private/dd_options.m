@@ -86,6 +86,11 @@ o.DrawType = lower(char(o.DrawType));
 if ~any(strcmp(o.DrawType, {'sobol', 'halton'}))
     dd_err('options:value', 'Option DrawType must be ''sobol'' or ''halton''.');
 end
+if strcmp(o.DrawType, 'sobol') && ~(exist('sobolset', 'file') == 2 && license('test', 'Statistics_Toolbox'))
+    % Sobol points need the Statistics and Machine Learning Toolbox. Without
+    % it dd_draws uses Halton points; the options then say what was used.
+    o.DrawType = 'halton';
+end
 o.Method = lower(char(o.Method));
 if ~any(strcmp(o.Method, {'auto', 'swap', 'rowexchange', 'both', 'exhaustive'}))
     dd_err('options:value', 'Option Method must be ''auto'', ''swap'', ''rowexchange'', ''both'' or ''exhaustive''.');
