@@ -43,7 +43,8 @@ for m = 1:C.M
             B(ib(i), :) = fromPrior(u(:, i)', Mm.bdist(ib(i)), Mm.ba(ib(i)), Mm.bb(ib(i)));
         end
         for i = 1:numel(is)
-            Sg(is(i), :) = max(fromPrior(u(:, numel(ib) + i)', Mm.sdist(is(i)), Mm.sa(is(i)), Mm.sb(is(i))), 1e-8);
+            % a normal prior can give a spread below zero; the smallest value is relative to its prior mean, so that it does not depend on units
+            Sg(is(i), :) = max(fromPrior(u(:, numel(ib) + i)', Mm.sdist(is(i)), Mm.sa(is(i)), Mm.sb(is(i))), 1e-8 * Mm.s0(is(i)));
         end
         d.R = R;
         d.B = B;

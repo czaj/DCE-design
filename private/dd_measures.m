@@ -43,7 +43,12 @@ for m = 1:C.M
     r.AerrorFixed = dd_crit(If, Mf, 'a');
     ld = dd_logdet(If, Mf.xs);
     if isfinite(ld)
-        Om = inv(If);
+        if rcond(If) > eps
+            Om = inv(If);
+        else                  % attributes in very different units: invert in the units of the regressors
+            unit = Mf.xs * Mf.xs';
+            Om = inv(If ./ unit) ./ unit;
+        end
         r.avc = Om;
         r.se = sqrt(max(diag(Om), 0));
         r.tRatio = abs(r.prior) ./ r.se;

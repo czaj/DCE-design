@@ -164,6 +164,17 @@ nFail = nFail + check(relErr < 1e-5, 'MNL information matrix matches numerical H
 nFail = nFail + check(abs(sum(oI.info.share) - 1) < 1e-10, 'information shares sum to one');
 nFail = nFail + check(all(isinf(oI.info.DerrorBlock)) && all(isfinite(oI.info.DerrorLOBO)), ...
     'single blocks are rank deficient (6 tasks, 7 parameters); leave-one-out D-errors are finite');
+% the same with the price in another unit: nothing but the D-error may change
+okU = true;
+for unit = [1e-8 1e8]
+    Xu = Xi;
+    Xu(:, :, [1 7]) = Xi(:, :, [1 7]) * unit;
+    [~, oU] = dce_block(X, 3, 'Evaluate', blk(:, 3), 'Verbose', false, ...
+        'Info', struct('X', Xu, 'beta', info.beta ./ [unit 1 1 1 1 1 unit]'));
+    okU = okU && ~isempty(oU.info) && isequal(oU.info.blockRank, oI.info.blockRank) && ...
+        max(abs(oU.info.LOBOratio ./ oI.info.LOBOratio - 1)) < 1e-6 && abs(oU.info.Derror * unit^(2 * 2 / 7) / oI.info.Derror - 1) < 1e-6;
+end
+nFail = nFail + check(okU, 'ranks of the blocks and leave-one-out ratios do not depend on the unit of the price');
 
 % information-based choice among near-best blockings
 [~, oSel0] = dce_block(X, 3, 'Info', info, 'Tolerance', 0, 'Verbose', false);

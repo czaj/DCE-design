@@ -192,8 +192,8 @@ tol = 1e-9;
 % ---- MNL information (optional) -------------------------------------------
 haveInfo = ~isempty(o.Info);
 if haveInfo
-    [Is, Ifull, P] = mnlInfo(o.Info, S);
-    if logdetPD(Ifull) == -Inf
+    [Is, Ifull, P, xs] = mnlInfo(o.Info, S);
+    if logdetPD(Ifull, xs) == -Inf
         warning('dce_block:info', ['The full design does not identify all ' ...
             'parameters at these priors; information diagnostics skipped.']);
         haveInfo = false;
@@ -305,7 +305,7 @@ else
     end
     if haveInfo
         for j = 1:nc
-            st = infoStats(Is, Ifull, finals(:, ia(j)), B, P);
+            st = infoStats(Is, Ifull, finals(:, ia(j)), B, P, xs);
             cWorst(j) = max(st.LOBOratio);
             cShareDev(j) = max(abs(st.share - Sb / S));
         end
@@ -407,7 +407,7 @@ end
 out.designBalanced = bal;
 
 if haveInfo
-    out.info = infoStats(Is, Ifull, y, B, P);
+    out.info = infoStats(Is, Ifull, y, B, P, xs);
 else
     out.info = [];
 end
@@ -660,7 +660,9 @@ end
 pb = 100 * (1 - sqrt(LB) / sqrt(B * sum(G.L - 1)));
 end
 
-function [Is, Ifull, P] = mnlInfo(Info, S)
+function [Is, Ifull, P, xs] = mnlInfo(Info, S)
+% xs: size of every regressor (its largest absolute value), so that ranks do
+% not depend on the units in which an attribute is measured.
 if ~isfield(Info, 'X') || ~isfield(Info, 'beta')
     error('dce_block:info', 'Info needs fields X (S-by-J-by-P) and beta (P-by-1).');
 end
@@ -689,35 +691,38 @@ for s = 1:S
     Is(:, :, s) = Xs' * (diag(pr) - pr * pr') * Xs;
 end
 Ifull = sum(Is, 3);
+xs = max(abs(reshape(Xi, S * J, P)), [], 1)';
+xs(~(xs > 0)) = 1;
 end
 
-function st = infoStats(Is, Ifull, y, B, P)
+function st = infoStats(Is, Ifull, y, B, P, xs)
 st.I = Ifull;
-st.Derror = exp(-logdetPD(Ifull) / P);
+st.Derror = exp(-logdetPD(Ifull, xs) / P);
 st.share = zeros(1, B);
 st.DerrorLOBO = zeros(1, B);
 st.blockRank = zeros(1, B);
 st.DerrorBlock = zeros(1, B);
+u = ones(P);
+if rcond(Ifull) <= eps      % attributes in very different units: solve in the units of the regressors
+    u = xs * xs';
+end
 for b = 1:B
     Ib = sum(Is(:, :, y == b), 3);
-    st.share(b) = trace(Ifull \ Ib) / P;
-    st.DerrorLOBO(b) = exp(-logdetPD(Ifull - Ib) / P);
-    st.blockRank(b) = rank((Ib + Ib') / 2);
-    st.DerrorBlock(b) = exp(-logdetPD(Ib) / P);
+    st.share(b) = trace((Ifull ./ u) \ (Ib ./ u)) / P;
+    st.DerrorLOBO(b) = exp(-logdetPD(Ifull - Ib, xs) / P);
+    st.blockRank(b) = rank((Ib + Ib') / 2 ./ (xs * xs'));
+    st.DerrorBlock(b) = exp(-logdetPD(Ib, xs) / P);
 end
 st.LOBOratio = st.DerrorLOBO / st.Derror;
 end
 
-function ld = logdetPD(A)
-% The rank is judged on the matrix scaled to a unit diagonal, so that the
-% verdict does not depend on the units of the regressors.
+function ld = logdetPD(A, xs)
+% The rank is judged on the matrix in units of the regressors (xs, see
+% mnlInfo). A regressor that is the same in every alternative leaves only
+% rounding errors in its row and column, and these stay small in that scale.
 A = (A + A') / 2;
 [Rc, flag] = chol(A);
-if flag == 0
-    s = sqrt(diag(A));
-    flag = rank(A ./ (s * s')) < size(A, 1);
-end
-if flag ~= 0
+if flag ~= 0 || rank(A ./ (xs * xs')) < size(A, 1)
     ld = -Inf;
 else
     ld = 2 * sum(log(diag(Rc)));

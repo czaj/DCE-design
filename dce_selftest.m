@@ -221,6 +221,24 @@ rU6 = dce_evaluate(spU, VU .* [1e6 1 1e6 1], 'Verbose', 0);
 T = add(T, 'information', 'A price in millions instead of units: identified, the D-error scales with the unit, the same t-ratios', ...
     rU6.models.identified && abs(rU6.models.Derror * 1e6 / rU1.models.Derror - 1) < 1e-9 && max(abs(rU6.models.tRatio ./ rU1.models.tRatio - 1)) < 1e-9, ...
     sprintf('%.6f', rU6.models.Derror * 1e6));
+spU.blocks = 3;
+spU.model.type = 'rppanel';
+dU = zeros(1, 2);
+for i = 1:2
+    unit = 10^(9 * (i - 1));
+    spU.attributes.price = [1 2 3 4] * unit;
+    spU.model.priors.b_p = -0.4 / unit;
+    spU.model.random.b_p = sprintf('normal(%.17g)', 0.3 / unit);
+    dU(i) = dce_evaluate(spU, VU .* [unit 1 unit 1], 'Blocks', repelem((1:3)', 4), 'Verbose', 0).models.Derror * unit^(4 / 3);
+end
+T = add(T, 'information', 'The same for a panel mixed logit with a random price coefficient, price in 1e9', abs(dU(2) / dU(1) - 1) < 1e-6, sprintf('%.6f vs %.6f', dU(2), dU(1)));
+spU = rmfield(spU, 'blocks');
+spU.attributes = struct('income', [1 2] * 1e12, 'price', [1 2 3 4], 'q', [0 1]);
+spU.scenario = {'income'};
+u = 'b_i*income + b_p*price + b_q*q';
+spU.model = struct('utility', struct('a', u, 'b', u), 'priors', struct('b_i', 0.3e-12, 'b_p', -0.4, 'b_q', 0.5));
+rU = dce_evaluate(spU, [repmat([1; 2] * 1e12, 6, 1) VU], 'Verbose', 0);
+T = add(T, 'information', 'The main effect of a scenario variable is not identified, whatever its unit', ~rU.models.identified && isinf(rU.models.Derror), '');
 
 % Bayesian draws
 spB = specH;

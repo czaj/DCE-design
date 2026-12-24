@@ -10,7 +10,10 @@ function ld = dd_logdet(A, s)
 %   price), a pivot is also accepted when it passes the same test in the
 %   matrix with rows and columns divided by s. An information matrix is then
 %   not taken for singular only because one attribute is in millions and
-%   another is 0/1. The log-determinants themselves do not depend on s.
+%   another is 0/1. A pivot below 1e-25*s^2 is never accepted: a regressor that
+%   is the same in every alternative has no information, but its element is
+%   not exactly zero; it holds rounding errors of about (1e-15*s)^2 per task,
+%   which are large when s is. The log-determinants themselves do not depend on s.
 
 sz = size(A);
 P = sz(1);
@@ -24,12 +27,12 @@ for j = 1:P
 end
 tol = 1e-12 * scale;
 if nargin > 1 && ~isempty(s)
-    s2 = reshape(s, [], 1).^2;
+    s2 = reshape(s, P, 1).^2;
     scaleS = zeros(1, 1, N);
     for j = 1:P
         scaleS = max(scaleS, abs(A(j, j, :)) / s2(j));
     end
-    tol = min(tol, 1e-12 * scaleS .* reshape(s2, P, 1));
+    tol = max(min(tol, 1e-12 * scaleS .* s2), 1e-25 * s2);
 end
 for j = 1:P
     d = A(j, j, :);
