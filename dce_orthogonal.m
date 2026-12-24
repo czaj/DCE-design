@@ -12,8 +12,9 @@ function result = dce_orthogonal(spec, varargin)
 %   the same array with the rows in another order. Attributes are orthogonal
 %   within each alternative, not between alternatives. This needs far fewer
 %   rows. The row orders are chosen among 'Orders' random ones: first the one
-%   with the fewest tasks that break the constraints of spec, then the lowest
-%   D-error under the priors of spec.
+%   with the fewest tasks that break the constraints of spec, then (when the
+%   first model is a multinomial logit) the lowest D-error under the priors of
+%   spec.
 %
 %   Rows. A strength-2 orthogonal array needs a number of rows that is a
 %   multiple of Li*Lj for every pair of columns with Li and Lj levels. If
@@ -172,10 +173,10 @@ if strcmp(type, 'sequential')
             Dt(:, groups{a}) = A(randperm(rs, S), ismember(arrayCols, own));
         end
         bad = nnz(~dd_rowok(C, Dt)) + nnz(dd_dups(C, Dt));
-        It = sum(dd_rowinfo(Mm, dd_X(Mm, Dt), struct('R', 1, 'B', Mm.b0)), 3);
-        Mfix = Mm;
-        Mfix.stat = 'fixed';
         if strcmp(Mm.type, 'mnl')
+            It = sum(dd_rowinfo(Mm, dd_X(Mm, Dt), struct('R', 1, 'B', Mm.b0)), 3);
+            Mfix = Mm;
+            Mfix.stat = 'fixed';
             f = dd_crit(It, Mfix, 'd');
         else
             f = 0;

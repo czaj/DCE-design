@@ -581,6 +581,12 @@ crS = abs(rOs.correlations);
 T = add(T, 'designs', 'Sequential orthogonal design: uncorrelated within each alternative, 18 rows', ...
     rOs.search.orthogonal && rOs.rows == 18 && max(max(crS(1:3, 1:3) - eye(3))) < 1e-12 && max(max(crS(4:6, 4:6) - eye(3))) < 1e-12 && rOs.models.identified, ...
     sprintf('D-error %.4f', rOs.models.Derror));
+spOm = spO;
+spOm.model.type = 'rp';
+spOm.model.random = struct('b1', 'normal(0.2)');
+rOm = dce_orthogonal(spOm, 'Verbose', 0, 'Type', 'sequential', 'Orders', 20);
+T = add(T, 'designs', 'Sequential orthogonal design when the first model is a mixed logit', ...
+    rOm.search.orthogonal && rOm.rows == 18 && rOm.models.identified, sprintf('D-error %.4f', rOm.models.Derror));
 spOb = spO;
 spOb.blocks = 2;
 spOb.type = 'orthogonal';
