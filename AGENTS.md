@@ -70,11 +70,15 @@ Within MATLAB the same steps are `dce_check(spec)`, `r = dce_design(spec)`, `dce
 | `dce:search:notIdentified` | a parameter has no variation between alternatives | drop it or change the utility |
 | `dce:search:exhaustive` | the problem is too large for `Method = 'exhaustive'` | use the default method |
 | `dce:options:unknown`, `dce:options:value` | misspelt option, or a value it cannot take | see the options table in README.md |
+| `dce:options:type`, `dce:options:pairs`, `dce:options:parallel` | options not given as name-value pairs; `Parallel` = `true` without the Parallel Computing Toolbox | complete the pairs; leave `Parallel` at `'auto'` |
+| `dce:full:rows`, `dce:full:size`, `dce:orthogonal:rows`, `dce:orthogonal:type` | full factorial too large, or fewer tasks than rows; `MaxRows` too small; sequential design with different numbers of levels per alternative | the message gives the numbers |
 | `dce:design:file` | design file (to evaluate, or to start from) not found | check the path |
 | `dce:design:blocks` | missing or invalid block assignments | supply finite numeric block labels for each task |
 | `dce:design:levels`, `dce:design:columns`, `dce:design:rows` | a design to evaluate or to start from does not match the specification | check column names, level values and the number of rows |
 | `dce:ngene:unsupported`, `dce:ngene:syntax` | Ngene feature not supported, or script not understood | write the specification directly |
-| `dce:export:exists` | output file exists | new name or folder |
+| `dce:ngd:file`, `dce:ngd:format`, `dce:ngd:design` | `.ngd` file not found, not readable, or without the design asked for | check the file |
+| `dce:export:exists` | output file exists (`dce_cli` looks before the search) | new name or folder |
+| `dce:export:format`, `dce:export:file`, `dce:export:write` | unknown format; file cannot be written | csv, xlsx, json, mat or txt; check the folder |
 
 ## Checking the installation
 
