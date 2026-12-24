@@ -86,10 +86,10 @@ try
         summary.blockBalancePsi = r.blocking.Psi;
         summary.levelsAbsentFromABlock = r.blocking.absentLevels;
     end
-    fprintf('DCE_RESULT %s\n', jsonencode(summary));
+    fprintf('DCE_RESULT %s\n', dd_asciijson(summary));
 catch err
     summary = struct('ok', false, 'error', err.identifier, 'message', err.message);
-    fprintf('DCE_RESULT %s\n', jsonencode(summary));
+    fprintf('DCE_RESULT %s\n', dd_asciijson(summary));
     rethrow(err);
 end
 if nargout == 0

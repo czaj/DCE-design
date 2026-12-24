@@ -770,6 +770,13 @@ fprintf(fid, '%s', jsonencode(bad));
 fclose(fid);
 txt = evalc('early = throws(@() dce_cli(sb, fullfile(tmp, ''cli'')), ''dce:export:exists'');');
 T = add(T, 'export', 'dce_cli reports existing output files before the search', early && contains(txt, 'DCE_RESULT {"ok":false'), '');
+bad = specS;
+bad.name = char([104 111 116 101 108 32 380 243 322 119]);     % a name with Polish letters
+txt = evalc('sn = dce_cli(bad, fullfile(tmp, ''cli-ascii''), ''Evaluate'', sm.files.design);');
+lines = splitlines(strtrim(txt));
+last = char(lines(end));
+T = add(T, 'export', 'DCE_RESULT is plain ASCII, with other characters escaped', ...
+    startsWith(last, 'DCE_RESULT ') && all(double(last) < 127) && strcmp(jsondecode(extractAfter(last, 'DCE_RESULT ')).name, bad.name) && strcmp(sn.name, bad.name), '');
 txt = evalc('dce_cli(sj, fullfile(tmp, ''cli-eval''), ''Evaluate'', sm.files.design)');
 lines = splitlines(strtrim(txt));
 last = char(lines(end));
