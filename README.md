@@ -16,7 +16,7 @@ cd DCE-design
 matlab -batch "dce_check('examples/pilot.json'); dce_cli('examples/pilot.json','outputs/pilot_v1')"
 ```
 
-The final `DCE_RESULT` line contains JSON. The wide CSV records one row per task and the long CSV one per alternative. For a second run, choose a new output folder. To evaluate the exported cards under the same specification, run:
+One line per file says where it was saved (`Design saved to: ...`, and last `Results saved to: ...` for the workbook), and the final `DCE_RESULT` line contains JSON, with the same full paths under `files`. The wide CSV records one row per task and the long CSV one per alternative. For a second run, choose a new output folder. To evaluate the exported cards under the same specification, run:
 
 ```sh
 matlab -batch "dce_cli('examples/pilot.json','outputs/pilot_check','Evaluate','outputs/pilot_v1/pilot_design.csv')"
@@ -63,8 +63,8 @@ dce_export(r, 'outputs');        % csv (wide and long), xlsx, json, mat, report
 | `dce_full(spec, ...)` | Full factorial (all feasible choice tasks) or a random fraction. |
 | `dce_orthogonal(spec, ...)` | Orthogonal design, simultaneous or sequential. |
 | `dce_block(X, B, ...)` | Balanced blocking of any design (used by the functions above). |
-| `dce_report(result)` | Text summary. |
-| `dce_export(result, folder)` | Write the design and its evaluation to files; never overwrites. |
+| `dce_report(result)` | Text summary; `dce_report(result, file)` also saves it. |
+| `dce_export(result, folder)` | Write the design and its evaluation to files; never overwrites. Returns the full paths and prints where each file was saved. |
 | `dce_ngene(script)` | Translate an Ngene script into a specification. |
 | `dce_readngd(file)` | Read a design saved by Ngene, with its script. |
 | `dce_cli(specFile, folder)` | One call for scripts and AI agents: JSON or `.ngs` in, files and one line of JSON out. |

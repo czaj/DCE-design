@@ -17,15 +17,15 @@ From the cloned repository, try `matlab -batch "dce_cli('examples/pilot.json','o
    ```
    matlab -batch "addpath('<toolbox>'); dce_cli('spec.json', 'outputs/design_v1')"
    ```
-   The last line printed starts with `DCE_RESULT ` followed by JSON: `ok`, `objective`, per-model `Derror`, the checks, `seconds`, `notes`, `advice` and the paths of the files written (`_design.csv`, `_long.csv`, `.xlsx`, `.json`, `.mat`, `_report.txt`). On failure `ok` is false and `error` holds an identifier (see below).
-4. **Report to the user**: D-error of each model (Bayesian mean and at the prior means), predicted choice shares (is the status-quo share plausible?), level counts, block balance, the notes and the advice, and how the design compares with the one it replaces (step 5).
+   The last line printed starts with `DCE_RESULT ` followed by JSON: `ok`, `objective`, per-model `Derror`, the checks, `seconds`, `notes`, `advice` and, under `files`, the full paths of the files written (`design`: `_design.csv`, `long`: `_long.csv`, `report`: `_report.txt`, `mat`, `json`, `xlsx`). Before it, one line per file says where it was saved, in the form `<what> saved to: <full path>`; the last of these is `Results saved to: <full path of the .xlsx>`. On failure `ok` is false and `error` holds an identifier (see below).
+4. **Report to the user**: D-error of each model (Bayesian mean and at the prior means), predicted choice shares (is the status-quo share plausible?), level counts, block balance, the notes and the advice, and how the design compares with the one it replaces (step 5). **Always tell the user where the files are**: give links to the files under `files` of `DCE_RESULT` (the same paths as on the `saved to:` lines), at least the workbook (`xlsx`: design, long format, models, choice shares, level counts, notes), the report (`report`) and the design (`design`). Quote numbers from these files or from the JSON, not from memory.
 5. **Compare** with an existing design under the same specification:
    ```
    matlab -batch "addpath('<toolbox>'); dce_cli('spec.json', 'outputs/old_design_check', 'Evaluate', 'old_design.csv')"
    ```
    Designs are comparable only under the same priors, coding and parameters.
 
-Within MATLAB the same steps are `dce_check(spec)`, `r = dce_design(spec)`, `dce_evaluate(spec, design)`, `dce_export(r, folder)`. `spec.type` selects a full factorial (`'full'`) or an orthogonal design (`'orthogonal'`, `'orthogonal-sequential'`) instead of an efficient one.
+Within MATLAB the same steps are `dce_check(spec)`, `r = dce_design(spec)`, `dce_evaluate(spec, design)`, `files = dce_export(r, folder)`. `dce_export` returns the full paths of the files it wrote and prints the same `saved to:` lines (`'Verbose', false` silences them); `[txt, file] = dce_report(r, file)` does so for a report written on its own. `spec.type` selects a full factorial (`'full'`) or an orthogonal design (`'orthogonal'`, `'orthogonal-sequential'`) instead of an efficient one.
 
 ## Rules
 

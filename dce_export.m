@@ -15,12 +15,26 @@ function files = dce_export(result, folder, varargin)
 %     <name>.mat          the result struct
 %     <name>_report.txt   the text of dce_report
 %   <name> is result.name with characters other than letters, digits, - and _
-%   replaced. files is a struct with the paths written.
+%   replaced.
+%
+%   files is a struct with the full paths of the files written (fields design,
+%   long, report, mat, json, xlsx, as far as the formats were asked for). A
+%   folder given relative to the current folder is completed with it, so the
+%   paths stay valid when the current folder changes. Unless 'Verbose' is
+%   false, one line is printed for each file, the last one for the workbook:
+%       Design saved to: C:\...\<name>_design.csv
+%       Design in long format saved to: C:\...\<name>_long.csv
+%       Report saved to: C:\...\<name>_report.txt
+%       Result struct saved to: C:\...\<name>.mat
+%       Result in JSON saved to: C:\...\<name>.json
+%       Results saved to: C:\...\<name>.xlsx
+%   (in the MATLAB desktop on Windows the paths are links that open the files).
 %
 %   Options:
 %     'Formats'    cell array out of {'csv','xlsx','json','mat','txt'} (default all)
 %     'Name'       file name stem (default from result.name)
 %     'Overwrite'  false (default): an existing file raises an error
+%     'Verbose'    true (default): print where each file was saved
 %
 %   See also dce_design, dce_evaluate, dce_report.
 
@@ -29,12 +43,14 @@ p.FunctionName = 'dce_export';
 addParameter(p, 'Formats', {'csv', 'xlsx', 'json', 'mat', 'txt'});
 addParameter(p, 'Name', '');
 addParameter(p, 'Overwrite', false);
+addParameter(p, 'Verbose', true);
 parse(p, varargin{:});
 fmt = lower(cellstr(p.Results.Formats));
 stem = char(p.Results.Name);
 if isempty(stem)
     stem = regexprep(result.name, '[^A-Za-z0-9_\-]', '_');
 end
+folder = dd_fullpath(folder);
 if ~isfolder(folder)
     mkdir(folder);
 end
@@ -130,6 +146,14 @@ if any(strcmp(fmt, 'xlsx'))
         {sprintf('Seed %d, specification hash %s', result.seed, result.specHash)}; ...
         {sprintf('Objective %.8g', result.objective)}; result.notes(:)];
     writetable(table(info, 'VariableNames', {'Notes'}), files.xlsx, 'Sheet', 'Notes');
+end
+if ~isequal(p.Results.Verbose, false) && ~isequal(p.Results.Verbose, 0)
+    what = struct('design', 'Design', 'long', 'Design in long format', 'report', 'Report', 'mat', 'Result struct', ...
+        'json', 'Result in JSON', 'xlsx', 'Results');
+    fn = fieldnames(files);
+    for i = 1:numel(fn)
+        dd_saved(what.(fn{i}), files.(fn{i}));
+    end
 end
 end
 

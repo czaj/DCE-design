@@ -1,9 +1,13 @@
-function txt = dce_report(result, file)
+function [txt, file] = dce_report(result, file)
 %DCE_REPORT Print (or return, or save) a plain-text summary of a design.
 %
 %   DCE_REPORT(result) prints the summary of a result of dce_design or
 %   dce_evaluate. txt = DCE_REPORT(result) returns it as text instead.
-%   DCE_REPORT(result, file) also writes it to a text file.
+%   DCE_REPORT(result, file) also writes it to a text file (an existing file
+%   is replaced) and prints, as the last line,
+%       Report saved to: <full path of the file>
+%   [txt, file] = DCE_REPORT(result, file) returns the text and the full path
+%   of the file written, and prints nothing.
 %
 %   See also dce_design, dce_evaluate, dce_export.
 
@@ -128,18 +132,24 @@ if isfield(result, 'advice') && ~isempty(result.advice)
     end
 end
 out = strjoin(L, newline);
+saved = '';
 if nargin > 1 && ~isempty(file)
-    fid = fopen(file, 'w', 'n', 'UTF-8');
+    saved = dd_fullpath(file);
+    fid = fopen(saved, 'w', 'n', 'UTF-8');
     if fid < 0
-        error('dce:export:file', 'Cannot write %s.', file);
+        error('dce:export:file', 'Cannot write %s.', saved);
     end
     fprintf(fid, '%s\n', out);
     fclose(fid);
 end
+file = saved;
 if nargout > 0
     txt = out;
 else
     fprintf('\n%s\n\n', out);
+    if ~isempty(saved)
+        dd_saved('Report', saved);
+    end
 end
 end
 

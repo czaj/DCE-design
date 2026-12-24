@@ -664,10 +664,24 @@ mkdir(tmp);
 cleanup = onCleanup(@() rmdir(tmp, 's'));
 T = add(T,'errors','Preflight rejects unknown design types', ...
     throws(@() dce_check(setfield(specS,'type','misspelled'),'Verbose',0),'dce:spec:type'), ''); %#ok<SFLD>
-f = dce_export(r1, tmp, 'Name', 'hotel_test');
+txt = evalc('f = dce_export(r1, tmp, ''Name'', ''hotel_test'');');
 js = jsondecode(fileread(f.json));
 Tl = readtable(f.long);
 T = add(T, 'export', 'Files written and readable', all(cellfun(@isfile, struct2cell(f))) && js.rows == 18 && height(Tl) == 36, '');
+lines = strtrim(splitlines(strtrim(txt)));
+T = add(T, 'export', 'One line per file says where it was saved, the workbook last', ...
+    numel(lines) == 6 && all(contains(lines, ' saved to: ')) && startsWith(lines{1}, 'Design saved to: ') && contains(lines{1}, f.design) && ...
+    startsWith(lines{end}, 'Results saved to: ') && contains(lines{end}, f.xlsx), '');
+here = pwd;
+back = onCleanup(@() cd(here));
+cd(tmp);
+tmpFull = pwd;
+txt = evalc('fr = dce_export(r1, ''relative'', ''Formats'', {''csv'', ''txt''}, ''Verbose'', false);');
+[~, repFile] = dce_report(r1, 'report_only.txt');
+clear back
+T = add(T, 'export', 'A relative folder or file name is returned as a full path; Verbose false prints nothing', ...
+    isempty(txt) && isequal(fieldnames(fr), {'design'; 'long'; 'report'}) && all(cellfun(@isfile, struct2cell(fr))) && ...
+    strcmp(fr.design, fullfile(tmpFull, 'relative', 'hotel_design.csv')) && isfile(repFile) && strcmp(repFile, fullfile(tmpFull, 'report_only.txt')), '');
 T = add(T, 'export', 'Existing files are not overwritten', throws(@() dce_export(r1, tmp, 'Name', 'hotel_test'), 'dce:export:exists'), '');
 fclose(fopen(fullfile(tmp,'collision.xlsx'),'w'));
 T = add(T,'export','A collision on the last file leaves earlier destinations untouched', ...
@@ -676,7 +690,7 @@ T = add(T,'evaluation','A blocked panel requires its actual assignment', ...
     throws(@() dce_evaluate(spP,removevars(rP.design,'Block'),'Verbose',0),'dce:design:blocks'), '');
 for constructed = {rFr2, rOb, rOs}
     x = constructed{1};
-    files = dce_export(x,tmp,'Name',x.spec.type);
+    files = dce_export(x,tmp,'Name',x.spec.type,'Verbose',false);
     exported = jsondecode(fileread(files.json));
     reproduced = dce_design(exported.spec,'Seed',exported.seed,'Verbose',0);
     T = add(T,'export',['Construction survives export and replay: ' x.spec.type], ...

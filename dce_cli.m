@@ -3,13 +3,16 @@ function summary = dce_cli(specFile, outFolder, varargin)
 %
 %   DCE_CLI(specFile, outFolder) reads a specification (.json, or an Ngene
 %   .ngs script), runs dce_design, writes every output of dce_export into
-%   outFolder and prints one line of JSON that starts with DCE_RESULT, e.g.
+%   outFolder, says where each file was saved (one line per file, as
+%   dce_export prints them; the workbook comes last, "Results saved to: ...")
+%   and prints, as the last line, JSON that starts with DCE_RESULT, e.g.
 %
 %     DCE_RESULT {"ok":true,"name":"wave2","objective":0.0862,...}
 %
-%   On failure it prints DCE_RESULT {"ok":false,"error":"dce:spec:...",
-%   "message":"..."} and rethrows, so that  matlab -batch  exits with a
-%   non-zero status. This is the entry point meant for scripts and AI agents:
+%   Its field files holds the full paths of the files written. On failure it
+%   prints DCE_RESULT {"ok":false,"error":"dce:spec:...","message":"..."}
+%   and rethrows, so that  matlab -batch  exits with a non-zero status. This
+%   is the entry point meant for scripts and AI agents:
 %
 %     matlab -batch "addpath('<toolbox>'); dce_cli('spec.json','out')"
 %
