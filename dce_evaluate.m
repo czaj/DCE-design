@@ -13,8 +13,10 @@ function result = dce_evaluate(spec, design, varargin)
 %           - a numeric matrix with the columns in the order of
 %             result.columns (scenario variables first, then the attributes of
 %             each alternative in the order of spec.attributes), or
-%           - a table with variables named 'alt_attr' (or 'alt.attr'); a
-%             variable 'Block' is used as the blocking; others are ignored, or
+%           - a table with variables named 'alt_attr' (or 'alt.attr'), and a
+%             scenario variable by its own name (or as 'alt.attr' in every
+%             alternative, as in a design saved by Ngene); a variable 'Block'
+%             is used as the blocking; others are ignored, or
 %           - a result struct of dce_design, or a .csv / .xlsx / .ngd file.
 %
 %   Options (name-value, as in dce_design): 'Blocks' (vector), 'Seed',

@@ -2,17 +2,34 @@ function D = dd_tolevels(C, V, where)
 %DD_TOLEVELS Convert a design in level values to level indices. Internal.
 %   V is a numeric S-by-K matrix in the column order of C.colName, or a table
 %   whose variables are named like the columns ('alt.attr', 'alt_attr', or the
-%   attribute name for scenario variables). Extra table variables are ignored.
+%   attribute name for scenario variables; a scenario variable can also be given
+%   as 'alt.attr' in every alternative, as in a design saved by Ngene). Extra
+%   table variables are ignored.
 
 if nargin < 3
     where = 'the design';
 end
 if istable(V)
     vn = V.Properties.VariableNames;
+    % names of the columns in a design table of the toolbox (see dd_result)
+    own = matlab.lang.makeUniqueStrings(matlab.lang.makeValidName(strrep(C.colName, '.', '_')), {'Task', 'Block'});
     M = zeros(height(V), C.K);
     for k = 1:C.K
-        want = {C.colName{k}, strrep(C.colName{k}, '.', '_')};
-        hit = find(ismember(lower(vn), lower(want)), 1);
+        % exact names first: two columns can differ in upper and lower case only
+        hit = find(strcmp(vn, own{k}), 1);
+        if isempty(hit)
+            hit = find(strcmp(vn, C.colName{k}), 1);
+        end
+        if isempty(hit)
+            hit = find(ismember(lower(vn), lower({own{k}, C.colName{k}})), 1);
+        end
+        if isempty(hit) && C.colAlt(k) == 0
+            every = find(ismember(lower(vn), lower(strcat(C.altNames, '.', C.colName{k}))));
+            if ~isempty(every) && any(V{:, every} ~= V{:, every(1)}, 'all')
+                dd_err('design:columns', '%s: scenario variable %s differs between the alternatives.', where, C.colName{k});
+            end
+            hit = every(1:min(1, end));
+        end
         if isempty(hit)
             dd_err('design:columns', '%s has no column ''%s''. Columns expected: %s.', where, C.colName{k}, strjoin(C.colName, ', '));
         end
