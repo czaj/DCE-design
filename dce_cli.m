@@ -19,7 +19,9 @@ function summary = dce_cli(specFile, outFolder, varargin)
 %   DCE_CLI(specFile, outFolder, 'Evaluate', designFile) evaluates an existing
 %   design (.csv, .xlsx or .ngd) instead of searching.
 %   Other name-value options are passed to dce_design / dce_evaluate, and
-%   'Name' and 'Overwrite' to dce_export.
+%   'Name' and 'Overwrite' to dce_export. 'Verbose' is 0 unless given: 1 also
+%   prints the report, 2 also a line after each stage of the search (useful
+%   in long runs); DCE_RESULT stays the last line.
 %
 %   See also dce_design, dce_evaluate, dce_export.
 
@@ -42,9 +44,9 @@ try
     end
     args = varargin(keep);
     if isempty(evalFile)
-        r = dce_design(specFile, args{:}, 'Verbose', 0);
+        r = dce_design(specFile, 'Verbose', 0, args{:});
     else
-        r = dce_evaluate(specFile, evalFile, args{:}, 'Verbose', 0);
+        r = dce_evaluate(specFile, evalFile, 'Verbose', 0, args{:});
     end
     files = dce_export(r, outFolder, exportArgs{:});
     summary = struct('ok', true, 'name', r.name, 'rows', r.rows, 'blocks', max(r.blocks), ...

@@ -753,6 +753,10 @@ lines = splitlines(strtrim(txt));
 last = char(lines(end));
 T = add(T, 'export', 'Unassigned CLI call ends with machine-readable JSON', ...
     startsWith(last, 'DCE_RESULT ') && jsondecode(extractAfter(last, 'DCE_RESULT ')).ok, '');
+txt = evalc('dce_cli(sj, fullfile(tmp, ''cli-verbose''), ''Evaluate'', sm.files.design, ''Verbose'', 1)');
+lines = splitlines(strtrim(txt));
+T = add(T, 'export', 'dce_cli passes Verbose on: the report is printed and DCE_RESULT stays the last line', ...
+    contains(txt, 'Design "hotel"') && startsWith(char(lines(end)), 'DCE_RESULT '), '');
 clear cleanup
 
 % ---- report ------------------------------------------------------------------------
