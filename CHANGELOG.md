@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (after 0.2.1; reports and exports say 0.2.2-dev)
+## 0.3.0 (2026-12-26)
 
 Results that change for the same specification and seed:
 

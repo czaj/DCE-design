@@ -245,7 +245,7 @@ Requires MATLAB R2022a or later (paged matrix functions) and the Statistics and 
 
 If you use the toolbox, please cite it:
 
-> Czajkowski, M. (2026). *DCE-design: experimental designs for discrete choice experiments in MATLAB* (version 0.2.1). Zenodo. https://doi.org/10.5281/zenodo.25133465
+> Czajkowski, M. (2026). *DCE-design: experimental designs for discrete choice experiments in MATLAB* (version 0.3.0). Zenodo. https://doi.org/10.5281/zenodo.25133465
 
 The DOI covers all versions and resolves to the latest one; the DOI of each release is listed on its Zenodo page. Source code: https://github.com/czaj/DCE-design. Record the version, seed, specification, command, starting cards (if supplied) and draw method. The methods it builds on are listed in [FEATURES.md](FEATURES.md); the blocking criterion is that of Bliemer, Hess, Collins & Amaris (2026) and the orthogonal arrays are found with the algorithm of Xu (2002).
 

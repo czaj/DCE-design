@@ -6,8 +6,8 @@ abstract: "Efficient (D-error; multinomial logit, cross-sectional and panel mixe
 authors:
   - family-names: Czajkowski
     given-names: Mikołaj
-version: 0.2.1
-date-released: "2026-11-21"
+version: 0.3.0
+date-released: "2026-12-26"
 url: "https://github.com/czaj/DCE-design"
 doi: 10.5281/zenodo.25133465
 repository-code: "https://github.com/czaj/DCE-design"

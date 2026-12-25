@@ -1,10 +1,10 @@
 # Features: this toolbox, Ngene and other design software
 
-Version 0.2.1, 2026-11-21. Ngene is software of ChoiceMetrics; this toolbox is independent of it and of the other packages named here. Sources: the Ngene 1.4 manual and Ngene Online syntax reference; the documentation of idefix 1.1.0, spdesign 0.0.8, cbcTools 0.7.1, the SAS `%ChoicEff` / `%MktBlock` macros, Stata `dcreate`, JMP Choice Design, Sawtooth CBC, choicedesign (Python) and DCEDesignSA; and the papers listed at the end.
+Version 0.3.0, 2026-12-26. Ngene is software of ChoiceMetrics; this toolbox is independent of it and of the other packages named here. Sources: the Ngene 1.4 manual and Ngene Online syntax reference; the documentation of idefix 1.1.0, spdesign 0.0.8, cbcTools 0.7.1, the SAS `%ChoicEff` / `%MktBlock` macros, Stata `dcreate`, JMP Choice Design, Sawtooth CBC, choicedesign (Python) and DCEDesignSA; and the papers listed at the end.
 
 ## Compared with Ngene 1.4
 
-| Area | Ngene 1.4 | DCE-design 0.2 |
+| Area | Ngene 1.4 | DCE-design 0.3 |
 |---|---|---|
 | **Models** | `mnl`, `rp`, `rppanel`, error components (`ec`, `ecpanel`, `rpec`, `rpecpanel`), random regret | `mnl`, `rp`, `rppanel`. No error components, no random regret. |
 | **Random coefficients** | normal, uniform | normal, lognormal (either sign), uniform, triangular |
