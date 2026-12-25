@@ -5,6 +5,9 @@ function I = dd_rowinfo(Mm, X, d)
 %   contributes by answering each task, for each of the R prior draws.
 %
 %   mnl:  I = sum_j p_j (x_j - xbar)(x_j - xbar)'
+%         (the surrogate of a panel model with a lognormal coefficient b, see
+%         dd_searchmodel: its parameter is the mean m of the underlying
+%         normal, as in the panel model, and dV/dm = b*x takes the place of x)
 %   rp (cross-sectional mixed logit; also the additive surrogate of rppanel):
 %         I = sum_j g_j g_j' / Pbar_j,  g_j = d Pbar_j / d theta,
 %         Pbar_j = mean over random draws of the logit probability.
@@ -17,6 +20,12 @@ if strcmp(Mm.type, 'mnl')
     p = exp(V);
     p = p ./ sum(p, 1);
     Z = sqrt(p) .* (X - sum(p .* X, 1));
+    ln = Mm.rdist == 2;
+    if any(ln)
+        g = ones(P, R);
+        g(ln, :) = d.B(ln, :);
+        Z = Z .* reshape(g, 1, P, 1, R);
+    end
     I = pagemtimes(Z, 'transpose', Z, 'none');
 else
     I = zeros(Mm.Pt, Mm.Pt, n, d.R);

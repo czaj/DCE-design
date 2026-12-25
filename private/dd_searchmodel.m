@@ -4,7 +4,8 @@ function Cs = dd_searchmodel(C, o)
 %   mnl and rp models are used as they are. A panel mixed logit (rppanel) is
 %   replaced by a surrogate:
 %     'mnl'  the multinomial logit at the prior means of the coefficients
-%            (criterion over the means only), or
+%            (criterion over the means only; for a lognormal coefficient over
+%            the mean of the underlying normal, as in the panel model), or
 %     'rp'   the cross-sectional mixed logit with the same parameters.
 %   The panel model itself is used when the candidate designs are evaluated.
 
@@ -28,11 +29,9 @@ for m = 1:C.M
         Mm.thBase = Mm.parBase;
         Mm.ridx = zeros(1, 0);
         Mm.Pr = 0;
-        Mm.rdist(Mm.rdist ~= 2) = 0;     % lognormal coefficients stay marked: dd_draws gives the surrogate their values
+        Mm.rdist(Mm.rdist ~= 2) = 0;     % lognormal coefficients stay marked for dd_draws (their values) and dd_rowinfo (their parameters)
         Mm.sdist(:) = 0;
-        ln = Mm.rdist == 2;              % the surrogate's parameters are the coefficients themselves
         Mm.xs = Mm.xs(1:Mm.P);
-        Mm.xs(ln) = Mm.xs(ln) ./ exp(Mm.b0(ln) + Mm.s0(ln).^2 / 2);
         Mm.isBayes = any(Mm.bdist > 0);
         if ~Mm.isBayes
             Mm.stat = 'fixed';

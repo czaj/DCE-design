@@ -495,6 +495,12 @@ spLc.model.random = struct('b_x', 'normal(0.4)', 'b_c', '-lognormal(0.4)');
 rLc = dce_design(spLc, 'Verbose', 0, 'Restarts', 2, 'Kicks', 0, 'PanelPolish', 0);
 T = add(T, 'search', 'Panel model with a lognormal cost coefficient -exp(-3 + 0.4 z): surrogate search and maxProb use exp(-3), its median', ...
     rLc.models.identified && rLc.checks.constraintsOK, sprintf('panel D-error %.4f', rLc.models.Derror));
+Cs = dd_searchmodel(dd_compile(spLc), dd_options(struct()));
+XLc = dd_X(Cs.model(1), dd_tolevels(Cs, [0 40 2 10; 0 10 2 40; 2 20 0 30; 1 10 2 30; 1 40 0 10]));
+I = sum(dd_rowinfo(Cs.model(1), XLc, dd_draws(Cs, 1, 1, 1, 'sobol', 0)), 3);
+coef = @(th) [th(1); -exp(th(2)); th(3)];
+H = numHess(@(th) ellMNL(XLc, coef([0.6; -3; -0.5]), coef(th)), [0.6; -3; -0.5]);
+T = add(T, 'information', 'Surrogate of a panel model: information for the mean of the normal behind a lognormal coefficient', relErr(-H, I) < 1e-5, sprintf('rel. error %.1e', relErr(-H, I)));
 spLc.maxProb = 0.7;
 spLc.dominance = false;
 spLc.model.random.b_c = '-lognormal(1.5)';       % the mean, -exp(-3 + 1.5^2/2), is three times the median
