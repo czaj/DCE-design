@@ -938,6 +938,12 @@ T = add(T, 'ngene', 'Random parameters in a script for an mnl design enter with 
 T = add(T, 'ngene', 'A parameter with two priors keeps the one given first, as in Ngene, and a note says so', ...
     sN.model.priors.b2 == -0.5 && nnz(contains(nt, 'has two priors')) == 1, '');
 
+% x[x] in some alternatives only
+ng3 = 'design ;alts = a, b, c ;rows = 12 ;model: U(a) = b1 * x[0,1] + b2 * s[1,2] * x / U(b) = b1 * x + b2 * s[s] * x / U(c) = b1 * x + b2 * s[s] * x $';
+sN = dce_ngene(ng3);
+T = add(T, 'ngene', 'x[x] in every later alternative is a scenario variable; an alternative that uses x without the copy is refused', ...
+    isequal(sN.scenario, {'s'}) && throws(@() dce_ngene(strrep(ng3, 's[s] * x $', 's * x $')), 'dce:ngene:unsupported'), '');
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

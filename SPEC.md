@@ -240,7 +240,7 @@ Taken over as written:
 | `;cond: if(a, b)` | `reject: (a) & ~(b)` |
 | `;reject`, `;require` | `reject`, `require` |
 | `x[1,2,3](4,4,4)`, `(2-6,2-6)` | `frequency` |
-| `x[x]` in later utilities | `scenario` |
+| `x[x]` in every later utility that uses `x` | `scenario` (an alternative that uses `x` without the copy is an error: Ngene would let it vary there on its own) |
 | an attribute with one level, e.g. `cost_sq[0]` | a constant |
 | `;start = file` | `start` |
 

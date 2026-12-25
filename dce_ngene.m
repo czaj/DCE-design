@@ -248,7 +248,7 @@ im = find(strcmp(names, 'model'));
 if isempty(im)
     error('dce:ngene:syntax', ';model is missing.');
 end
-A = struct('name', {}, 'defs', {}, 'defAlt', {}, 'freq', {}, 'scenario', {}, 'coded', {});
+A = struct('name', {}, 'defs', {}, 'defAlt', {}, 'freq', {}, 'scenario', {}, 'copyAlt', {}, 'plainAlt', {}, 'coded', {});
 constants = {};
 models = cell(1, numel(E));
 for e = 1:numel(E)
@@ -318,6 +318,14 @@ for i = 1:numel(A)
         end
     end
     if a.scenario
+        % x[x] ties an alternative to the first one that has x. Where x stands
+        % without the copy it varies on its own in Ngene.
+        free = setdiff([a.defAlt(2:end) a.plainAlt], [a.defAlt(1) a.copyAlt]);
+        if ~isempty(free)
+            error('dce:ngene:unsupported', ['%s[%s] gives %s the same level in the alternatives that carry it, but %s uses %s without the copy, ' ...
+                'so that Ngene lets it vary on its own there. Write %s[%s] in every alternative, or give the attribute another name where it differs.'], ...
+                a.name, a.name, a.name, strjoin(free, ', '), a.name, a.name, a.name);
+        end
         scen{end + 1} = a.name; %#ok<AGROW>
     end
 end
@@ -593,13 +601,17 @@ for u = 1:numel(utils)
                 if ~isvarname(an)
                     error('dce:ngene:unsupported', 'Attribute name ''%s'' is not a valid identifier here (start it with a letter).', an);
                 end
-                A(end + 1) = struct('name', an, 'defs', {{}}, 'defAlt', {{}}, 'freq', [], 'scenario', false, 'coded', false); %#ok<AGROW>
+                A(end + 1) = struct('name', an, 'defs', {{}}, 'defAlt', {{}}, 'freq', [], 'scenario', false, ...
+                    'copyAlt', {{}}, 'plainAlt', {{}}, 'coded', false); %#ok<AGROW>
                 ix = numel(A);
             end
             an = A(ix).name;
             if isCopy
                 A(ix).scenario = true;
-            elseif ~isempty(lev)
+                A(ix).copyAlt{end + 1} = alt;
+            elseif isempty(lev)
+                A(ix).plainAlt{end + 1} = alt;
+            else
                 A(ix).defs{end + 1} = lev;
                 A(ix).defAlt{end + 1} = alt;
                 if ~isempty(frq) && isempty(A(ix).freq)
