@@ -245,6 +245,14 @@ for i = 1:40
 end
 nFail = nFail + check(over < 1e-9, 'blocks of 4 and 3 tasks: no blocking has a Psi above PsiBound');
 
+% a level that occurs in T tasks is absent from all but T blocks, whatever the blocking
+[~, oR] = dce_block([1 2 2 2 2 3 3 3 2 2 3 3]', 3, 'Evaluate', repelem((1:3)', 4), 'Verbose', false);
+[~, oS] = dce_block([1 1 2 2 3 2 2 2 3 3 2 3]', 3, 'Evaluate', repelem([1 2 3]', [5 5 2]), 'Verbose', false);
+nFail = nFail + check(isequal(oR.absent{oR.absent.Avoidable, {'Block', 'Level'}}, [1 3]) && height(oR.absent) == 3, ...
+    'absent levels: a level that occurs once is not avoidably absent from the other two blocks');
+nFail = nFail + check(isequal(oS.absent{oS.absent.Avoidable, {'Block', 'Level'}}, [2 1]) && height(oS.absent) == 2, ...
+    'absent levels: the two tasks with a level could have gone to the two blocks that are large enough');
+
 %% Summary ------------------------------------------------------------------------
 fprintf('\n%d check(s) failed; %.1f s\n', nFail, toc(tStart));
 if nFail > 0

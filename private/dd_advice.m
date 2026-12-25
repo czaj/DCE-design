@@ -271,7 +271,7 @@ if ~isempty(result.search) && isfield(result.search, 'startObjectives')
     end
 end
 if ~isempty(result.blocking) && isfield(result.blocking, 'absentAvoidable') && result.blocking.absentAvoidable > 0
-    adv = add(adv, 'blocks', 'warning', sprintf('%d attribute level(s) never appear in some block although the block is large enough.', result.blocking.absentAvoidable));
+    adv = add(adv, 'blocks', 'warning', sprintf('%d attribute level(s) never appear in some block although the block is large enough and the level occurs often enough.', result.blocking.absentAvoidable));
 end
 end
 

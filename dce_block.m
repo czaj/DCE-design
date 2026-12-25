@@ -76,7 +76,9 @@ function [y, out] = dce_block(X, B, varargin)
 %                     (integer counts and fixed design totals). Rows tie the
 %                     columns together, so the attainable maximum can be lower.
 %     absentRequired  number of absent cells the search tried to avoid
-%     absent          table of (block, column, level) never shown in a block
+%     absent          table of (block, column, level) never shown in a block;
+%                     Avoidable: the block has room for all levels and the
+%                     level occurs often enough in the design
 %     counts          level counts by block and level index (one column per
 %                     design column; levels are listed in out.levels)
 %     extremes        lowest/highest level present per block ('Extremes')
@@ -375,10 +377,15 @@ out.counts = array2table([repelem((1:B)', Lw) repmat((1:Lw)', B, 1) cnt], ...
 ab = zeros(0, 4);
 for k = Gw.active
     m = Gw.colGroup(k);
+    large = Sb(:) >= Gw.L(m);                % blocks that can show every level
     for b = 1:B
         for l = 1:Gw.L(m)
             if stW.C(b, m, l) == 0
-                ab(end + 1, :) = [b k Gw.levels{m}(l) Sb(b) >= Gw.L(m)]; %#ok<AGROW>
+                % a level that occurs in T tasks is absent from all but T of the
+                % large blocks at least: so many absences are not avoidable
+                nth = nnz(stW.C(1:b, m, l) == 0 & large(1:b));
+                avoidable = large(b) && nth > nnz(large) - sum(stW.C(:, m, l));
+                ab(end + 1, :) = [b k Gw.levels{m}(l) avoidable]; %#ok<AGROW>
             end
         end
     end
@@ -767,7 +774,7 @@ if ~out.designBalanced
     fprintf('  Note: the design itself is not level balanced, so 100%% is unattainable.\n');
 end
 nAv = nnz(out.absent.Avoidable);
-fprintf('  Absent levels (block x column): %d, of which %d in blocks large enough to show all levels\n', ...
+fprintf('  Absent levels (block x column): %d, of which %d avoidable (room in the block, enough tasks with the level)\n', ...
     height(out.absent), nAv);
 if ~isempty(out.extremes) && height(out.extremes) > 0
     fprintf('  Extremes present in every block: %d of %d checks\n', ...
