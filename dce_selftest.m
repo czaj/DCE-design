@@ -944,6 +944,16 @@ sN = dce_ngene(ng3);
 T = add(T, 'ngene', 'x[x] in every later alternative is a scenario variable; an alternative that uses x without the copy is refused', ...
     isequal(sN.scenario, {'s'}) && throws(@() dce_ngene(strrep(ng3, 's[s] * x $', 's * x $')), 'dce:ngene:unsupported'), '');
 
+% numbers with a decimal comma
+bad = specH;
+bad.model.priors.b_price = '-0,02';
+bad2 = spLn;
+bad2.model.random.b_c = 'normal(0,1)';
+T = add(T, 'errors', 'Priors with a decimal comma are refused, not read as 10 times the number', ...
+    throws(@() dce_check(bad, 'Verbose', false), 'dce:spec:priors') && throws(@() dce_check(bad2, 'Verbose', false), 'dce:spec:priors') && ...
+    throws(@() dce_check(dce_ngene('design ;alts = a, b ;rows = 12 ;model: U(a) = b1[0,5] * x[0,1,2] / U(b) = b1 * x $'), 'Verbose', false), 'dce:spec:priors') && ...
+    throws(@() dce_ngene('design ;alts = a, b ;rows = 12 ;eff = 0,5*m(mnl,d) ;model(m): U(a) = b1[0.5] * x[0,1,2] / U(b) = b1 * x $'), 'dce:ngene:syntax'), '');
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

@@ -84,7 +84,7 @@ if isnumeric(e)
 end
 s = strtrim(char(e));
 x = str2double(s);
-if ~isnan(x) && isfinite(x)
+if ~isnan(x) && isfinite(x) && isreal(x) && ~any(s == ',')      % str2double skips commas: '0,3' would be 3
     dist = 0; a = x; b = 0; mu = x;
     return
 end
@@ -93,7 +93,7 @@ if isempty(tk)
     tk = regexp(s, ['^\(\s*(normal|n|uniform|u)\s*,\s*' num '\s*,\s*' num '\s*\)$'], 'tokens', 'once', 'ignorecase');
 end
 if isempty(tk)
-    dd_err('spec:priors', '%s: cannot read ''%s''. Use a number, N(mean,sd) or U(lo,hi).', where, s);
+    dd_err('spec:priors', '%s: cannot read ''%s''. Use a number (with a decimal point), N(mean,sd) or U(lo,hi).', where, s);
 end
 a = str2double(tk{2});
 b = str2double(tk{3});

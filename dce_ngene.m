@@ -206,7 +206,7 @@ else
         if ~isempty(star)
             w = str2double(before(1:star - 1));
             nm = strtrim(before(star + 1:end));
-            if isnan(w)
+            if isnan(w) || any(before(1:star - 1) == ',')
                 error('dce:ngene:syntax', 'Cannot read the weight in the ;eff term ''%s''.', t);
             end
         end
@@ -755,7 +755,7 @@ end
 
 function v = oneValue(e)
 x = str2double(e);
-if ~isnan(x)
+if ~isnan(x) && ~any(e == ',')      % '0,5' is no number here, but str2double reads it as 5
     v = x;
 else
     v = strtrim(e);
