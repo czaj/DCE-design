@@ -845,6 +845,16 @@ rK = dce_evaluate(spK, [0 1 3; 1 2 1; 0 3 2; 1 1 2], 'Verbose', 0);
 T = add(T, 'evaluation', 'excludeMode known: a known parameter without information does not make the model unidentified', ...
     rK.models.identified && isfinite(rK.models.Derror) && isequal(isfinite(rK.models.se), [true; false]), '');
 
+% blocks of a sequential orthogonal design
+spOs = spO;
+spOs.type = 'orthogonal-sequential';
+spOs.blocks = 3;
+rSb = dce_design(spOs, 'Verbose', 0, 'Orders', 20);
+crS = abs(rSb.correlations);
+T = add(T, 'designs', 'Sequential orthogonal design with blocks in the array: every block balanced in every alternative', ...
+    rSb.search.blockInArray && rSb.rows == 18 && abs(rSb.blocking.Psi - 100) < 1e-9 && rSb.blocking.absentLevels == 0 && ...
+    max(max(crS(1:3, 1:3) - eye(3))) < 1e-12 && max(max(crS(4:6, 4:6) - eye(3))) < 1e-12, sprintf('Psi %.1f%%, D-error %.4f', rSb.blocking.Psi, rSb.models.Derror));
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

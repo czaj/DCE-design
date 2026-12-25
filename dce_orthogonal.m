@@ -183,7 +183,17 @@ if strcmp(type, 'sequential')
     for t = 1:orders
         Dt = D;
         for a = 2:numel(groups)
-            Dt(:, groups{a}) = A(randperm(rs, S), ismember(arrayCols, own));
+            if blockInArray     % whole blocks take the place of whole blocks, so that every block stays balanced in every alternative
+                pr = zeros(S, 1);
+                to = randperm(rs, B);
+                for b = 1:B
+                    src = find(y == to(b));
+                    pr(y == b) = src(randperm(rs, S / B));
+                end
+            else
+                pr = randperm(rs, S);
+            end
+            Dt(:, groups{a}) = A(pr, ismember(arrayCols, own));
         end
         bad = nnz(~dd_rowok(C, Dt)) + nnz(dd_dups(C, Dt));
         if strcmp(Mm.type, 'mnl')
