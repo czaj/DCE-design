@@ -933,6 +933,11 @@ T = add(T, 'designs', 'dce_check accepts an orthogonal design whose rows (a lowe
 T = add(T, 'ngene', 'Random parameters in a script for an mnl design enter with their means, and a note says so', ...
     sN.model.priors.b1 == 0.4 && ~isfield(sN.model, 'random') && any(contains(nt, 'random parameters enter with their means')), '');
 
+% a parameter with two priors
+[sN, nt] = dce_ngene('design ;alts = a, b ;rows = 12 ;eff = (mnl,d) ;model: U(a) = b1[0.6] * x[0,1,2] + b2[-0.5] * c[1,2,3] / U(b) = b1[ 0.6 ] * x + b2[-0.05] * c $');
+T = add(T, 'ngene', 'A parameter with two priors keeps the one given first, as in Ngene, and a note says so', ...
+    sN.model.priors.b2 == -0.5 && nnz(contains(nt, 'has two priors')) == 1, '');
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

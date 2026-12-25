@@ -269,7 +269,8 @@ for e = 1:numel(E)
     if numel(hit) ~= 1
         error('dce:ngene:syntax', 'Cannot match the ;eff term %d to exactly one ;model block.', e);
     end
-    [models{e}, A, cst] = parseModel(P(hit).value, alts, A);
+    [models{e}, A, cst, nt] = parseModel(P(hit).value, alts, A);
+    notes = [notes nt]; %#ok<AGROW>
     constants = union(constants, cst, 'stable');
     if isempty(E(e).name)
         models{e}.name = upper(E(e).type);
@@ -495,7 +496,8 @@ spec.notes = notes(:);
 end
 
 % =============================================================================
-function [mdl, A, constants] = parseModel(body, alts, A)
+function [mdl, A, constants, notes] = parseModel(body, alts, A)
+notes = {};
 body = regexprep(body, '\s+', ' ');
 mdl = struct('utility', struct(), 'priors', struct(), 'random', struct(), 'bayes', false);
 constants = {};
@@ -557,9 +559,16 @@ for u = 1:numel(utils)
             if ~isvarname(par)
                 error('dce:ngene:unsupported', 'Parameter name ''%s'' is not a valid identifier here (start it with a letter).', par);
             end
-            seen.(key) = struct('name', par, 'coding', coding);
+            seen.(key) = struct('name', par, 'coding', coding, 'prior', '');
         end
-        if ~isempty(prior)
+        if ~isempty(prior) && ~isempty(seen.(key).prior)
+            % in Ngene the prior of a parameter is the one given where it appears first
+            if ~strcmpi(strrep(prior, ' ', ''), strrep(seen.(key).prior, ' ', ''))
+                notes{end + 1} = sprintf('Parameter %s has two priors, [%s] and [%s]; as in Ngene, the first one is used.', ...
+                    par, seen.(key).prior, prior); %#ok<AGROW>
+            end
+        elseif ~isempty(prior)
+            seen.(key).prior = prior;
             [pv, rv, isB] = convPrior(prior, par);
             mdl.priors.(par) = pv;
             if ~isempty(rv)
