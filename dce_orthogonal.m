@@ -260,8 +260,12 @@ end
 result.search = struct('construction', txt, 'type', type, 'orthogonal', found, 'rows', S, 'rowsRequested', rowsWanted, ...
     'maxCorrelation', within, 'blockInArray', blockInArray, 'ordersTried', nOrders, 'seed', o.Seed);
 if S ~= rowsWanted && isfield(spec, 'rows') && ~isempty(spec.rows)
+    why = 'is the smallest for which one was found';
+    if ~found
+        why = 'is the size of the nearest array, because none was found';
+    end
     result.notes{end + 1} = sprintf(['%d rows were asked for; an orthogonal array for these columns needs a multiple of %d rows, ' ...
-        'and %d is the smallest for which one was found.'], rowsWanted, step, S);
+        'and %d %s.'], rowsWanted, step, S, why);
 end
 if ~found
     result.notes{end + 1} = sprintf(['No orthogonal array was found for %d to %d rows; the design is nearly orthogonal ' ...

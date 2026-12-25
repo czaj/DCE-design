@@ -1012,7 +1012,7 @@ if isempty(dom)
     return
 end
 pn = arrayfun(@(d) sprintf('%s-%s', ctx.alts{d.a}, ctx.alts{d.b}), dom, 'UniformOutput', false);
-notes{end + 1} = sprintf('Dominance: tasks with a dominated or identical alternative are excluded for %s (ranking from the prior means of model 1).', strjoin(pn, ', '));
+notes{end + 1} = sprintf('Dominance: a task with a dominated or identical alternative breaks the constraints, for %s (ranking from the prior means of model 1).', strjoin(pn, ', '));
 if ~isempty(unknown)
     notes{end + 1} = sprintf('Dominance: zero priors give no ranking for %s; tasks that differ on these attributes are never treated as dominated.', strjoin(unique(unknown, 'stable'), ', '));
 end

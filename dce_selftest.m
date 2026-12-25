@@ -962,6 +962,18 @@ T = add(T, 'search', 'After the panel stage the information and D-error without 
     rP.search.panelStage.accepted && max(abs(rP.blocking.leaveOneBlockOut - bP.info.LOBOratio)) < 1e-12 && ...
     max(abs(rP.blocking.informationShare - bP.info.share)) < 1e-12, sprintf('%.4f ', rP.blocking.leaveOneBlockOut));
 
+% notes of constructed designs
+spG = struct();
+spG.alternatives = {'a', 'b'};
+spG.rows = 20;
+spG.attributes = struct('x1', [0 1 2], 'x2', [0 1 2], 'x3', [0 1 2], 'x4', [0 1 2]);
+spG.model.utility = struct('a', 'b1*x1 + b2*x2 + b3*x3 + b4*x4', 'b', 'b1*x1 + b2*x2 + b3*x3 + b4*x4');
+spG.model.priors = struct('b1', 0.3, 'b2', 0.2, 'b3', 0.4, 'b4', 0.1);
+rG = dce_orthogonal(spG, 'Verbose', 0, 'Tries', 1);
+T = add(T, 'designs', 'No orthogonal array found: the notes say so, and that dominated tasks break the constraints (not that they are excluded)', ...
+    ~rG.search.orthogonal && any(contains(rG.notes, 'because none was found')) && ~any(contains(rG.notes, 'smallest for which one was found')) && ...
+    ~rG.checks.constraintsOK && any(contains(rG.notes, 'breaks the constraints')) && ~any(contains(rG.notes, 'are excluded')), '');
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);
