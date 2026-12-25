@@ -81,7 +81,7 @@ The same as JSON:
 | `reject` | no | Expressions; a task is infeasible if any is true. |
 | `require` | no | Expressions; a task is infeasible unless all are true. |
 | `dominance` | no | `'auto'` (default), `true`, `false`, or a list of alternatives. See [Dominance](#dominance-identical-alternatives-repeated-tasks). |
-| `maxProb` | no | Reject tasks in which one alternative's choice probability exceeds this. The probability is that of the first model, computed as a multinomial logit at the prior means of its coefficients. For a mixed logit this is more extreme than the reported `maxProbability`, which averages over the random coefficients; the wider the spreads, the larger the difference. |
+| `maxProb` | no | Reject tasks in which one alternative's choice probability exceeds this. The probability is that of the first model, computed as a multinomial logit at the prior means of its coefficients. For a mixed logit this is as a rule more extreme than the reported `maxProbability`, which averages over the random coefficients; the wider the spreads, the larger the difference. |
 | `balance` | no | `'strict'` (default): every level of a column appears equally often (as equally as the number of rows allows). `'none'`: no restriction. |
 | `frequency` | no | `attribute -> struct` with `exact`, or `min` and/or `max` (one number, or one per level): overrides `balance` for that attribute. |
 | `unique` | no | `true` (default): no choice task may be repeated. |
@@ -138,7 +138,7 @@ A parameter without a prior gets 0, and the result says so. A design optimised w
 | `'lognormal(0.5)'`, `'-lognormal(0.5)'` | ± exp(m + 0.5 × standard normal), where the prior m is the mean of the underlying normal |
 | `'uniform(0.3)'` | mean ± 0.3, uniform |
 | `'triangular(0.3)'` | mean ± 0.3, symmetric triangular |
-| `'normal(U(0.2, 0.6))'` | Bayesian prior on the spread |
+| `'normal(U(0.2, 0.6))'` | Bayesian prior on the spread. Keep it above zero: a draw at or below zero is a model without heterogeneity, in which the spread is not identified, and one such draw makes the mean D-error infinite. `N(0.5, 0.25)` puts 2% there; `U(0, 1)` is fine |
 | `'fixed'` | not random (useful for single levels of a coded attribute) |
 
 The model's parameters are the means and the spreads; the D-error covers both. Where one value of a coefficient is needed (the ranking of levels in the dominance check, `maxProb`, the multinomial-logit surrogate in the search for a panel model, the information used in blocking), a lognormal coefficient enters with its value at the prior mean m, ± exp(m), which is its median. (Its mean, ± exp(m + s²/2), is not used: with a wide spread it lies far in the tail.)
