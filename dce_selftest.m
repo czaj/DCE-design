@@ -1042,6 +1042,18 @@ want = 40 * 32 * log10(4) - gammaln(41) / log(10);          % sets of 40 out of 
 T = add(T, 'advice', 'Number of possible designs of a large problem', numel(tk) == 2 && abs(tk(1) - want) <= 0.5 && abs(tk(2) - tk(1) + 13) <= 3, ...
     sprintf('10^%.0f designs', want));
 
+% a panel model with one coefficient
+spG = struct();
+spG.alternatives = {'a', 'b'};
+spG.rows = 4;
+spG.attributes.x = [0 1 2 3];
+spG.dominance = false;
+spG.model = struct('type', 'rppanel', 'utility', struct('a', 'b*x', 'b', 'b*x'), 'priors', struct('b', 0.4), 'random', struct('b', 'normal(0.5)'));
+rG = dce_evaluate(spG, [0 1; 1 3; 2 0; 3 2], 'Verbose', 0, 'EvalPanelDraws', 4096);
+rK = dce_evaluate(spG, [0 1; 1 3; 2 0; 3 2], 'Verbose', 0, 'PanelIntegration', 'prior', 'EvalRandomDraws', 2^15);
+T = add(T, 'evaluation', 'A panel mixed logit with a single coefficient', abs(rG.models.Derror / rK.models.Derror - 1) < 0.02, ...
+    sprintf('D-error %.4f vs %.4f by plain simulation', rG.models.Derror, rK.models.Derror));
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);
