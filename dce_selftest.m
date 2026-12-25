@@ -981,6 +981,21 @@ T = add(T, 'search', 'A time limit that ends the search between two kicks is rep
 T = add(T, 'errors', 'Checkpoint in a folder that does not exist is refused before the search', ...
     throws(@() dce_design(spX, 'Verbose', 0, 'Checkpoint', fullfile(tempdir, 'dce_no_such_folder', 'ck')), 'dce:options:value'), '');
 
+% remarks that must be true
+rG = rQ;
+rG.models.Sestimate = [2; 4; 20; 30; 900];
+ad = struct2table(dd_advice(dd_compile(spQ), rG));
+T = add(T, 'advice', 'The weakest parameter is compared with the median of the others', any(contains(ad.text, 'against a median of 12 for the other')), '');
+T = add(T, 'advice', 'Blocks with fewer tasks than levels: no block can show all of them in one alternative', any(contains(a9.text, 'no block can show all of them in one alternative')), '');
+spG = specH;
+spG.model.priors = struct('b_price', 'N(0, 0.01)', 'b_pool', 'U(-0.2, 0.6)');
+spG.dominance = false;
+aG = dce_advise(spG);
+T = add(T, 'advice', 'Bayesian priors that leave the sign open, also uniform ones and those centred on zero', ...
+    any(contains(aG.text, 'b_price (50%), b_pool[1] (25%)')) && ~any(contains(aG.text, 'all priors are zero')), '');
+T = add(T, 'advice', 'dce_advise knows the design types that set their own number of rows', ...
+    height(dce_advise(rmfield(setfield(spO, 'type', 'full'), 'rows'))) == 0 && throws(@() dce_advise(setfield(spO, 'type', 'ortogonal')), 'dce:spec:type'), ''); %#ok<SFLD>
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

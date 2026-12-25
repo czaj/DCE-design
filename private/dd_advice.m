@@ -103,8 +103,8 @@ if B > 1
     Tf = floor(T);
     tooMany = find(C.L > Tf);
     if ~isempty(tooMany)
-        adv = add(adv, 'blocks', 'warning', sprintf(['A block has %d tasks, but %s has more levels than that (%s): no respondent can see all its ' ...
-            'levels. Fewer blocks (%s) would allow it.'], Tf, strjoin(unique(C.colAttr(tooMany), 'stable'), ', '), ...
+        adv = add(adv, 'blocks', 'warning', sprintf(['A block has %d tasks, but %s has more levels than that (%s): no block can show all of them ' ...
+            'in one alternative. Fewer blocks (%s) would allow it.'], Tf, strjoin(unique(C.colAttr(tooMany), 'stable'), ', '), ...
             strjoin(arrayfun(@num2str, unique(C.L(tooMany)), 'UniformOutput', false), ', '), blockOptions(S, max(C.L), B)));
     else
         odd = find(mod(Tf, C.L) ~= 0);
@@ -129,17 +129,19 @@ end
 % ---- priors ----------------------------------------------------------------------
 for m = 1:C.M
     Mm = C.model(m);
-    if all(dd_beta0(Mm) == 0)
+    if all(dd_beta0(Mm) == 0) && (strcmp(Mm.stat, 'fixed') || ~any(Mm.bdist > 0))
         adv = add(adv, 'priors', 'warning', sprintf(['Model %s: all priors are zero. The design is then optimal only if no attribute matters ' ...
             '(all alternatives equally likely), and dominated alternatives cannot be detected. Even rough priors with the right signs help.'], Mm.name));
     end
-    ib = find(Mm.bdist == 1 & Mm.rdist ~= 2);      % the sign of a lognormal coefficient does not depend on its prior
+    ib = find(Mm.bdist > 0 & Mm.rdist ~= 2);       % the sign of a lognormal coefficient does not depend on its prior
     wrong = zeros(size(ib));
     for q = 1:numel(ib)
-        mu = Mm.ba(ib(q));
-        sd = Mm.bb(ib(q));
-        if mu ~= 0
-            wrong(q) = 0.5 * erfc(abs(mu) / sd / sqrt(2));
+        pa = Mm.ba(ib(q));
+        pb = Mm.bb(ib(q));
+        if Mm.bdist(ib(q)) == 1        % normal with mean pa and standard deviation pb
+            wrong(q) = 0.5 * erfc(abs(pa) / pb / sqrt(2));
+        else                           % uniform between pa and pb
+            wrong(q) = max(0, min(-pa, pb)) / (pb - pa);
         end
     end
     hit = wrong > 0.10;
@@ -198,6 +200,7 @@ for m = 1:numel(result.models)
             each = sprintf(' answering all %d rows', result.rows);
         end
         if worst > 5 * med && worst > 30
+            med = median(sest(isfinite(sest) & (1:numel(sest))' ~= iw));
             adv = add(adv, 'parameters', 'info', sprintf(['Model %s: %s is the weakest parameter. A t-ratio of 1.96 needs about %.0f replications of the ' ...
                 'design (%.0f respondents%s), against a median of %.0f for the other parameters. A wider range of its attribute, or a larger prior if it ' ...
                 'was set cautiously, would change this.'], r.name, r.parameters{iw}, worst, worst * nb, each, med));

@@ -27,7 +27,8 @@ function adv = dce_advise(x)
 if isstruct(x) && isfield(x, 'design') && isfield(x, 'advice')
     a = x.advice;
 else
-    a = dd_advice(dd_compile(dd_readspec(x)));
+    info = dce_check(x);          % knows the design types that set their own number of rows (no advice on those)
+    a = info.advice;
 end
 if isempty(a)
     T = table(cell(0, 1), cell(0, 1), cell(0, 1), 'VariableNames', {'topic', 'level', 'text'});
