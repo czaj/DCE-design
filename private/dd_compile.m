@@ -975,17 +975,17 @@ unknown = {};
 for i = 1:size(pairs, 1)
     a = pairs(i, 1);
     b = pairs(i, 2);
-    own = ctx.has(a, :) ~= ctx.has(b, :);
-    if any(own)
-        notes{end + 1} = sprintf(['Dominance: %s and %s are not compared, because only one of them has %s; no task is excluded ' ...
-            'for this pair.'], ctx.alts{a}, ctx.alts{b}, strjoin(ctx.attrNames(own), ', ')); %#ok<AGROW>
-        continue
-    end
     % every attribute counts, also one that is fixed in one of the two or in
-    % both (at the same level in both it makes no difference)
-    va = fixedLevels(ctx, a);
-    vb = fixedLevels(ctx, b);
-    ia = find(ctx.has(a, :) & ~(va == vb));
+    % both (at the same level in both it makes no difference), and one that
+    % only one of them has: it adds nothing to the utility of the other
+    va = fixedLevels(ctx, a, U1{b});
+    vb = fixedLevels(ctx, b, U1{a});
+    ia = find((ctx.has(a, :) | ctx.has(b, :)) & ~(va == vb));
+    own = ia(ctx.has(a, ia) ~= ctx.has(b, ia));
+    if ~isempty(own)
+        notes{end + 1} = sprintf(['Dominance: only one of %s and %s has %s; in the comparison such an attribute adds nothing to the utility ' ...
+            'of the other alternative.'], ctx.alts{a}, ctx.alts{b}, strjoin(ctx.attrNames(own), ', ')); %#ok<AGROW>
+    end
     d = struct('a', a, 'b', b, 'ka', ctx.colIndex(a, ia), 'kb', ctx.colIndex(b, ia), 'va', va(ia), 'vb', vb(ia), ...
         'ua', {{}}, 'ub', {{}}, 'comp', []);
     for q = 1:numel(ia)
@@ -1007,9 +1007,6 @@ for i = 1:size(pairs, 1)
     end
     d.comp = logical(d.comp);
     dom(end + 1) = d; %#ok<AGROW>
-end
-if isempty(dom)
-    return
 end
 pn = arrayfun(@(d) sprintf('%s-%s', ctx.alts{d.a}, ctx.alts{d.b}), dom, 'UniformOutput', false);
 notes{end + 1} = sprintf('Dominance: a task with a dominated or identical alternative breaks the constraints, for %s (ranking from the prior means of model 1).', strjoin(pn, ', '));
@@ -1035,11 +1032,29 @@ for t = find(Mm.tAlt == j & any(Mm.tCol == k, 2)')
 end
 end
 
-function v = fixedLevels(ctx, j)
-% Level of every attribute that is fixed in alternative j; NaN for the others.
+function v = fixedLevels(ctx, j, other)
+% Level of every attribute that is fixed in alternative j; NaN for those that
+% vary. An attribute that j does not have counts as the level at which it adds
+% nothing to the utility of the other alternative (its terms in model 1): 0, or
+% the base level with dummy coding. NaN if there is no such level.
 v = nan(1, numel(ctx.attrNames));
-for i = find(ctx.has(j, :) & ctx.colIndex(j, :) == 0)
-    v(i) = ctx.FX.(ctx.alts{j}).(ctx.attrNames{i});
+for i = find(ctx.colIndex(j, :) == 0)
+    a = ctx.attrNames{i};
+    if ctx.has(j, i)
+        v(i) = ctx.FX.(ctx.alts{j}).(a);
+        continue
+    end
+    z = [];
+    for t = 1:numel(other)
+        f = find(strcmp(a, other(t).attrs), 1);
+        if isempty(f), continue; end
+        z(end + 1) = 0; %#ok<AGROW>
+        if f == 1 && strcmp(other(t).coding, 'dummy'), z(end) = ctx.BASE.(a); end
+        if f == 1 && strcmp(other(t).coding, 'effects'), z(end) = NaN; end
+    end
+    if ~isempty(z) && all(z == z(1))
+        v(i) = z(1);
+    end
 end
 end
 

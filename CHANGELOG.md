@@ -24,10 +24,11 @@ Results that change for the same specification and seed:
   was 0.30000000000000004; and constraints of Ngene scripts that mix `or` and `and`
   (Ngene reads them from left to right) or compare a sum with a set.
 - **Dominance check and fixed levels.** An attribute that is fixed at different levels in
-  two compared alternatives, or fixed in one of them, now counts. Before, tasks that are
-  genuine trade-offs were excluded (none was wrongly accepted). Of the alternatives in a
-  `dominance` list (starred ones in an Ngene script), two of which only one has some
-  attribute are no longer compared; a note says so.
+  two compared alternatives, or fixed in one of them, now counts. So does an attribute that
+  only one of two alternatives in a `dominance` list (starred ones in an Ngene script) has:
+  it adds nothing to the utility of the other, and a note names it. Before, such attributes
+  were ignored and tasks that are genuine trade-offs were excluded (none was wrongly
+  accepted).
 - **Ngene scripts with two different priors for one parameter** use the first one, as
   Ngene does. The last one was used, without a note.
 - **Blocks.** Sequential orthogonal designs with blocks are balanced in every

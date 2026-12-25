@@ -756,12 +756,15 @@ du = [du(Vg(:, 1) + 1, 1) - 0.3, -0.4 * (Vg(:, 2) - Vg(:, 3))];
 T = add(T, 'rules', 'Dominance between listed alternatives: an attribute that varies in one and is fixed in the other', ...
     isequal(dd_rowok(Cg, Dg), ~(all(du >= -1e-12, 2) | all(du <= 1e-12, 2))), '');
 spG = rmfield(spG, 'fixed');
-spG.attributes = struct('cost', [1 2 3 4], 'toll', [0 1], 'fare', [0 1]);
-spG.model.utility = struct('a', 'b_c*cost + b_t*toll', 'b', 'b_c*cost + b_f*fare');
-spG.model.priors = struct('b_c', -0.4, 'b_t', -0.5, 'b_f', -0.5);
+spG.attributes = struct('cost', [1 2 3 4], 'wait', [0 5 10], 'seat', [1 0]);
+spG.model.utility = struct('a', 'b_c*cost + b_s.dummy*seat', 'b', 'b_c*cost + b_w*wait');
+spG.model.priors = struct('b_c', -0.4, 'b_s', -0.2, 'b_w', -0.1);
 Cg = dd_compile(spG);
-T = add(T, 'rules', 'Listed alternatives of which only one has some attribute are not compared, and a note says so', ...
-    all(dd_rowok(Cg, allTasks(Cg))) && isempty(Cg.dom) && any(contains(Cg.notes, 'a and b are not compared, because only one of them has toll, fare')), '');
+[Dg, Vg] = allTasks(Cg);                         % a.cost, a.seat, b.cost, b.wait
+du = [-0.4 * (Vg(:, 1) - Vg(:, 3)), -0.2 * (Vg(:, 2) == 0), 0.1 * Vg(:, 4)];
+T = add(T, 'rules', 'Dominance between listed alternatives: an attribute that only one has adds nothing to the utility of the other, and a note says so', ...
+    isequal(dd_rowok(Cg, Dg), ~(all(du >= -1e-12, 2) | all(du <= 1e-12, 2))) && isempty(Cg.mirrorPairs) && ...
+    any(contains(Cg.notes, 'only one of a and b has wait, seat')), sprintf('%d of %d tasks excluded', nnz(~dd_rowok(Cg, Dg)), size(Dg, 1)));
 spG = rmfield(spG, {'model', 'dominance'});
 spG.attributes = struct('x', [0 1 2], 'z', [0 1]);
 spG.models = {struct('utility', struct('a', 'b*x', 'b', 'b*x'), 'priors', struct('b', 0.5)), ...
