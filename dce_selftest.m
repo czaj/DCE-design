@@ -974,6 +974,10 @@ T = add(T, 'designs', 'No orthogonal array found: the notes say so, and that dom
     ~rG.search.orthogonal && any(contains(rG.notes, 'because none was found')) && ~any(contains(rG.notes, 'smallest for which one was found')) && ...
     ~rG.checks.constraintsOK && any(contains(rG.notes, 'breaks the constraints')) && ~any(contains(rG.notes, 'are excluded')), '');
 
+% a time limit between two kicks
+rG = dce_design(spX, 'Verbose', 0, 'Restarts', 1, 'Kicks', 30, 'MaxTime', 1e-3, 'Start', rXs.design);
+T = add(T, 'search', 'A time limit that ends the search between two kicks is reported', rG.search.timedOut && any(contains(rG.notes, 'MaxTime')), '');
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

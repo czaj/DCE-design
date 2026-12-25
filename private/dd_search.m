@@ -64,6 +64,7 @@ parfor (r = 1:nRestarts, nW)
     kicks = 0;
     for q = 1:o.Kicks
         if posixtime(datetime('now')) > o.deadline
+            s.timedOut = true;          % the remaining kicks are dropped
             break
         end
         D2 = dd_kick(C, D, rs, o.KickSize);
