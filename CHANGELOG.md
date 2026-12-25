@@ -32,7 +32,9 @@ Results that change for the same specification and seed:
 - **Ngene scripts with two different priors for one parameter** use the first one, as
   Ngene does. The last one was used, without a note.
 - **Blocks.** Sequential orthogonal designs with blocks are balanced in every
-  alternative, not only in the first. Full factorial and orthogonal designs whose blocks
+  alternative, not only in the first. Sequential designs, with or without blocks, no
+  longer take a row order that does not identify the model because it has fewer dominated
+  tasks. Full factorial and orthogonal designs whose blocks
   have fewer tasks than the cost has levels get the lowest and highest cost in every
   block where that is possible, like efficient designs; so does `dce_block` with
   `'Extremes'` together with `'Groups'`.

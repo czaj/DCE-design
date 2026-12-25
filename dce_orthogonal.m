@@ -178,7 +178,7 @@ nOrders = 0;
 if strcmp(type, 'sequential')
     own = groups{1}(C0.colAlt(groups{1}) > 0);
     Mm = C.model(1);
-    bestScore = [Inf Inf];
+    bestScore = [Inf Inf Inf];
     Dbest = D;
     for t = 1:orders
         Dt = D;
@@ -204,8 +204,11 @@ if strcmp(type, 'sequential')
         else
             f = 0;
         end
-        if bad < bestScore(1) || (bad == bestScore(1) && f < bestScore(2))
-            bestScore = [bad f];
+        % first a design that identifies the model, then few tasks that break the constraints, then the D-error
+        score = [~isfinite(f) bad f];
+        k = find(score ~= bestScore, 1);
+        if ~isempty(k) && score(k) < bestScore(k)
+            bestScore = score;
             Dbest = Dt;
         end
     end

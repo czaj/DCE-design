@@ -864,6 +864,17 @@ T = add(T, 'designs', 'Sequential orthogonal design with blocks in the array: ev
     rSb.search.blockInArray && rSb.rows == 18 && abs(rSb.blocking.Psi - 100) < 1e-9 && rSb.blocking.absentLevels == 0 && ...
     max(max(crS(1:3, 1:3) - eye(3))) < 1e-12 && max(max(crS(4:6, 4:6) - eye(3))) < 1e-12, sprintf('Psi %.1f%%, D-error %.4f', rSb.blocking.Psi, rSb.models.Derror));
 
+spOs = struct();                                 % 8 rows in 2 blocks: the order with the fewest dominated tasks does not identify the model
+spOs.type = 'orthogonal-sequential';
+spOs.alternatives = {'a', 'b'};
+spOs.rows = 8;
+spOs.blocks = 2;
+spOs.attributes = struct('x1', [0 1], 'x2', [0 1], 'x3', [0 1]);
+spOs.model.utility = struct('a', 'b1*x1 + b2*x2 + b3*x3', 'b', 'b1*x1 + b2*x2 + b3*x3');
+spOs.model.priors = struct('b1', 0.4, 'b2', -0.3, 'b3', 0.5);
+idS = arrayfun(@(s) dce_design(spOs, 'Verbose', 0, 'Orders', 100, 'Seed', s).models.identified, 1:5);
+T = add(T, 'designs', 'Sequential orthogonal design: a row order that identifies the model comes before one with fewer dominated tasks', all(idS), mat2str(idS));
+
 % number of respondents when a respondent answers every row
 txt = dce_report(rPd);
 ad = {rPd.advice(strcmp({rPd.advice.topic}, 'parameters')).text};
