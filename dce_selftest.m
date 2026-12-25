@@ -1058,6 +1058,18 @@ txt = evalc('okE = throws(@() dce_cli(specS, fullfile(tmp, ''guard''), ''Evaluat
 T = add(T, 'errors', 'An empty Evaluate and an Overwrite given as text are errors; no design is searched for and no file replaced', ...
     okE && throws(@() dce_export(rQ, tmp, 'Name', 'guard', 'Formats', {'txt'}, 'Overwrite', 'false'), 'dce:options:value') && ...
     isfile(fg.report) && ~isfolder(fullfile(tmp, 'guard')), '');
+spI = struct();
+spI.alternatives = {'a', 'b'};
+spI.rows = 4;
+spI.attributes.x = [0 1 2];
+spI.dominance = false;
+spI.model.utility = struct('a', 'asc + b*x', 'b', 'asc + b*x');      % the same constant in both: not identified
+spI.model.priors = struct('asc', 0.1, 'b', 0.5);
+fi = dce_export(dce_evaluate(spI, [0 1; 1 2; 2 0; 0 2], 'Verbose', 0), tmp, 'Name', 'infinite', 'Formats', {'xlsx'}, 'Verbose', false);
+Mi = readcell(fi.xlsx, 'Sheet', 'Models');
+T = add(T, 'export', 'An infinite D-error is an empty cell in the workbook, not 65535, and the Notes sheet says why', ...
+    all(cellfun(@(v) isa(v, 'missing'), Mi(2:end, strcmp(Mi(1, :), 'Derror')))) && ...
+    any(contains(string(readcell(fi.xlsx, 'Sheet', 'Notes')), 'is not identified at the prior means')), '');
 clear cleanup
 
 % ---- report ------------------------------------------------------------------------

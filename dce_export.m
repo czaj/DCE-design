@@ -140,6 +140,9 @@ if any(strcmp(fmt, 'xlsx'))
             r.Sestimate(:), r.inCriterion(:), repmat(r.Derror, n, 1), repmat(r.Aerror, n, 1), ...
             'VariableNames', {'Model', 'Type', 'Parameter', 'Prior', 'SE_N1', 't_N1', 'N_for_t196', 'InCriterion', 'Derror', 'Aerror'})]; %#ok<AGROW>
     end
+    % a workbook has no Inf (writetable would store 65535): the cell stays empty and the Notes sheet says why
+    M.Derror(isinf(M.Derror)) = NaN;
+    M.Aerror(isinf(M.Aerror)) = NaN;
     writetable(M, files.xlsx, 'Sheet', 'Models');
     Pt = array2table([(1:S)' result.blocks result.probabilities], 'VariableNames', ...
         [{'Task', 'Block'}, strcat('P_', result.alternatives(:)')]);
@@ -151,6 +154,14 @@ if any(strcmp(fmt, 'xlsx'))
     info = [{sprintf('Design %s', result.name)}; {result.toolbox}; {['Created ' result.created]}; ...
         {sprintf('Seed %d, specification hash %s', result.seed, result.specHash)}; ...
         {sprintf('Objective %.8g', result.objective)}; result.notes(:)];
+    for m = 1:numel(result.models)
+        r = result.models(m);
+        if isinf(r.Derror) || isinf(r.Aerror)
+            when = 'for some of the prior draws';
+            if ~r.identified, when = 'at the prior means'; end
+            info{end + 1} = sprintf('Model %s is not identified %s: its D-error and A-error are infinite (empty cells on the sheet Models).', r.name, when); %#ok<AGROW>
+        end
+    end
     writetable(table(info, 'VariableNames', {'Notes'}), files.xlsx, 'Sheet', 'Notes');
 end
 if ~isequal(p.Results.Verbose, false) && ~isequal(p.Results.Verbose, 0)
