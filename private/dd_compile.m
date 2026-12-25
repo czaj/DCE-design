@@ -945,7 +945,7 @@ if isempty(pairs)
     return
 end
 Mm = C.model(1);
-Mm.b0 = dd_meanbeta(Mm);        % a lognormal coefficient is ranked by its own mean, not by that of the underlying normal
+Mm.b0 = dd_beta0(Mm);           % a lognormal coefficient is ranked by its own value, not by the mean of the underlying normal
 interact = false;
 unknown = {};
 for i = 1:size(pairs, 1)

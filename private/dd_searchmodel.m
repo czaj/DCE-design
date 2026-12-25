@@ -28,7 +28,7 @@ for m = 1:C.M
         Mm.thBase = Mm.parBase;
         Mm.ridx = zeros(1, 0);
         Mm.Pr = 0;
-        Mm.rdist(Mm.rdist ~= 2) = 0;     % lognormal coefficients stay marked: dd_draws gives the surrogate their means
+        Mm.rdist(Mm.rdist ~= 2) = 0;     % lognormal coefficients stay marked: dd_draws gives the surrogate their values
         Mm.sdist(:) = 0;
         ln = Mm.rdist == 2;              % the surrogate's parameters are the coefficients themselves
         Mm.xs = Mm.xs(1:Mm.P);

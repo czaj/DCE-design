@@ -410,7 +410,7 @@ end
 Mm = C.model(1);
 X = dd_X(Mm, D);
 args = {'Names', C.colName, 'Verbose', false, 'Seed', o.Seed};
-info = struct('X', permute(X, [3 1 2]), 'beta', dd_meanbeta(Mm));
+info = struct('X', permute(X, [3 1 2]), 'beta', dd_beta0(Mm));
 % lowest and highest level of numeric attributes that enter linearly
 lin = false(1, C.K);
 for t = 1:Mm.T

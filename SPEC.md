@@ -81,7 +81,7 @@ The same as JSON:
 | `reject` | no | Expressions; a task is infeasible if any is true. |
 | `require` | no | Expressions; a task is infeasible unless all are true. |
 | `dominance` | no | `'auto'` (default), `true`, `false`, or a list of alternatives. See [Dominance](#dominance-identical-alternatives-repeated-tasks). |
-| `maxProb` | no | Reject tasks in which one alternative's choice probability exceeds this. The probability is that of the first model, computed as a multinomial logit at the prior means of its coefficients (for a mixed logit the reported `maxProbability` averages over the random coefficients and can differ a little). |
+| `maxProb` | no | Reject tasks in which one alternative's choice probability exceeds this. The probability is that of the first model, computed as a multinomial logit at the prior means of its coefficients. For a mixed logit this is more extreme than the reported `maxProbability`, which averages over the random coefficients; the wider the spreads, the larger the difference. |
 | `balance` | no | `'strict'` (default): every level of a column appears equally often (as equally as the number of rows allows). `'none'`: no restriction. |
 | `frequency` | no | `attribute -> struct` with `exact`, or `min` and/or `max` (one number, or one per level): overrides `balance` for that attribute. |
 | `unique` | no | `true` (default): no choice task may be repeated. |
@@ -124,7 +124,7 @@ A utility is a sum of terms `parameter[.coding] * attribute * attribute ...`.
 | `'U(0.1, 0.5)'` or `'uniform(0.1, 0.5)'` | Bayesian prior, uniform |
 | `[0.3 0.6]`, `{'N(0.3,0.1)', 0.6}`, `'0.3|0.6'` | one entry per non-base level of a dummy or effects coded attribute, **in the order of the levels as listed** |
 
-A parameter without a prior gets 0, and the result says so. A design optimised with zero priors treats the attribute as irrelevant to choice; a dominance check cannot rank its levels.
+A parameter without a prior gets 0, and the result says so. A design optimised with zero priors treats the attribute as irrelevant to choice; a dominance check cannot rank its levels. (Not so for a lognormal random coefficient: its prior is the mean of the underlying normal, and 0 stands for a coefficient of ± 1.)
 
 `dce_check` prints the table coefficient / level / base / prior. Read it once for every new specification: a prior attached to the wrong level is the most common error in design work.
 
@@ -141,7 +141,7 @@ A parameter without a prior gets 0, and the result says so. A design optimised w
 | `'normal(U(0.2, 0.6))'` | Bayesian prior on the spread |
 | `'fixed'` | not random (useful for single levels of a coded attribute) |
 
-The model's parameters are the means and the spreads; the D-error covers both. Where one value of a coefficient is needed (the ranking of levels in the dominance check, `maxProb`, the multinomial-logit surrogate in the search for a panel model, the information used in blocking), a lognormal coefficient enters with its own mean, ± exp(m + s²/2), not with m.
+The model's parameters are the means and the spreads; the D-error covers both. Where one value of a coefficient is needed (the ranking of levels in the dominance check, `maxProb`, the multinomial-logit surrogate in the search for a panel model, the information used in blocking), a lognormal coefficient enters with its value at the prior mean m, ± exp(m), which is its median. (Its mean, ± exp(m + s²/2), is not used: with a wide spread it lies far in the tail.)
 
 **Panel mixed logit and blocks.** In an `rppanel` model the choices of one respondent share that respondent's coefficients, so the information depends on which tasks one person answers. With `blocks > 1` a respondent answers one block, and the information of the design is the sum over blocks of the information of one respondent per block (`panelUnit = 'block'`, the default). The information of a block is a sum over all possible choice sequences when their number is at most `PanelExactMax`, otherwise an average over simulated respondents (`PanelRespondents` in the search, `EvalPanelRespondents` for the reported values). The integral over the random coefficients is computed for each sequence by importance sampling around the mode of that sequence (`PanelDraws`, `EvalPanelDraws` draws per sequence). `PanelIntegration = 'prior'` uses the same `EvalRandomDraws` draws for all sequences instead; the documented long-panel test cases gave lower D-errors with small samples of shared draws. `dce_design` works in two stages: a search with a surrogate that adds up over tasks (the multinomial logit at the model's prior means), then a search using the panel model at its prior means, by exchanges within blocks (with simulated sequences, an exchange found on `PanelRespondents` respondents is confirmed on `EvalPanelRespondents` others before it is applied). The second stage's design is kept only if it is also better on a validation sample (other simulated respondents and draws than the search used). The choice among the best designs of stage 1 is made on the same validation sample, and the reported values come from a third sample, so that selecting a design does not flatter its reported D-error.
 

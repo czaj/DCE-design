@@ -129,7 +129,7 @@ end
 % ---- priors ----------------------------------------------------------------------
 for m = 1:C.M
     Mm = C.model(m);
-    if all(dd_meanbeta(Mm) == 0)
+    if all(dd_beta0(Mm) == 0)
         adv = add(adv, 'priors', 'warning', sprintf(['Model %s: all priors are zero. The design is then optimal only if no attribute matters ' ...
             '(all alternatives equally likely), and dominated alternatives cannot be detected. Even rough priors with the right signs help.'], Mm.name));
     end

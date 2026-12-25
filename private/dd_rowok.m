@@ -46,7 +46,7 @@ end
 if ~isempty(C.maxProb) && any(ok)
     Mm = C.model(1);
     X = dd_X(Mm, Dr(ok, :));
-    V = pagemtimes(X, dd_meanbeta(Mm));
+    V = pagemtimes(X, dd_beta0(Mm));
     V = V - max(V, [], 1);
     p = exp(V);
     p = p ./ sum(p, 1);

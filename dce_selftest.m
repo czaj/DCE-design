@@ -463,7 +463,7 @@ spQ3.model.priors = struct('asc_sq', 0.3, 'b_q', [0.4 0.7], 'b_c', -0.05);
 T = add(T, 'errors', 'Fewer distinct feasible tasks than rows', throws(@() dce_design(spQ3, 'Verbose', 0, 'Restarts', 1), 'dce:search:infeasible'), '');
 
 % lognormal coefficients: where a value of the coefficient is needed, it is
-% the coefficient's mean, not the prior (the mean of the underlying normal)
+% exp(m), its median, not the prior m (the mean of the underlying normal)
 spLn = struct();
 spLn.alternatives = {'a', 'b'};
 spLn.rows = 4;
@@ -493,8 +493,17 @@ spLc.model.utility = struct('a', 'b_x*x + b_c*cost', 'b', 'b_x*x + b_c*cost', 'n
 spLc.model.priors = struct('b_x', 0.6, 'b_c', -3, 'asc', -0.5);
 spLc.model.random = struct('b_x', 'normal(0.4)', 'b_c', '-lognormal(0.4)');
 rLc = dce_design(spLc, 'Verbose', 0, 'Restarts', 2, 'Kicks', 0, 'PanelPolish', 0);
-T = add(T, 'search', 'Panel model with a lognormal cost coefficient -exp(-3 + 0.4 z): surrogate search and maxProb use its mean', ...
+T = add(T, 'search', 'Panel model with a lognormal cost coefficient -exp(-3 + 0.4 z): surrogate search and maxProb use exp(-3), its median', ...
     rLc.models.identified && rLc.checks.constraintsOK, sprintf('panel D-error %.4f', rLc.models.Derror));
+spLc.maxProb = 0.7;
+spLc.dominance = false;
+spLc.model.random.b_c = '-lognormal(1.5)';       % the mean, -exp(-3 + 1.5^2/2), is three times the median
+VLc = [0 40 2 10; 0 10 2 40; 2 20 0 30];        % at the median only task 1 is above 0.7, at the mean tasks 2 and 3
+rLw = dce_evaluate(spLc, VLc, 'Verbose', 0, 'Blocks', [1 2 3]);
+pLw = exp([0.6 * VLc(:, 1) - exp(-3) * VLc(:, 2), 0.6 * VLc(:, 3) - exp(-3) * VLc(:, 4), -0.5 * ones(3, 1)]);
+pLw = max(pLw ./ sum(pLw, 2), [], 2);
+T = add(T, 'search', 'maxProb with a wide lognormal spread: probabilities at the median, not at the mean of the coefficient', ...
+    isequal(find(pLw > 0.7), 1) && isequal(rLw.checks.violations, [1 5]), mat2str(pLw', 3));
 
 % =========================== 5. Ngene, export, errors ==========================
 ng = ['design' newline ';alts = hotel1*, hotel2*' newline ';rows = 18' newline ';eff = (mnl,d)' newline ...
