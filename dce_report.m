@@ -64,6 +64,10 @@ for m = 1:numel(result.models)
     L{end + 1} = add('  %-28s %10s %10s %8s %10s', 'Parameter', 'Prior', 's.e.(N=1)', 't(N=1)', 'N: t=1.96');
     for p = 1:numel(r.parameters)
         nm = r.parameters{p};
+        if ~r.inCriterion(p) && isnan(r.se(p))
+            L{end + 1} = add('  %-28s %10.5g %10s %8s %10s', [nm ' (known)'], r.prior(p), '-', '-', '-');
+            continue
+        end
         if ~r.inCriterion(p), nm = [nm ' (not in criterion)']; end
         if isnan(r.Sestimate(p)), stxt = '-'; else, stxt = add('%.1f', r.Sestimate(p)); end
         L{end + 1} = add('  %-28s %10.5g %10.4g %8.3f %10s', nm, r.prior(p), r.se(p), r.tRatio(p), stxt);

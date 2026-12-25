@@ -77,7 +77,7 @@ The same as JSON:
 | `criterion` | no | `'d'` (D-error, default) or `'a'` (A-error). |
 | `constants` | no | `true` (default): constants (parameters that multiply no attribute, such as a status-quo constant) are part of the criterion. `false`: they stay in the model but are left out of the criterion. |
 | `exclude` | no | Other parameters left out of the criterion (they are still in the model). |
-| `excludeMode` | no | `'nuisance'` (default): excluded parameters are estimated, the criterion uses the covariance block of the others. `'known'`: they are treated as known. |
+| `excludeMode` | no | `'nuisance'` (default): excluded parameters are estimated, the criterion uses the covariance block of the others. `'known'`: they are treated as known, so they have no standard error, and the standard errors and sample sizes of the others are smaller than when they are estimated. |
 | `reject` | no | Expressions; a task is infeasible if any is true. |
 | `require` | no | Expressions; a task is infeasible unless all are true. |
 | `dominance` | no | `'auto'` (default), `true`, `false`, or a list of alternatives. See [Dominance](#dominance-identical-alternatives-repeated-tasks). |

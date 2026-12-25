@@ -41,16 +41,24 @@ for m = 1:C.M
     r.method = how;
     r.DerrorFixed = dd_crit(If, Mf, 'd');
     r.AerrorFixed = dd_crit(If, Mf, 'a');
-    ld = dd_logdet(If, Mf.xs);
+    est = true(Mm.Pt, 1);
+    if strcmp(Mm.exMode, 'known')
+        est = Mm.eff;         % the excluded parameters are known: they have no covariance and no standard error
+    end
+    Ie = If(est, est);
+    xs = Mf.xs(est);
+    ld = dd_logdet(Ie, xs);
     if isfinite(ld)
-        if rcond(If) > eps
-            Om = inv(If);
+        if rcond(Ie) > eps
+            Om = inv(Ie);
         else                  % attributes in very different units: invert in the units of the regressors
-            unit = Mf.xs * Mf.xs';
-            Om = inv(If ./ unit) ./ unit;
+            unit = xs * xs';
+            Om = inv(Ie ./ unit) ./ unit;
         end
-        r.avc = Om;
-        r.se = sqrt(max(diag(Om), 0));
+        r.avc = nan(Mm.Pt);
+        r.avc(est, est) = Om;
+        r.se = nan(Mm.Pt, 1);
+        r.se(est) = sqrt(max(diag(Om), 0));
         r.tRatio = abs(r.prior) ./ r.se;
         r.Sestimate = (1.96 * r.se ./ abs(r.prior)).^2;
         r.Sestimate(r.prior == 0) = NaN;

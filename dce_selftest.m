@@ -823,6 +823,28 @@ bad = ismember(Vg(:, 1), [1 2]) & Vg(:, 2) > 10 | ismember(Vg(:, 1) + Vg(:, 3), 
 T = add(T, 'ngene', 'Constraints that mix and / or are read from left to right, and a set belongs to the whole sum before it', ...
     isequal(sN.reject(:), want) && isequal(dd_rowok(Cg, Dg), ~bad), '');
 
+% excluded parameters that are treated as known
+spK = spQ2;
+spK.excludeMode = 'known';
+rK = dce_evaluate(spK, rQ.design, 'Verbose', 0);
+Ik = rQ.models.information(2:5, 2:5);
+T = add(T, 'evaluation', 'excludeMode known: standard errors and sample sizes of the other parameters given the known one', ...
+    isnan(rK.models.se(1)) && max(abs(rK.models.se(2:5) ./ sqrt(diag(inv(Ik))) - 1)) < 1e-10 && all(rK.models.se(2:5) <= rQ2.models.se(2:5)) && ...
+    abs(rK.models.Derror - det(rK.models.avc(2:5, 2:5))^(1 / 4)) < 1e-12 && contains(dce_report(rK), 'asc_sq (known)'), '');
+spK = struct();
+spK.alternatives = {'a', 'b'};
+spK.rows = 4;
+spK.attributes = struct('purpose', [0 1], 'price', [1 2 3]);
+spK.scenario = {'purpose'};
+spK.dominance = false;
+spK.model.utility = struct('a', 'b_price*price + b_main*purpose', 'b', 'b_price*price + b_main*purpose');
+spK.model.priors = struct('b_price', -0.4, 'b_main', 0.2);
+spK.exclude = {'b_main'};                        % the main effect of a scenario variable, which no design identifies
+spK.excludeMode = 'known';
+rK = dce_evaluate(spK, [0 1 3; 1 2 1; 0 3 2; 1 1 2], 'Verbose', 0);
+T = add(T, 'evaluation', 'excludeMode known: a known parameter without information does not make the model unidentified', ...
+    rK.models.identified && isfinite(rK.models.Derror) && isequal(isfinite(rK.models.se), [true; false]), '');
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);
