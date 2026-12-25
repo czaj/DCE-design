@@ -21,14 +21,16 @@ Results that change for the same specification and seed:
   `dce_evaluate`, or generate them again. This concerns `reject` / `require` with a
   product or ratio of two attributes (`a.cost / a.size`; most of them were refused);
   rules that name a level of a range such as `0.1:0.1:0.5` or `x[0:1:0.1]`, where 0.3
-  was 0.30000000000000004; and constraints of Ngene scripts that mix `or` and `and`
+  was 0.30000000000000004 (without such a rule these ranges give the same tasks as before);
+  and constraints of Ngene scripts that mix `or` and `and`
   (Ngene reads them from left to right) or compare a sum with a set.
 - **Dominance check and fixed levels.** An attribute that is fixed at different levels in
   two compared alternatives, or fixed in one of them, now counts. So does an attribute that
   only one of two alternatives in a `dominance` list (starred ones in an Ngene script) has:
   it adds nothing to the utility of the other, and a note names it. Before, such attributes
-  were ignored and tasks that are genuine trade-offs were excluded (none was wrongly
-  accepted).
+  were ignored: tasks that are genuine trade-offs were excluded, and a dominated task was
+  accepted where the ignored attribute alone decides (two levels of another attribute with
+  equal priors).
 - **Ngene scripts with two different priors for one parameter** use the first one, as
   Ngene does. The last one was used, without a note.
 - **Blocks.** Sequential orthogonal designs with blocks are balanced in every
@@ -61,10 +63,13 @@ Fixed:
 - Without the Statistics and Machine Learning Toolbox the result says that Halton draws
   were used.
 - A random start that cannot be built under tight constraints is left out and counted in
-  the notes; it ended the whole search. A valid starting design is always used, also
+  the notes; it ended the whole search. The search gives up when the first third of the
+  starts, at least four, all fail. A valid starting design is always used, also
   when feasible tasks are too rare to be found at random.
 - Panel models with few rows (four parameters from three binary choices per respondent)
-  are no longer refused, and a panel model with a single coefficient no longer crashes.
+  are no longer refused: rows x (alternatives - 1) limits the means only, and all
+  parameters together the number of possible choice sequences, given the sizes of the
+  blocks. A panel model with a single coefficient no longer crashes.
 - Errors instead of a silent misreading: priors with a decimal comma ('0,3' was read as
   3), an empty `'Evaluate'` or an `'Overwrite'` given as text in `dce_cli` and
   `dce_export`, an unknown `'Select'` in `dce_block`, a `Checkpoint` in a folder that does
