@@ -158,7 +158,7 @@ For multiple active models, the default search divides each criterion by the cor
 
 ## Constraints
 
-Expressions use MATLAB operators (`& | ~ == ~= < <= > >= + - * /`) and refer to attributes as `alternative.attribute` (scenario variables by name alone). Fixed levels can be referred to in the same way.
+Expressions use MATLAB operators (`& | ~ == ~= < <= > >= + - * /`) and refer to attributes as `alternative.attribute` (scenario variables by name alone). Fixed levels can be referred to in the same way. Every operator works task by task, also `*` and `/` between two attributes (`a.cost / a.size > 20`; `.*` and `./` mean the same).
 
 ```matlab
 spec.reject  = {'a.cost > 0 & a.quality == 0 & a.access == 0', ...     % a costly programme must improve something

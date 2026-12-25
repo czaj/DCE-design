@@ -768,6 +768,27 @@ Cg = dd_compile(spG);
 T = add(T, 'rules', 'Dominance: tasks that differ on an attribute of the second model only are never excluded', ...
     isequal(dd_rowok(Cg, Dg), Vg(:, 2) ~= Vg(:, 4)), '');
 
+% constraints with products and ratios of attributes
+spG = struct();
+spG.alternatives = {'a', 'b'};
+spG.rows = 6;
+spG.attributes = struct('cost', [10 20 30], 'size', [1 2 4]);
+spG.dominance = false;
+spG.model.utility = struct('a', 'b_c*cost + b_s*size', 'b', 'b_c*cost + b_s*size');
+spG.model.priors = struct('b_c', -0.05, 'b_s', 0.3);
+[Dg, Vg] = allTasks(dd_compile(spG));            % a.cost, a.size, b.cost, b.size
+rules = {'a.cost / a.size > 10', Vg(:, 1) ./ Vg(:, 2) > 10
+    'a.cost * a.size > 40', Vg(:, 1) .* Vg(:, 2) > 40
+    '100 / a.cost > 5', 100 ./ Vg(:, 1) > 5
+    'a.cost / a.size * b.size > b.cost', Vg(:, 1) ./ Vg(:, 2) .* Vg(:, 4) > Vg(:, 3)
+    'a.cost.*2 - b.cost./b.size >= 1.*30', Vg(:, 1) * 2 - Vg(:, 3) ./ Vg(:, 4) >= 30};
+ok = false(size(rules, 1), 1);
+for i = 1:size(rules, 1)
+    spG.reject = rules(i, 1);
+    ok(i) = isequal(dd_rowok(dd_compile(spG), Dg), ~rules{i, 2});
+end
+T = add(T, 'rules', 'Products and ratios of attributes in constraints are evaluated task by task', all(ok), mat2str(ok'));
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

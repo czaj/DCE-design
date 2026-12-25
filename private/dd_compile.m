@@ -872,12 +872,13 @@ for i = numel(tok):-1:1
     out = [out(1:st(i) - 1) rep out(en(i) + 1:end)];
 end
 rest = regexprep(expr, '(\d+\.?\d*([eE][-+]?\d+)?)|(\.\d+([eE][-+]?\d+)?)|([A-Za-z_]\w*(\.[A-Za-z_]\w*)?)', '');
-if ~isempty(regexp(rest, '[^\s\(\)&\|~=<>\+\-\*/,]', 'once'))
+if ~isempty(regexp(strrep(strrep(rest, '.*', '*'), './', '/'), '[^\s\(\)&\|~=<>\+\-\*/,]', 'once'))
     dd_err('spec:constraint', '%s: unsupported characters in ''%s''. Use MATLAB operators: & | ~ == ~= < <= > >= + - * /.', where, expr);
 end
 if nCol == 0
     dd_err('spec:constraint', '%s: ''%s'' does not refer to any design attribute.', where, expr);
 end
+out = regexprep(out, '(?<!\.)([*/])', '.$1');      % one value per task: products and ratios element by element
 try
     f = str2func(['@(D,LV) ' out]);
     r = f(ones(2, ctx.K), cellfun(@(v) v(:), ctx.levels, 'UniformOutput', false));
