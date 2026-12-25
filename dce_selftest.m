@@ -954,6 +954,14 @@ T = add(T, 'errors', 'Priors with a decimal comma are refused, not read as 10 ti
     throws(@() dce_check(dce_ngene('design ;alts = a, b ;rows = 12 ;model: U(a) = b1[0,5] * x[0,1,2] / U(b) = b1 * x $'), 'Verbose', false), 'dce:spec:priors') && ...
     throws(@() dce_ngene('design ;alts = a, b ;rows = 12 ;eff = 0,5*m(mnl,d) ;model(m): U(a) = b1[0.5] * x[0,1,2] / U(b) = b1 * x $'), 'dce:ngene:syntax'), '');
 
+% diagnostics of the blocks after the panel stage
+Cb = dd_compile(spP);
+[~, bP] = dce_block(rP.design{:, 3:end}, 2, 'Evaluate', rP.blocks, 'Verbose', false, ...
+    'Info', struct('X', permute(dd_X(Cb.model(1), rP.levels), [3 1 2]), 'beta', dd_beta0(Cb.model(1))));
+T = add(T, 'search', 'After the panel stage the information and D-error without a block are those of the design returned', ...
+    rP.search.panelStage.accepted && max(abs(rP.blocking.leaveOneBlockOut - bP.info.LOBOratio)) < 1e-12 && ...
+    max(abs(rP.blocking.informationShare - bP.info.share)) < 1e-12, sprintf('%.4f ', rP.blocking.leaveOneBlockOut));
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

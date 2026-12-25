@@ -317,6 +317,7 @@ elseif o.PanelPolish > 0
         if sum(C.w(act)' .* ca(act) ./ scale(act)) < sum(C.w(act)' .* cb(act) ./ scale(act))
             D = Dp;
             meas = dd_measures(C, Dp, y, o);
+            [~, ~, bout] = blockDesign(C, D, o, y);      % the exchanges change the information of the blocks
             polish.accepted = true;
             polish.evalAfter = [meas.models.criterion];
         end
@@ -405,8 +406,9 @@ end
 end
 
 % =============================================================================
-function [D, y, bout] = blockDesign(C, D, o)
-% Assign blocks with dce_block and sort the rows by block.
+function [D, y, bout] = blockDesign(C, D, o, y0)
+% Assign blocks with dce_block and sort the rows by block. With y0 these blocks
+% are evaluated and none are searched for.
 S = size(D, 1);
 y = ones(S, 1);
 bout = [];
@@ -433,6 +435,9 @@ for t = 1:Mm.T
 end
 if any(lin)
     args = [args {'Extremes', find(lin)}];
+end
+if nargin > 3
+    args = [args {'Evaluate', y0}];
 end
 [y, b] = dce_block(V, C.B, args{:}, 'Info', info, 'Restarts', o.BlockRestarts, 'Iterations', max(1000, 20 * S));
 [y, ord] = sort(y, 'ascend');
