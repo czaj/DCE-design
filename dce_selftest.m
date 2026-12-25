@@ -978,6 +978,9 @@ T = add(T, 'designs', 'No orthogonal array found: the notes say so, and that dom
 rG = dce_design(spX, 'Verbose', 0, 'Restarts', 1, 'Kicks', 30, 'MaxTime', 1e-3, 'Start', rXs.design);
 T = add(T, 'search', 'A time limit that ends the search between two kicks is reported', rG.search.timedOut && any(contains(rG.notes, 'MaxTime')), '');
 
+T = add(T, 'errors', 'Checkpoint in a folder that does not exist is refused before the search', ...
+    throws(@() dce_design(spX, 'Verbose', 0, 'Checkpoint', fullfile(tempdir, 'dce_no_such_folder', 'ck')), 'dce:options:value'), '');
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

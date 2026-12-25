@@ -129,6 +129,12 @@ end
 if ~((isnumeric(o.Verbose) || islogical(o.Verbose)) && isscalar(o.Verbose))
     dd_err('options:value', 'Option Verbose must be 0 (silent), 1 (summary) or 2 (progress).');
 end
+if ~isempty(o.Checkpoint)
+    folder = fileparts(char(o.Checkpoint));
+    if ~isempty(folder) && ~isfolder(folder)
+        dd_err('options:value', 'Option Checkpoint: the folder %s does not exist.', folder);
+    end
+end
 o.deadline = posixtime(datetime('now')) + o.MaxTime;
 end
 
