@@ -924,6 +924,18 @@ T = add(T, 'evaluation', 'Three binary choices per respondent identify a panel m
     rG.models.identified && abs(rG.models.Derror / det(IG)^(-1 / 4) - 1) < 0.05, sprintf('D-error %.4f vs %.4f by plain simulation', rG.models.Derror, det(IG)^(-1 / 4)));
 T = add(T, 'errors', 'Too few rows for a panel model: two binary choices have three independent probabilities', ...
     throws(@() dce_evaluate(spG, [2 3 0 1; 1 1 0 3], 'Verbose', 0), 'dce:spec:rows'), '');
+sp5 = spG;                                       % ten parameters, six rows in three blocks: 3 + 3 + 3 free probabilities, or 15 + 1 + 1
+sp5.rows = 6;
+sp5.blocks = 3;
+sp5.attributes = struct('x1', [0 1 2], 'x2', [0 1 2], 'x3', [0 1 2], 'x4', [0 1 2], 'x5', [0 1 2]);
+u = 'b1*x1 + b2*x2 + b3*x3 + b4*x4 + b5*x5';
+sp5.model.utility = struct('a', u, 'b', u);
+sp5.model.priors = struct('b1', 0.5, 'b2', -0.4, 'b3', 0.3, 'b4', 0.2, 'b5', -0.3);
+sp5.model.random = struct('b1', 'normal(1)', 'b2', 'normal(1)', 'b3', 'normal(1)', 'b4', 'normal(1)', 'b5', 'normal(1)');
+V5 = [eye(5) 2 * circshift(eye(5), 2); 1 2 0 1 2, 0 1 2 2 1];
+T = add(T, 'errors', 'The blocks of a design to evaluate decide whether a panel model has too many parameters', ...
+    throws(@() dce_evaluate(sp5, V5, 'Blocks', [1 1 2 2 3 3], 'Verbose', 0), 'dce:spec:rows') && ...
+    dce_evaluate(sp5, V5, 'Blocks', [1 1 1 1 2 3], 'Verbose', 0).rows == 6 && throws(@() dce_design(sp5, 'Verbose', 0), 'dce:spec:rows'), '');
 rG = dce_design(spG, 'Verbose', 0, 'Restarts', 2, 'Kicks', 0, 'PanelPolish', 1);
 spG.model = rmfield(setfield(spG.model, 'type', 'mnl'), 'random'); %#ok<SFLD>
 spG.model.utility.a = 'asc + b1*x + b2*c + b3*c*c';

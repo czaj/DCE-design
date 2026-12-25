@@ -1,7 +1,10 @@
-function C = dd_compile(spec, evaluating)
+function C = dd_compile(spec, evaluating, blockSizes)
 %DD_COMPILE Validate a design specification and compile it for the engine. Internal.
 %   See SPEC.md for the specification format. Every problem raises an error
 %   with identifier dce:spec:* and a message that names the offending field.
+%   evaluating: the design exists already (level frequencies are not enforced);
+%   blockSizes: the number of rows in each of its blocks. Without them the
+%   blocks are those that dce_block makes, as equal as possible.
 
 if nargin < 2
     evaluating = false;
@@ -371,8 +374,8 @@ for m = 1:M
         T = S;
         if B > 1 && strcmpi(char(getf(spec, 'panelUnit', 'block')), 'block')
             T = floor(S / B) + ((1:B) <= mod(S, B));
-            if evaluating
-                T = [S - B + 1, ones(1, B - 1)];      % the blocks of a given design can have any size: the count for the loosest case
+            if nargin > 2 && ~isempty(blockSizes)
+                T = blockSizes(:)';
             end
         end
         if nnz(est) > sum(J .^ T - 1)

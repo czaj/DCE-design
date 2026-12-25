@@ -69,6 +69,7 @@ end
 S = size(design, 1);
 spec.rows = S;
 requestedBlocks = [];
+sizes = [];
 if isfield(spec,'blocks'), requestedBlocks = spec.blocks; end
 if ~isempty(blocks)
     if ~isnumeric(blocks) || ~isreal(blocks) || ~isvector(blocks) || any(~isfinite(blocks))
@@ -80,11 +81,12 @@ if ~isempty(blocks)
     end
     [~, ~, blocks] = unique(blocks);
     spec.blocks = max(blocks);
+    sizes = accumarray(blocks, 1);
 elseif isfield(spec, 'blocks')
     spec = rmfield(spec, 'blocks');
 end
 % Report violations even if the supplied design has too few rows to meet the bounds.
-C = dd_compile(spec, true);
+C = dd_compile(spec, true, sizes);
 panelByBlock = strcmp(C.panelUnit,'block') && any(strcmp({C.model.type},'rppanel'));
 if ~isempty(requestedBlocks) && requestedBlocks > 1 && panelByBlock && isempty(blocks)
     dd_err('design:blocks', 'This panel specification assigns one block per respondent. Supply a Block column or the Blocks vector.');

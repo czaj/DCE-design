@@ -66,7 +66,7 @@ end
 if ~p.Results.Overwrite
     dd_checkfree(folder, stem, fmt);
 end
-C = dd_compile(evalSpec(result), true);
+C = dd_compile(evalSpec(result), true, accumarray(result.blocks(:), 1));
 S = result.rows;
 J = numel(result.alternatives);
 
