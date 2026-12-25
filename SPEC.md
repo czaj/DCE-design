@@ -168,7 +168,7 @@ spec.require = {'abs(a.cost - b.cost) <= 80'};
 
 Sums and differences of decimal levels carry rounding errors: `0.4 - 0.3` is slightly more than `0.1`, so `abs(a.fee - b.fee) > 0.1` is also true for the pair 0.3 and 0.4. Leave room for that (`> 0.15`), or use whole numbers as levels.
 
-Constraints and level frequencies are both hard. If they cannot be met together, `dce_design` stops with an error that says which rule excludes how many tasks, and how many distinct feasible tasks exist. Under tight constraints a random start may fail to find a design that meets them; such starts are left out and counted in the notes, and it is an error only if none succeeds. A valid starting design (`start`) is always used.
+Constraints and level frequencies are both hard. If they cannot be met together, `dce_design` stops with an error that says which rule excludes how many tasks, and how many distinct feasible tasks exist. Under tight constraints a random start may fail to find a design that meets them; such starts are left out and counted in the notes. It is an error only if none of the first third of the starts (at least four) succeeds. A valid starting design (`start`) is always used.
 
 `dce_evaluate` checks observed counts against the supplied frequency rules, even if an existing design violates them. For a blocked panel, pass the actual block column or `Blocks` vector.
 

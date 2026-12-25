@@ -11,8 +11,8 @@ function [cand, log, nLeftOut] = dd_search(C, DR, o, D0, nRestarts, pool)
 %     'both'         the two in turn until neither finds an improvement
 %   cand: distinct designs sorted by objective (fields D, f). log: per start.
 %   Starts for which dd_initial finds no design within the constraints and level
-%   frequencies are left out (nLeftOut: how many); it is an error only when that
-%   happens to all of them.
+%   frequencies are left out (nLeftOut: how many). It is an error when that
+%   happens to the first third of them, at least four (each takes long to fail).
 
 if nargin < 5 || isempty(nRestarts)
     nRestarts = o.Restarts;
@@ -43,22 +43,25 @@ fall = inf(nRestarts, 1);
 st = cell(nRestarts, 1);
 notBuilt = cell(nRestarts, 1);
 ck = o.Checkpoint;
+if isempty(D0)
+    for r = 1:min(o.Restarts, max(4, ceil(o.Restarts / 3)))
+        [~, ~, err] = randomStart(C, o.Seed, r);
+        if isempty(err)
+            break
+        end
+    end
+    if ~isempty(err)
+        rethrow(err);
+    end
+end
 parfor (r = 1:nRestarts, nW)
-    rs = RandStream('mrg32k3a', 'Seed', o.Seed); %#ok<PFBNS>
-    rs.Substream = r;
     tStart = tic;
+    [D, rs, err] = randomStart(C, o.Seed, r, r == 1 && ~isempty(D0)); %#ok<PFBNS>
     if r == 1 && ~isempty(D0)
         D = D0;
-    else
-        try
-            D = dd_initial(C, rs);
-        catch err
-            if ~strcmp(err.identifier, 'dce:search:infeasible')
-                rethrow(err);
-            end
-            notBuilt{r} = err;
-            continue
-        end
+    elseif ~isempty(err)
+        notBuilt{r} = err;
+        continue
     end
     [D, f, s] = optimise(C, D, DR, o, rs, pool);
     kicks = 0;
@@ -117,6 +120,25 @@ if isempty(cand)
     dd_err('search:notIdentified', ['No start produced a design that identifies all parameters. ' ...
         'Check for parameters without variation across alternatives (for example a main effect of a scenario variable), ' ...
         'for attributes that are perfectly related by the constraints, or increase the number of rows.']);
+end
+end
+
+function [D, rs, err] = randomStart(C, seed, r, streamOnly)
+% Random design of start r and the random stream on which the start goes on. err
+% is empty, or says why no design was found.
+rs = RandStream('mrg32k3a', 'Seed', seed);
+rs.Substream = r;
+D = [];
+err = [];
+if nargin > 3 && streamOnly
+    return
+end
+try
+    D = dd_initial(C, rs);
+catch err
+    if ~strcmp(err.identifier, 'dce:search:infeasible')
+        rethrow(err);
+    end
 end
 end
 

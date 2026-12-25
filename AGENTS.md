@@ -66,7 +66,7 @@ Within MATLAB the same steps are `dce_check(spec)`, `r = dce_design(spec)`, `dce
 | `dce:spec:constraint` | expression refers to an unknown name or has bad syntax | use `alternative.attribute` |
 | `dce:spec:rows` | too few rows for the parameters: rows x (alternatives - 1) observations; in a panel model the means need these, all parameters together the independent probabilities of the choice sequences (alternatives^tasks - 1 per block) | more rows, larger blocks or fewer parameters |
 | `dce:spec:frequency` | level counts cannot be met | adjust `frequency` or `rows` |
-| `dce:search:infeasible` | constraints (with level balance) leave too few tasks, or none of the starts could be built (single starts that fail are only counted in the notes) | the message says which rule excludes what; relax it or use `frequency` bounds |
+| `dce:search:infeasible` | constraints (with level balance) leave too few tasks, or none of the first starts could be built (a third of them, at least four; single starts that fail are only counted in the notes) | the message says which rule excludes what; relax it or use `frequency` bounds |
 | `dce:search:notIdentified` | a parameter has no variation between alternatives | drop it or change the utility |
 | `dce:search:exhaustive` | the problem is too large for `Method = 'exhaustive'` | use the default method |
 | `dce:options:unknown`, `dce:options:value` | misspelt option, or a value it cannot take | see the options table in README.md |
