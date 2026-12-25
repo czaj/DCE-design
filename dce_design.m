@@ -38,7 +38,9 @@ function result = dce_design(spec, varargin)
 %                             have room and 'swap' where they are fixed exactly.
 %     'MaxTime'         Inf   seconds; the best design so far is then returned
 %     'BayesDraws'      128   prior draws in the search (reported values use
-%                             'EvalBayesDraws', 2048)
+%                             'EvalBayesDraws', 2048; mixed logit models fewer,
+%                             64 for 'rp' and 16 for 'rppanel', see
+%                             'PanelBayesDraws')
 %     'Parallel'        'auto' use an open parallel pool; true opens one
 %     'Start'           []    starting design (level values) or an earlier result
 %     'PanelSurrogate'  'mnl' how panel mixed logit models enter the search

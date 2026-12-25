@@ -6,8 +6,8 @@ function [y, out] = dce_block(X, B, varargin)
 %   every design column as evenly as possible. X is S-by-K in wide format: one
 %   column per attribute per alternative, plus any scenario variables. Entries
 %   can be design codes, actual levels or (in a table) categorical values.
-%   y is S-by-1 with block numbers 1..B (block 1 contains row 1); out holds
-%   diagnostics.
+%   y is S-by-1 with block numbers 1..B (blocks of the same size are numbered in
+%   the order of their first rows); out holds diagnostics.
 %
 %   Criterion (Bliemer, Hess, Collins & Amaris 2026, "On the blocking of
 %   non-orthogonal experimental designs for choice experiments", ITLS-WP-26-22):

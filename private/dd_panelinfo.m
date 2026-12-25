@@ -32,7 +32,7 @@ if exact
 else
     method = 'simulated';
     if isempty(d.etaSim)
-        dd_err('panel:draws', 'Simulated respondents are required for this panel evaluation (set PanelRespondents > 0).');
+        dd_err('panel:draws', 'Simulated respondents are required for this panel evaluation (set PanelRespondents and EvalPanelRespondents > 0).');
     end
     n = size(d.etaSim, 2);
     BetaS = dd_betas(Mm, d.B(:, r), d.Sg(:, r), d.etaSim);

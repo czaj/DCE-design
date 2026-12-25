@@ -24,8 +24,8 @@ result = dce_design(spec);
 
 % With a design saved by Ngene:
 %   [ngeneDesign, ngeneScript] = dce_readngd('my design.ngd');
-%   spec   = dce_ngene(ngeneScript);
-%   rNgene = dce_evaluate(spec, ngeneDesign);     % the value Ngene reported
+%   spec   = dce_ngene(ngeneScript, 'Emulate', true);   % with Ngene's conventions, to compare with the value it reported
+%   rNgene = dce_evaluate(spec, ngeneDesign);
 %   rNew   = dce_design(spec);
 %   fprintf('D-error: Ngene %.4f, new %.4f\n', rNgene.models.Derror, rNew.models.Derror);
 % tests/bench_ngene_designs.m does this for a list of files or a folder.
