@@ -212,7 +212,10 @@ if haveInfo
         haveInfo = false;
     end
 end
-sel = lower(char(o.Select));
+sel = lower(strtrim(char(o.Select)));
+if ~any(strcmp(sel, {'', 'balance', 'info'}))
+    error('dce_block:select', 'Select must be ''balance'' or ''info''.');
+end
 if isempty(sel)
     if haveInfo, sel = 'info'; else, sel = 'balance'; end
 end

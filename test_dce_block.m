@@ -253,6 +253,14 @@ nFail = nFail + check(isequal(oR.absent{oR.absent.Avoidable, {'Block', 'Level'}}
 nFail = nFail + check(isequal(oS.absent{oS.absent.Avoidable, {'Block', 'Level'}}, [2 1]) && height(oS.absent) == 2, ...
     'absent levels: the two tasks with a level could have gone to the two blocks that are large enough');
 
+id = '';
+try
+    dce_block(X, 3, 'Info', info, 'Select', 'information', 'Restarts', 1, 'Verbose', false);
+catch err
+    id = err.identifier;
+end
+nFail = nFail + check(strcmp(id, 'dce_block:select'), 'an unknown value of Select is an error');
+
 %% Summary ------------------------------------------------------------------------
 fprintf('\n%d check(s) failed; %.1f s\n', nFail, toc(tStart));
 if nFail > 0
