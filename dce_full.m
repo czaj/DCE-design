@@ -107,11 +107,13 @@ if C.B > 1
     for k = 1:C.K
         V(:, k) = C.LV{k}(D(:, k));
     end
-    [y, b] = dce_block(V, C.B, 'Names', C.colName, 'Verbose', false, 'Seed', o.Seed, 'Restarts', min(o.BlockRestarts, 10), 'Iterations', max(1000, 5 * S));
+    lin = dd_lincols(C);
+    [y, b] = dce_block(V, C.B, 'Extremes', find(lin), 'Names', C.colName, 'Verbose', false, 'Seed', o.Seed, 'Restarts', min(o.BlockRestarts, 10), 'Iterations', max(1000, 5 * S));
     [y, ord] = sort(y);
     D = D(ord, :);
     bout = struct('Psi', b.Psi, 'PsiBound', b.PsiBound, 'absentLevels', height(b.absent), 'absentAvoidable', nnz(b.absent.Avoidable), ...
-        'blockSizes', b.blockSizes, 'extremeColumns', {{}}, 'extremesOK', true, 'informationShare', [], 'leaveOneBlockOut', []);
+        'blockSizes', b.blockSizes, 'extremeColumns', {C.colName(lin)}, ...
+        'extremesOK', isempty(b.extremes) || all(b.extremes.HasLowest & b.extremes.HasHighest), 'informationShare', [], 'leaveOneBlockOut', []);
 end
 meas = dd_measures(C, D, y, o);
 result = dd_result(C, D, y, o, meas);

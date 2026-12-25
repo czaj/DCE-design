@@ -220,15 +220,17 @@ if B > 1
     for k = 1:K
         V(:, k) = C.LV{k}(D(:, k));
     end
+    lin = dd_lincols(C);
     if isempty(y)
-        y = dce_block(V, B, 'Names', C.colName, 'Verbose', false, 'Seed', o.Seed, 'Restarts', o.BlockRestarts, 'Iterations', max(1000, 20 * S));
+        y = dce_block(V, B, 'Extremes', find(lin), 'Names', C.colName, 'Verbose', false, 'Seed', o.Seed, 'Restarts', o.BlockRestarts, 'Iterations', max(1000, 20 * S));
     end
     [y, ord] = sort(y);
     D = D(ord, :);
     V = V(ord, :);
-    [~, b] = dce_block(V, B, 'Evaluate', y, 'Names', C.colName, 'Verbose', false);
+    [~, b] = dce_block(V, B, 'Evaluate', y, 'Extremes', find(lin), 'Names', C.colName, 'Verbose', false);
     bout = struct('Psi', b.Psi, 'PsiBound', b.PsiBound, 'absentLevels', height(b.absent), 'absentAvoidable', nnz(b.absent.Avoidable), ...
-        'blockSizes', b.blockSizes, 'extremeColumns', {{}}, 'extremesOK', true, 'informationShare', [], 'leaveOneBlockOut', []);
+        'blockSizes', b.blockSizes, 'extremeColumns', {C.colName(lin)}, ...
+        'extremesOK', isempty(b.extremes) || all(b.extremes.HasLowest & b.extremes.HasHighest), 'informationShare', [], 'leaveOneBlockOut', []);
 end
 meas = dd_measures(C, D, y, o);
 result = dd_result(C, D, y, o, meas);

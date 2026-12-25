@@ -1054,6 +1054,23 @@ rK = dce_evaluate(spG, [0 1; 1 3; 2 0; 3 2], 'Verbose', 0, 'PanelIntegration', '
 T = add(T, 'evaluation', 'A panel mixed logit with a single coefficient', abs(rG.models.Derror / rK.models.Derror - 1) < 0.02, ...
     sprintf('D-error %.4f vs %.4f by plain simulation', rG.models.Derror, rK.models.Derror));
 
+% lowest and highest cost in every block, also of a full factorial and an orthogonal design
+spG = struct();
+spG.alternatives = {'a', 'b'};
+spG.blocks = 5;
+spG.dominance = false;
+spG.attributes = struct('cost', [1 2 3 4], 'x', [0 1]);
+spG.model.utility = struct('a', 'b_c*cost + b_x*x', 'b', 'b_c*cost + b_x*x');
+spG.model.priors = struct('b_c', -0.3, 'b_x', 0.6);
+rF = dce_full(spG, 'Rows', 15, 'Verbose', 0);
+rG = dce_orthogonal(spG, 'Verbose', 0, 'MaxRows', 16);
+% blocks without the lowest or the highest cost of an alternative, and the least number that the level counts allow
+lack = @(r) sum(arrayfun(@(b) nnz(~ismember([1 4], r.design.a_cost(r.blocks == b))) + nnz(~ismember([1 4], r.design.b_cost(r.blocks == b))), 1:5));
+least = @(r) sum(max(0, 5 - r.levelCounts([1 4], strcmp(extractAfter(r.columns, '.'), 'cost'))), 'all');
+okX = @(r) isequal(r.blocking.extremeColumns, {'a.cost', 'b.cost'}) && r.blocking.extremesOK == (lack(r) == 0) && lack(r) == least(r);
+T = add(T, 'designs', 'Blocks of full factorial and orthogonal designs hold the lowest and highest cost wherever possible, and say if not', ...
+    okX(rF) && okX(rG), sprintf('missing %d and %d, unavoidable %d and %d', lack(rF), lack(rG), least(rF), least(rG)));
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);
