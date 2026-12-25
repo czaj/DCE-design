@@ -725,6 +725,49 @@ spZ.dominance = false;
 aZ = dce_advise(spZ);
 T = add(T, 'advice', 'All priors zero: warning', any(strcmp(aZ.topic, 'priors') & strcmp(aZ.level, 'warning')), '');
 
+% =========================== 7. rules, counts and remarks =====================
+% dominance: an attribute that is fixed counts like the others
+spG = struct();
+spG.alternatives = {'a', 'b'};
+spG.rows = 6;
+spG.attributes = struct('q', [0 1 2], 'cost', [1 2 3 4], 'dist', [5 10]);
+spG.fixed = struct('a', struct('dist', 5), 'b', struct('dist', 10));
+u = 'b_q*q + b_c*cost + b_d*dist';
+spG.model.utility = struct('a', u, 'b', u);
+spG.model.priors = struct('b_q', 0.5, 'b_c', -0.4, 'b_d', -0.1);
+Cg = dd_compile(spG);
+[Dg, Vg] = allTasks(Cg);                         % a.q, a.cost, b.q, b.cost; b is farther away, so only a can dominate
+worse = Vg(:, 1) >= Vg(:, 3) & Vg(:, 2) <= Vg(:, 4);
+T = add(T, 'rules', 'Dominance: an attribute fixed at different levels in two alternatives counts, and they are no mirror images', ...
+    isequal(dd_rowok(Cg, Dg), ~worse) && isempty(Cg.mirrorPairs), sprintf('%d of %d tasks excluded', nnz(~dd_rowok(Cg, Dg)), numel(worse)));
+spG.fixed = struct('b', struct('q', 1, 'dist', 5));
+spG.dominance = {'a', 'b'};
+u = 'b_q.dummy*q + b_c*cost + b_d*dist';
+spG.model.utility = struct('a', u, 'b', u);
+spG.model.priors.b_q = [0.3 0.7];
+spG.attributes.dist = 5;
+Cg = dd_compile(spG);
+[Dg, Vg] = allTasks(Cg);                         % a.q, a.cost, b.cost
+du = [reshape([0 0.3 0.7], [], 1), zeros(3, 1)];
+du = [du(Vg(:, 1) + 1, 1) - 0.3, -0.4 * (Vg(:, 2) - Vg(:, 3))];
+T = add(T, 'rules', 'Dominance between listed alternatives: an attribute that varies in one and is fixed in the other', ...
+    isequal(dd_rowok(Cg, Dg), ~(all(du >= -1e-12, 2) | all(du <= 1e-12, 2))), '');
+spG = rmfield(spG, 'fixed');
+spG.attributes = struct('cost', [1 2 3 4], 'toll', [0 1], 'fare', [0 1]);
+spG.model.utility = struct('a', 'b_c*cost + b_t*toll', 'b', 'b_c*cost + b_f*fare');
+spG.model.priors = struct('b_c', -0.4, 'b_t', -0.5, 'b_f', -0.5);
+Cg = dd_compile(spG);
+T = add(T, 'rules', 'Listed alternatives of which only one has some attribute are not compared, and a note says so', ...
+    all(dd_rowok(Cg, allTasks(Cg))) && isempty(Cg.dom) && any(contains(Cg.notes, 'a and b are not compared, because only one of them has toll, fare')), '');
+spG = rmfield(spG, {'model', 'dominance'});
+spG.attributes = struct('x', [0 1 2], 'z', [0 1]);
+spG.models = {struct('utility', struct('a', 'b*x', 'b', 'b*x'), 'priors', struct('b', 0.5)), ...
+    struct('utility', struct('a', 'b*x + g*z', 'b', 'b*x + g*z'), 'priors', struct('b', 0.5, 'g', 0.2))};
+Cg = dd_compile(spG);
+[Dg, Vg] = allTasks(Cg);                         % a.x, a.z, b.x, b.z
+T = add(T, 'rules', 'Dominance: tasks that differ on an attribute of the second model only are never excluded', ...
+    isequal(dd_rowok(Cg, Dg), Vg(:, 2) ~= Vg(:, 4)), '');
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);
@@ -919,6 +962,14 @@ for t = 1:T
     LP = LP + reshape(lp(y, t, :), n, []);
 end
 L = mean(exp(LP), 2);
+end
+
+function [D, V] = allTasks(C)
+% Every possible choice task: level indices and level values.
+g = arrayfun(@(l) 1:l, C.L, 'UniformOutput', false);
+[g{:}] = ndgrid(g{:});
+D = cell2mat(cellfun(@(v) v(:), g, 'UniformOutput', false));
+V = cell2mat(arrayfun(@(k) C.LV{k}(D(:, k)), 1:C.K, 'UniformOutput', false));
 end
 
 function [spec, V] = hotel()

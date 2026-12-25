@@ -26,10 +26,10 @@ for i = 1:numel(C.dom)
     dl = zeros(n, nq);
     eq = false(n, nq);
     for q = 1:nq
-        la = Dr(:, d.ka(q));
-        lb = Dr(:, d.kb(q));
-        dl(:, q) = d.ua{q}(la) - d.ub{q}(lb);
-        eq(:, q) = C.LV{d.ka(q)}(la) == C.LV{d.kb(q)}(lb);
+        [ua, va] = oneSide(C, Dr, d.ka(q), d.ua{q}, d.va(q));
+        [ub, vb] = oneSide(C, Dr, d.kb(q), d.ub{q}, d.vb(q));
+        dl(:, q) = ua - ub;
+        eq(:, q) = va == vb;
     end
     ident = all(eq, 2);
     unknown = any(~eq(:, ~d.comp), 2);
@@ -54,5 +54,15 @@ if ~isempty(C.maxProb) && any(ok)
     idx = find(ok);
     if wantWhy, why(idx(big)) = 5; end
     ok(idx(big)) = false;
+end
+end
+
+function [u, v] = oneSide(C, Dr, k, u, v)
+% Partial utility and level of an attribute of one alternative in every task;
+% k = 0: the attribute is fixed there.
+if k > 0
+    l = Dr(:, k);
+    u = u(l);
+    v = C.LV{k}(l);
 end
 end

@@ -172,7 +172,7 @@ Constraints and level frequencies are both hard. If they cannot be met together,
 
 ### Dominance, identical alternatives, repeated tasks
 
-With `dominance = 'auto'`, alternatives with the same utility structure and the same attributes are compared: a task is excluded if one of them is at least as good on every attribute and better on one, or if two are identical. The ranking of levels comes from the prior means of the first model (main effects only). An attribute with zero priors cannot be ranked; tasks that differ on it are never treated as dominated. To state only a direction, use a small prior with the right sign.
+With `dominance = 'auto'`, alternatives with the same utility structure and the same attributes are compared: a task is excluded if one of them is at least as good on every attribute and better on one, or if two are identical. An attribute that is fixed (in `fixed`, or by having one level) counts like the others: two alternatives with different fixed levels are never identical, and one is dominated only if it is no better on that attribute either. With a list of alternatives, an attribute may also vary in one and be fixed in the other; two alternatives of which only one has some attribute are not compared, and the result says so. The ranking of levels comes from the prior means of the first model (main effects only). An attribute with zero priors cannot be ranked; tasks that differ on it are never treated as dominated. To state only a direction, use a small prior with the right sign.
 
 ## Search methods
 

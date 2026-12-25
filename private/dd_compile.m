@@ -213,6 +213,7 @@ end
 % ---- design columns ----------------------------------------------------------
 nA = numel(attrNames);
 used = false(J, nA);
+has = false(J, nA);             % attributes in the utility of an alternative (in any model), designed or fixed
 scenUsed = false(1, nA);
 referenced = false(1, nA);
 for m = 1:M
@@ -223,8 +224,9 @@ for m = 1:M
                 referenced(ia) = true;
                 if any(strcmp(attrNames{ia}, scen))
                     scenUsed(ia) = true;
-                elseif ~(isfield(FX, alts{j}) && isfield(FX.(alts{j}), attrNames{ia}))
-                    used(j, ia) = true;
+                else
+                    has(j, ia) = true;
+                    used(j, ia) = ~(isfield(FX, alts{j}) && isfield(FX.(alts{j}), attrNames{ia}));
                 end
             end
         end
@@ -281,7 +283,7 @@ C.fixed = FX;
 C.base = BASE;
 
 ctx = struct('alts', {alts}, 'attrNames', {attrNames}, 'G', G, 'BASE', BASE, 'FX', FX, ...
-    'colIndex', colIndex, 'scenCol', scenCol, 'levels', {levels}, 'scen', {scen}, 'K', K, 'J', J);
+    'colIndex', colIndex, 'has', has, 'scenCol', scenCol, 'levels', {levels}, 'scen', {scen}, 'K', K, 'J', J);
 
 % ---- compile models ------------------------------------------------------------
 for m = 1:M
@@ -889,7 +891,7 @@ end
 
 % =============================================================================
 function [dom, notes] = compileDominance(opt, U1, C, ctx)
-dom = struct('a', {}, 'b', {}, 'ka', {}, 'kb', {}, 'ua', {}, 'ub', {}, 'comp', {});
+dom = struct('a', {}, 'b', {}, 'ka', {}, 'kb', {}, 'va', {}, 'vb', {}, 'ua', {}, 'ub', {}, 'comp', {});
 notes = {};
 J = ctx.J;
 explicit = {};
@@ -951,11 +953,30 @@ unknown = {};
 for i = 1:size(pairs, 1)
     a = pairs(i, 1);
     b = pairs(i, 2);
-    ia = find(ctx.colIndex(a, :) > 0 & ctx.colIndex(b, :) > 0);
-    d = struct('a', a, 'b', b, 'ka', ctx.colIndex(a, ia), 'kb', ctx.colIndex(b, ia), 'ua', {{}}, 'ub', {{}}, 'comp', []);
+    own = ctx.has(a, :) ~= ctx.has(b, :);
+    if any(own)
+        notes{end + 1} = sprintf(['Dominance: %s and %s are not compared, because only one of them has %s; no task is excluded ' ...
+            'for this pair.'], ctx.alts{a}, ctx.alts{b}, strjoin(ctx.attrNames(own), ', ')); %#ok<AGROW>
+        continue
+    end
+    % every attribute counts, also one that is fixed in one of the two or in
+    % both (at the same level in both it makes no difference)
+    va = fixedLevels(ctx, a);
+    vb = fixedLevels(ctx, b);
+    ia = find(ctx.has(a, :) & ~(va == vb));
+    d = struct('a', a, 'b', b, 'ka', ctx.colIndex(a, ia), 'kb', ctx.colIndex(b, ia), 'va', va(ia), 'vb', vb(ia), ...
+        'ua', {{}}, 'ub', {{}}, 'comp', []);
     for q = 1:numel(ia)
-        [d.ua{q}, c1, i1] = partialUtility(Mm, a, d.ka(q), C.L(d.ka(q)));
-        [d.ub{q}, c2, i2] = partialUtility(Mm, b, d.kb(q), C.L(d.kb(q)));
+        if d.ka(q) > 0
+            [d.ua{q}, c1, i1] = partialUtility(Mm, a, d.ka(q), C.L(d.ka(q)));
+        else
+            [d.ua{q}, c1, i1] = fixedUtility(Mm, U1{a}, ctx.attrNames{ia(q)}, d.va(q), ctx.BASE);
+        end
+        if d.kb(q) > 0
+            [d.ub{q}, c2, i2] = partialUtility(Mm, b, d.kb(q), C.L(d.kb(q)));
+        else
+            [d.ub{q}, c2, i2] = fixedUtility(Mm, U1{b}, ctx.attrNames{ia(q)}, d.vb(q), ctx.BASE);
+        end
         d.comp(q) = c1 || c2;
         interact = interact || i1 || i2;
         if ~d.comp(q)
@@ -965,7 +986,10 @@ for i = 1:size(pairs, 1)
     d.comp = logical(d.comp);
     dom(end + 1) = d; %#ok<AGROW>
 end
-pn = arrayfun(@(i) sprintf('%s-%s', ctx.alts{pairs(i, 1)}, ctx.alts{pairs(i, 2)}), 1:size(pairs, 1), 'UniformOutput', false);
+if isempty(dom)
+    return
+end
+pn = arrayfun(@(d) sprintf('%s-%s', ctx.alts{d.a}, ctx.alts{d.b}), dom, 'UniformOutput', false);
 notes{end + 1} = sprintf('Dominance: tasks with a dominated or identical alternative are excluded for %s (ranking from the prior means of model 1).', strjoin(pn, ', '));
 if ~isempty(unknown)
     notes{end + 1} = sprintf('Dominance: zero priors give no ranking for %s; tasks that differ on these attributes are never treated as dominated.', strjoin(unique(unknown, 'stable'), ', '));
@@ -989,9 +1013,40 @@ for t = find(Mm.tAlt == j & any(Mm.tCol == k, 2)')
 end
 end
 
+function v = fixedLevels(ctx, j)
+% Level of every attribute that is fixed in alternative j; NaN for the others.
+v = nan(1, numel(ctx.attrNames));
+for i = find(ctx.has(j, :) & ctx.colIndex(j, :) == 0)
+    v(i) = ctx.FX.(ctx.alts{j}).(ctx.attrNames{i});
+end
+end
+
+function [u, comp, interact] = fixedUtility(Mm, terms, attr, v, base)
+% The same as partialUtility for an attribute that is fixed at level v.
+u = 0;
+comp = false;
+interact = false;
+for t = 1:numel(terms)
+    if ~any(strcmp(attr, terms(t).attrs)), continue; end
+    if numel(terms(t).attrs) > 1
+        interact = true;
+        continue
+    end
+    r = Mm.reg(strcmp(terms(t).par, {Mm.reg.name}));
+    switch r.coding
+        case 'linear',  x = v;
+        case 'dummy',   x = double(v == r.nb);
+        case 'effects', x = double(v == r.nb) - double(v == base.(attr));
+    end
+    u = u + x(:)' * Mm.b0(r.idx);
+    comp = comp || any(Mm.b0(r.idx) ~= 0);
+end
+end
+
 function mp = mirrorPairs(C)
 % Pairs of alternatives whose columns can be exchanged to detect mirror-image
-% duplicate tasks (same attributes with the same level sets).
+% duplicate tasks (same attributes with the same level sets, and no attribute
+% that is fixed at different levels in the two).
 mp = struct('ka', {}, 'kb', {});
 for a = 1:C.J - 1
     for b = a + 1:C.J
@@ -1000,7 +1055,7 @@ for a = 1:C.J - 1
         ka = C.colIndex(a, ia);
         kb = C.colIndex(b, ia);
         same = all(arrayfun(@(q) isequal(C.levels{ka(q)}, C.levels{kb(q)}), 1:numel(ka)));
-        if same && any(arrayfun(@(d) d.a == a && d.b == b, C.dom))
+        if same && any(arrayfun(@(d) d.a == a && d.b == b && all([d.ka d.kb] > 0), C.dom))
             mp(end + 1) = struct('ka', ka, 'kb', kb); %#ok<AGROW>
         end
     end
