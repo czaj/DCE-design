@@ -746,25 +746,52 @@ end
 
 function out = convExpr(s)
 % Ngene logical expression -> MATLAB expression understood by the toolbox.
-out = strtrim(regexprep(s, '\s+', ' '));
-% sets: x = [a,b] and x <> [a,b]
-while true
-    [tk, st, en] = regexp(out, '([\w\.]+)\s*(=|<>)\s*\[([^\]]*)\]', 'tokens', 'start', 'end', 'once');
-    if isempty(tk)
-        break
+% Ngene evaluates compound comparisons strictly from left to right: 'and' does
+% not take precedence over 'or'. In MATLAB & binds tighter than |, so whatever
+% stands before an 'and' goes into parentheses when it contains an 'or'.
+s = strtrim(regexprep(s, '\s+', ' '));
+depth = cumsum((s == '(') - (s == ')'));
+[st, en] = regexp(s, '\<(?:and|or)\>', 'start', 'end', 'ignorecase');
+top = depth(st) == 0;
+st = [st(top) numel(s) + 1];
+en = en(top);
+out = convComparison(s(1:st(1) - 1));
+hasOr = false;
+for i = 1:numel(en)
+    next = convComparison(s(en(i) + 1:st(i + 1) - 1));
+    if strcmpi(s(st(i):en(i)), 'or')
+        out = [out ' | ' next]; %#ok<AGROW>
+        hasOr = true;
+    else
+        if hasOr
+            out = ['(' out ')']; %#ok<AGROW>
+            hasOr = false;
+        end
+        out = [out ' & ' next]; %#ok<AGROW>
     end
+end
+end
+
+function out = convComparison(s)
+% One comparison: value op value, value = [a,b] or value <> [a,b]. A value can
+% be a sum or a difference; a set belongs to the whole of it.
+s = strtrim(s);
+if ~isempty(s) && s(1) == '(' && matchParen(s, 1) == numel(s)
+    out = ['(' convExpr(s(2:end - 1)) ')'];
+    return
+end
+tk = regexp(s, '^(.*?)\s*(=|<>)\s*\[([^\]]*)\]$', 'tokens', 'once');
+if ~isempty(tk)
     vals = strtrim(strsplit(tk{3}, ','));
     if strcmp(tk{2}, '=')
-        rep = ['(' strjoin(cellfun(@(v) sprintf('%s == %s', tk{1}, v), vals, 'UniformOutput', false), ' | ') ')'];
+        out = ['(' strjoin(cellfun(@(v) sprintf('%s == %s', tk{1}, v), vals, 'UniformOutput', false), ' | ') ')'];
     else
-        rep = ['(' strjoin(cellfun(@(v) sprintf('%s ~= %s', tk{1}, v), vals, 'UniformOutput', false), ' & ') ')'];
+        out = ['(' strjoin(cellfun(@(v) sprintf('%s ~= %s', tk{1}, v), vals, 'UniformOutput', false), ' & ') ')'];
     end
-    out = [out(1:st - 1) rep out(en + 1:end)];
+    return
 end
-out = strrep(out, '<>', '~=');
+out = strrep(s, '<>', '~=');
 out = regexprep(out, '(?<![<>=~])=(?!=)', '==');
-out = regexprep(out, '\<and\>', '&', 'ignorecase');
-out = regexprep(out, '\<or\>', '|', 'ignorecase');
 end
 
 function out = canonNames(expr, alts, attrs)

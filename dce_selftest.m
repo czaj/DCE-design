@@ -811,6 +811,18 @@ sN = dce_ngene('design ;alts = a, b ;rows = 11 ;alg = mfederov ;reject: a.x = 0.
 Cg = dd_compile(sN);
 T = add(T, 'ngene', 'A constraint on a level of an Ngene range x[0:1:0.1] holds', nnz(~dd_rowok(Cg, allTasks(Cg))) == 11, '');
 
+% Ngene constraints: 'and' and 'or' from left to right, a set after a sum
+sN = dce_ngene(['design ;alts = a, b ;rows = 12 ;alg = mfederov ;reject: a.x = 1 or a.x = 2 and a.c > 10, a.x + b.x = [3,4], ' ...
+    'a.x = 0 and b.x = 0 or a.c <> [20,30] and b.c = 10 or b.c = 30 ;model: U(a) = b1[0.3] * x[0,1,2] + b2[-0.05] * c[10,20,30] / U(b) = b1 * x + b2 * c $']);
+want = {'(a.x == 1 | a.x == 2) & a.c > 10'; '(a.x + b.x == 3 | a.x + b.x == 4)'; ...
+    '(a.x == 0 & b.x == 0 | (a.c ~= 20 & a.c ~= 30)) & b.c == 10 | b.c == 30'};
+Cg = dd_compile(sN);
+[Dg, Vg] = allTasks(Cg);                         % a.x, a.c, b.x, b.c
+bad = ismember(Vg(:, 1), [1 2]) & Vg(:, 2) > 10 | ismember(Vg(:, 1) + Vg(:, 3), [3 4]) | ...
+    ((Vg(:, 1) == 0 & Vg(:, 3) == 0) | Vg(:, 2) == 10) & Vg(:, 4) == 10 | Vg(:, 4) == 30;
+T = add(T, 'ngene', 'Constraints that mix and / or are read from left to right, and a set belongs to the whole sum before it', ...
+    isequal(sN.reject(:), want) && isequal(dd_rowok(Cg, Dg), ~bad), '');
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

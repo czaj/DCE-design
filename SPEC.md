@@ -255,6 +255,7 @@ Where Ngene's conventions differ from the toolbox, the translation uses the tool
 
 In both modes:
 
+- `and` and `or` in a constraint are evaluated from left to right, as in Ngene ("compound comparisons are evaluated strictly from left to right"): `A or B and C` means `(A | B) & C`. In a constraint of this toolbox `&` binds tighter than `|`, as in MATLAB; the translation adds the parentheses.
 - An attribute that a `;cond` restricts to some of its levels (`if(a.x = 1, a.z = [0,1])`) cannot stay exactly balanced. As in Ngene it loses exact balance; here its level counts may vary between half and one and a half times the balanced count.
 - The numbers of draws in `;bdraws` and `;rdraws` set the search draws, between 128 and 256; the reported values always use the toolbox's evaluation draws. `;rep` sets the simulated respondents for the reported values of panel models, at least 2000.
 - The search settings of `;alg` are not used, except a `stop = total(...)` time limit.
