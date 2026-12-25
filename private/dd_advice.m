@@ -192,14 +192,19 @@ for m = 1:numel(result.models)
         [worst, iw] = max(sest);
         med = median(sest(isfinite(sest)));
         nb = max(result.blocks);
+        each = ternary(nb > 1, sprintf(' answering %g tasks each', result.rows / nb), '');
+        if nb > 1 && strcmp(r.type, 'rppanel') && strcmp(C.panelUnit, 'design')
+            nb = 1;                % one replication is one respondent, and the information does not add up over blocks
+            each = sprintf(' answering all %d rows', result.rows);
+        end
         if worst > 5 * med && worst > 30
             adv = add(adv, 'parameters', 'info', sprintf(['Model %s: %s is the weakest parameter. A t-ratio of 1.96 needs about %.0f replications of the ' ...
-                'design (%.0f respondents), against a median of %.0f for the other parameters. A wider range of its attribute, or a larger prior if it ' ...
-                'was set cautiously, would change this.'], r.name, r.parameters{iw}, worst, worst * nb, med));
+                'design (%.0f respondents%s), against a median of %.0f for the other parameters. A wider range of its attribute, or a larger prior if it ' ...
+                'was set cautiously, would change this.'], r.name, r.parameters{iw}, worst, worst * nb, each, med));
         else
             adv = add(adv, 'parameters', 'info', sprintf(['Model %s: a t-ratio of 1.96 for every parameter with a non-zero prior needs about %.0f replications ' ...
                 'of the design, i.e. %.0f respondents%s (weakest: %s). This holds only if the priors are right.'], r.name, worst, worst * nb, ...
-                ternary(nb > 1, sprintf(' answering %g tasks each', result.rows / nb), ''), r.parameters{iw}));
+                each, r.parameters{iw}));
         end
     end
 end

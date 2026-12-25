@@ -855,6 +855,15 @@ T = add(T, 'designs', 'Sequential orthogonal design with blocks in the array: ev
     rSb.search.blockInArray && rSb.rows == 18 && abs(rSb.blocking.Psi - 100) < 1e-9 && rSb.blocking.absentLevels == 0 && ...
     max(max(crS(1:3, 1:3) - eye(3))) < 1e-12 && max(max(crS(4:6, 4:6) - eye(3))) < 1e-12, sprintf('Psi %.1f%%, D-error %.4f', rSb.blocking.Psi, rSb.models.Derror));
 
+% number of respondents when a respondent answers every row
+txt = dce_report(rPd);
+ad = {rPd.advice(strcmp({rPd.advice.topic}, 'parameters')).text};
+ad = ad{find(contains(ad, 'Model MXL'), 1)};
+nMax = max(rPd.models(2).Sestimate);
+T = add(T, 'evaluation', 'panelUnit design: N counts respondents who answer all rows and is not multiplied by the blocks', ...
+    contains(txt, 'N counts respondents who answer all 12 rows') && numel(strfind(txt, 'multiply by 2 for respondents')) == 1 && ...
+    contains(ad, sprintf('%.0f respondents answering all 12 rows', nMax)), sprintf('%.0f respondents', nMax));
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

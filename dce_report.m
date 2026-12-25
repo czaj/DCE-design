@@ -72,7 +72,10 @@ for m = 1:numel(result.models)
         if isnan(r.Sestimate(p)), stxt = '-'; else, stxt = add('%.1f', r.Sestimate(p)); end
         L{end + 1} = add('  %-28s %10.5g %10.4g %8.3f %10s', nm, r.prior(p), r.se(p), r.tRatio(p), stxt);
     end
-    if nb > 1
+    if nb > 1 && strcmp(r.type, 'rppanel') && isfield(result.spec, 'panelUnit') && strcmpi(result.spec.panelUnit, 'design')
+        L{end + 1} = add(['  N counts respondents who answer all %d rows (panelUnit = ''design''). For respondents who answer one block ' ...
+            'each, evaluate the design with panelUnit = ''block''.'], S);
+    elseif nb > 1
         L{end + 1} = add('  N counts replications of the whole design; multiply by %d for respondents (one block each).', nb);
     end
 end

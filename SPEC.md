@@ -225,7 +225,7 @@ All three types return the same result structure as an efficient design, evaluat
 | `notes` | assumptions and warnings |
 | `spec`, `specHash`, `seed`, `toolbox` | design specification and provenance; retain any starting file, command-line overrides and the draw method |
 
-Conventions: the D-error is `det(Omega)^(1/K)` where `Omega` is the covariance matrix for **one respondent who answers every row** (or, with blocks, one respondent per block) and `K` the number of parameters in the criterion. With Bayesian priors it is the mean (or median) of the D-errors over the prior draws. S-estimates count replications of the whole design; multiply by the number of blocks to get respondents.
+Conventions: the D-error is `det(Omega)^(1/K)` where `Omega` is the covariance matrix for **one respondent who answers every row** (or, with blocks, one respondent per block) and `K` the number of parameters in the criterion. With Bayesian priors it is the mean (or median) of the D-errors over the prior draws. S-estimates count replications of the whole design; multiply by the number of blocks to get respondents. The exception is a panel model with `panelUnit = 'design'`: one replication is then one respondent who answers every row, so the S-estimates count such respondents. They say nothing about respondents who answer one block each, because panel information does not add up over tasks; evaluate the design with `panelUnit = 'block'` for that.
 
 ## Ngene scripts
 
