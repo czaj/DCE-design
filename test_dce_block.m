@@ -206,6 +206,25 @@ Xt.Purpose = categorical(Xt.Purpose, [0 1], {'leisure', 'business'});
 nFail = nFail + check(abs(oT.Psi - oW.Psi) < 1e-9, 'table input with a categorical column');
 fprintf('  Extremes: Psi %.2f%%; unequal sizes [7 6 5]: Psi %.2f%%\n', oE.Psi, oU.Psi);
 
+%% 6. Pooled columns, unequal block sizes, rare levels ---------------------------------
+fprintf('\n== 6. Extremes of pooled columns, unequal block sizes, rare levels ==\n');
+P9 = allPartitions(9, 3);
+rs6 = RandStream('mt19937ar', 'Seed', 6);
+okM = true;
+okG = true;
+for i = 1:8
+    Xr = [randi(rs6, 4, 9, 2) randi(rs6, 2, 9, 2)];            % a price (4 levels) and a 0/1 attribute of two alternatives
+    ref = zeros(1, size(P9, 2));
+    for j = 1:size(P9, 2)
+        ref(j) = refMissing(Xr, P9(:, j), 3, [1 1 2 2], [1 2]);
+    end
+    [yG, oG] = dce_block(Xr, 3, 'Groups', [1 1 2 2], 'Extremes', [1 2], 'Restarts', 30, 'Iterations', 300, 'Verbose', false);
+    okM = okM && oG.absentRequired == refMissing(Xr, yG, 3, [1 1 2 2], [1 2]);
+    okG = okG && oG.absentRequired == min(ref);
+end
+nFail = nFail + check(okM, 'Extremes with Groups: the lowest and highest level are required in each column named');
+nFail = nFail + check(okG, 'Extremes with Groups: as few of them missing as in the best of all 280 blockings');
+
 %% Summary ------------------------------------------------------------------------
 fprintf('\n%d check(s) failed; %.1f s\n', nFail, toc(tStart));
 if nFail > 0
@@ -258,6 +277,25 @@ for k = 1:size(Xc, 2)
         if Sb(b) >= L
             miss = miss + nnz(n == 0);
         end
+    end
+end
+end
+
+function m = refMissing(Xc, y, B, gid, ext)
+% Cells without a task among those that must not be empty: every level of a
+% group (pooled over its columns) where the block has room for all, and the
+% lowest and highest level of every column in ext.
+m = 0;
+for b = 1:B
+    for g = unique(gid)
+        lev = unique(Xc(:, gid == g));
+        in = Xc(y == b, gid == g);
+        if numel(in) >= numel(lev)
+            m = m + nnz(~ismember(lev, in));
+        end
+    end
+    for k = ext
+        m = m + nnz(~ismember([min(Xc(:, k)) max(Xc(:, k))], Xc(y == b, k)));
     end
 end
 end

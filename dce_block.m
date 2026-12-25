@@ -38,7 +38,8 @@ function [y, out] = dce_block(X, B, varargin)
 %     'Names'       1-by-K column names (default: table names or X1..XK).
 %     'RequireAll'  true (default): minimise absent levels first.
 %     'Extremes'    Indices of numeric columns whose lowest and highest level
-%                   must appear in every block (lexicographic priority).
+%                   must appear in every block (lexicographic priority), in
+%                   each of these columns also when 'Groups' pools them.
 %     'Restarts'    Random starts (default 100 for B <= 4, 20 for B <= 20,
 %                   5 otherwise: with many blocks, longer runs beat more runs).
 %     'Iterations'  Random swap proposals per start (default keeps a total
@@ -173,20 +174,30 @@ if any(~isNum(ext))
 end
 extGroup = false(1, G.M);
 extGroup(G.colGroup(ext(G.colGroup(ext) > 0))) = true;
-req = false(B, G.M, G.Lmax);
-for m = 1:G.M
+% A column of a pooled group that is named in Extremes is counted once more on
+% its own, with weight 0 in the balance: its lowest and highest level are then
+% required in that column, not just somewhere in its group.
+Gs = G;
+own = ext(G.colGroup(ext) > 0 & Gw.colGroup(ext) > 0);
+own = own(G.gsize(G.colGroup(own)) > 1);
+if ~isempty(own)
+    Gs = makeGrouping([V V(:, own)], [gid max(gid) + (1:numel(own))]);
+end
+req = false(B, Gs.M, Gs.Lmax);
+for m = 1:Gs.M
     for b = 1:B
-        n = Sb(b) * G.gsize(m);
-        if o.RequireAll && n >= G.L(m)
-            req(b, m, 1:G.L(m)) = true;
+        n = Sb(b) * Gs.gsize(m);
+        if o.RequireAll && m <= G.M && n >= Gs.L(m)
+            req(b, m, 1:Gs.L(m)) = true;
         end
-        if extGroup(m) && n >= 2
-            req(b, m, [1 G.L(m)]) = true;
+        if (m > G.M || extGroup(m)) && n >= 2
+            req(b, m, [1 Gs.L(m)]) = true;
         end
     end
 end
-w = G.L ./ (Sb(:).^2 * G.gsize.^2);          % B-by-M weights
-Wcell = repmat(w, [1 1 G.Lmax]);
+w = Gs.L ./ (Sb(:).^2 * Gs.gsize.^2);        % B-by-M weights
+w(:, G.M + 1:end) = 0;
+Wcell = repmat(w, [1 1 Gs.Lmax]);
 tol = 1e-9;
 
 % ---- MNL information (optional) -------------------------------------------
@@ -230,7 +241,7 @@ else
     for r = 1:R
         y = zeros(S, 1);
         y(randperm(rs, S)) = labels;
-        C = countCells(G, y, B);
+        C = countCells(Gs, y, B);
         h2 = sum(Wcell(:) .* C(:).^2) - B * G.M;
         miss = nnz(req & C == 0);
         by = y; bh2 = h2; bmiss = miss;
@@ -242,7 +253,7 @@ else
                 s2 = randi(rs, S);
             end
             b2 = y(s2);
-            [dm, dh, u, du] = evalSwap(s1, s2, b1, b2, G, C, Wcell, req, B, dup);
+            [dm, dh, u, du] = evalSwap(s1, s2, b1, b2, Gs, C, Wcell, req, B, dup);
             if isempty(u)
                 continue
             end
@@ -270,12 +281,12 @@ else
             toPolish = ord(1:min(10, R))';
         end
         for r = toPolish
-            finals(:, r) = polishSwaps(finals(:, r), G, B, Wcell, req, tol);
+            finals(:, r) = polishSwaps(finals(:, r), Gs, B, Wcell, req, tol);
         end
     end
 
     for r = 1:R
-        C = countCells(G, finals(:, r), B);
+        C = countCells(Gs, finals(:, r), B);
         fh2(r) = max(sum(Wcell(:) .* C(:).^2) - B * G.M, 0);
         fmiss(r) = nnz(req & C == 0);
         finals(:, r) = canonLabels(finals(:, r), Sb);
@@ -337,7 +348,7 @@ out.hmax = stG.hmax;
 out.PsiWithin = stW.Psi;
 out.PsiBound = psiBound(G, Sb, B);
 out.PsiWithinBound = psiBound(Gw, Sb, B);
-out.absentRequired = nnz(req & stG.C == 0);
+out.absentRequired = nnz(req & countCells(Gs, y, B) == 0);
 out.grouping = struct('groups', {G.cols}, 'levels', {G.levels}, 'dropped', G.dropped);
 out.names = names;
 out.levels = cell(1, K);
