@@ -928,6 +928,11 @@ T = add(T, 'evaluation', 'Such a panel design can be generated; parameters that 
 T = add(T, 'designs', 'dce_check accepts an orthogonal design whose rows (a lower bound) are fewer than its parameters', ...
     dce_check(setfield(setfield(spO, 'type', 'orthogonal'), 'rows', 2)).rows == 2, ''); %#ok<SFLD>
 
+% random parameters in a script for a multinomial logit design
+[sN, nt] = dce_ngene('design ;alts = a, b ;rows = 12 ;eff = (mnl,d) ;model: U(a) = b1[n,0.4,0.3] * x[0,1,2] / U(b) = b1 * x $');
+T = add(T, 'ngene', 'Random parameters in a script for an mnl design enter with their means, and a note says so', ...
+    sN.model.priors.b1 == 0.4 && ~isfield(sN.model, 'random') && any(contains(nt, 'random parameters enter with their means')), '');
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

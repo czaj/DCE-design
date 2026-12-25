@@ -269,7 +269,7 @@ for e = 1:numel(E)
     if numel(hit) ~= 1
         error('dce:ngene:syntax', 'Cannot match the ;eff term %d to exactly one ;model block.', e);
     end
-    [models{e}, A, cst] = parseModel(P(hit).value, alts, A, E(e));
+    [models{e}, A, cst] = parseModel(P(hit).value, alts, A);
     constants = union(constants, cst, 'stable');
     if isempty(E(e).name)
         models{e}.name = upper(E(e).type);
@@ -495,7 +495,7 @@ spec.notes = notes(:);
 end
 
 % =============================================================================
-function [mdl, A, constants] = parseModel(body, alts, A, E)
+function [mdl, A, constants] = parseModel(body, alts, A)
 body = regexprep(body, '\s+', ' ');
 mdl = struct('utility', struct(), 'priors', struct(), 'random', struct(), 'bayes', false);
 constants = {};
@@ -607,9 +607,6 @@ for u = 1:numel(utils)
     mdl.utility.(alt) = strjoin(out, ' + ');
 end
 % parameters that never received a prior default to zero in the compiler
-if strcmp(E.type, 'mnl')
-    mdl.random = struct();
-end
 end
 
 function [an, lev, frq, isCopy] = parseAttr(s)
