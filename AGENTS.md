@@ -75,7 +75,8 @@ Within MATLAB the same steps are `dce_check(spec)`, `r = dce_design(spec)`, `dce
 | `dce:design:file` | design file (to evaluate, or to start from) not found | check the path |
 | `dce:design:blocks` | missing or invalid block assignments | supply finite numeric block labels for each task |
 | `dce:design:levels`, `dce:design:columns`, `dce:design:rows` | a design to evaluate or to start from does not match the specification | check column names, level values and the number of rows |
-| `dce:ngene:unsupported`, `dce:ngene:syntax` | Ngene feature not supported, or script not understood | write the specification directly |
+| `dce:panel:draws` | a panel model whose choice sequences must be simulated, with `PanelRespondents` or `EvalPanelRespondents` at 0 | leave them at their defaults |
+| `dce:ngene:unsupported`, `dce:ngene:syntax`, `dce:ngene:format` | Ngene feature not supported, script not understood, or `.ngd` file without a script | write the specification directly |
 | `dce:ngd:file`, `dce:ngd:format`, `dce:ngd:design` | `.ngd` file not found, not readable, or without the design asked for | check the file |
 | `dce:export:exists` | output file exists (`dce_cli` looks before the search) | new name or folder |
 | `dce:export:format`, `dce:export:file`, `dce:export:write` | unknown format; file cannot be written | csv, xlsx, json, mat or txt; check the folder |
