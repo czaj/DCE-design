@@ -10,7 +10,8 @@ function files = dce_export(result, folder, varargin)
 %                         workbook an empty cell, where an alternative does
 %                         not have the attribute)
 %     <name>.xlsx         sheets Design, Long, Labels (when spec.labels is
-%                         given), Models, Probabilities, LevelCounts, Notes
+%                         given), Models (an infinite D-error is an empty cell,
+%                         explained in Notes), Probabilities, LevelCounts, Notes
 %     <name>.json         everything in machine-readable form, including the
 %                         specification, so that the design can be reproduced
 %     <name>.mat          the result struct

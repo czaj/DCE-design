@@ -16,6 +16,33 @@ Results that change for the same specification and seed:
   still reported as such, whatever the units.
 - A dummy or effects coded attribute whose `altLevels` contain a level that is not in
   `attributes` is an error (`dce:spec:altLevels`); it was coded like the base level.
+- **Constraints that were not applied as written.** Designs made with them can hold
+  tasks that the rule excludes, with `constraintsOK` true: check them with
+  `dce_evaluate`, or generate them again. This concerns `reject` / `require` with a
+  product or ratio of two attributes (`a.cost / a.size`; most of them were refused);
+  rules that name a level of a range such as `0.1:0.1:0.5` or `x[0:1:0.1]`, where 0.3
+  was 0.30000000000000004; and constraints of Ngene scripts that mix `or` and `and`
+  (Ngene reads them from left to right) or compare a sum with a set.
+- **Dominance check and fixed levels.** An attribute that is fixed at different levels in
+  two compared alternatives, or fixed in one of them, now counts. Before, tasks that are
+  genuine trade-offs were excluded (none was wrongly accepted). Of the alternatives in a
+  `dominance` list (starred ones in an Ngene script), two of which only one has some
+  attribute are no longer compared; a note says so.
+- **Ngene scripts with two different priors for one parameter** use the first one, as
+  Ngene does. The last one was used, without a note.
+- **Blocks.** Sequential orthogonal designs with blocks are balanced in every
+  alternative, not only in the first. Full factorial and orthogonal designs whose blocks
+  have fewer tasks than the cost has levels get the lowest and highest cost in every
+  block where that is possible, like efficient designs; so does `dce_block` with
+  `'Extremes'` together with `'Groups'`.
+- **`Method = 'exhaustive'` with `unique = false`** also evaluates designs with repeated
+  tasks.
+- **Reported numbers** (the design and its D-error are the same): standard errors,
+  t-ratios and sample sizes with `excludeMode = 'known'`, which were too large; the number
+  of respondents of panel models with `panelUnit = 'design'` and blocks, which must not be
+  multiplied by the blocks; information shares and D-errors without one block after the
+  second stage for panel models; the upper bound on Psi for blocks of unequal sizes; the
+  number of avoidable absent levels.
 
 Everything else gives the same designs and numbers as 0.2.1.
 
@@ -30,6 +57,25 @@ Fixed:
   `Constraints`, `Formats` and for design files that do not exist.
 - Without the Statistics and Machine Learning Toolbox the result says that Halton draws
   were used.
+- A random start that cannot be built under tight constraints is left out and counted in
+  the notes; it ended the whole search. A valid starting design is always used, also
+  when feasible tasks are too rare to be found at random.
+- Panel models with few rows (four parameters from three binary choices per respondent)
+  are no longer refused, and a panel model with a single coefficient no longer crashes.
+- Errors instead of a silent misreading: priors with a decimal comma ('0,3' was read as
+  3), an empty `'Evaluate'` or an `'Overwrite'` given as text in `dce_cli` and
+  `dce_export`, an unknown `'Select'` in `dce_block`, a `Checkpoint` in a folder that does
+  not exist, and Ngene scripts in which only some alternatives copy an attribute (`x[x]`).
+- Random parameters in an Ngene script for an mnl design enter with their means; the note
+  that says so is now written.
+- The workbook leaves the D-error of a model that is not identified empty (it showed
+  65535) and explains it on the sheet Notes.
+- A search that `MaxTime` ends between two kicks says so.
+- Advice: the number of possible designs of large problems, when an exhaustive search is
+  recommended and how long it takes, the median of the other parameters, blocks with
+  fewer tasks than levels, priors that leave the sign open. `dce_advise` accepts
+  specifications for full factorial and orthogonal designs.
+- Notes on dominated tasks and on the number of rows in orthogonal designs.
 
 New:
 

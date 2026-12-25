@@ -7,7 +7,9 @@ function adv = dce_advise(x)
 %   whether the number of rows and blocks allows level balance in the design
 %   and inside every block and which numbers would, how many independent
 %   observations there are per parameter, priors that are all zero or that
-%   leave the sign open, and how much the constraints exclude.
+%   leave the sign open, and how much the constraints exclude. There are no
+%   remarks on specifications for full factorial and orthogonal designs, whose
+%   number of rows follows from the construction.
 %
 %   DCE_ADVISE(result), with a result of dce_design or dce_evaluate, adds what
 %   depends on the design: the weakest parameter and the sample size it asks

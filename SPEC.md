@@ -85,7 +85,7 @@ The same as JSON:
 | `balance` | no | `'strict'` (default): every level of a column appears equally often (as equally as the number of rows allows). `'none'`: no restriction. |
 | `frequency` | no | `attribute -> struct` with `exact`, or `min` and/or `max` (one number, or one per level): overrides `balance` for that attribute. |
 | `unique` | no | `true` (default): no choice task may be repeated. |
-| `mirror` | no | `true` (default): a task that equals another after exchanging two interchangeable alternatives counts as a repeat. The interchangeable pairs are those that the dominance check compares and that have the same levels, so with `dominance = false` no mirror images are detected; with three or more such alternatives only exchanges of two of them are detected, not rotations. |
+| `mirror` | no | `true` (default): a task that equals another after exchanging two interchangeable alternatives counts as a repeat. The interchangeable pairs are those that the dominance check compares and that have the same levels, designed and fixed, so with `dominance = false` no mirror images are detected; with three or more such alternatives only exchanges of two of them are detected, not rotations. |
 | `panelUnit` | no | `'block'` (default): in panel models a respondent answers one block. `'design'`: every row (Ngene's convention). |
 | `start` | no | Starting design: a table, a matrix of level values, a result struct, or a `.csv` / `.xlsx` / `.ngd` file. |
 | `search` | no | Options of `dce_design` (see README), e.g. `{"Seed": 3, "Restarts": 8}`. |

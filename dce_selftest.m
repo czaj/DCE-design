@@ -20,6 +20,9 @@ function report = dce_selftest(varargin)
 %        constraints, level frequencies, duplicates, reproducibility, the
 %        running objective against a fresh evaluation.
 %     5. The Ngene translator, blocking, export and the error messages.
+%     6. Constraints, dominance and levels of ranges on every task of small
+%        problems, parameters that are known, panel designs with few rows,
+%        starts that cannot be built, and the remarks of dce_advise.
 
 quick = any(strcmpi(varargin, 'quick'));
 T = struct('group', {}, 'check', {}, 'pass', {}, 'detail', {});
