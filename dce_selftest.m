@@ -795,6 +795,12 @@ for i = 1:size(rules, 1)
 end
 T = add(T, 'rules', 'Products and ratios of attributes in constraints are evaluated task by task', all(ok), mat2str(ok'));
 
+bad = {'10 <= a.cost <= 20', 'a.size == 1 | (a.cost > b.cost > 10)', 'a.size == b.size == 2'};
+okR = {'(a.cost > b.cost) == (a.size > b.size)', 'min(a.cost, b.cost) < 20 & max(a.size, b.size) >= 2', '~(abs(a.cost - b.cost) <= 10) | a.size ~= 1'};
+isBad = @(r) throws(@() dd_compile(setfield(spG, 'reject', {r})), 'dce:spec:constraint'); %#ok<SFLD>
+T = add(T, 'errors', 'Two comparisons in a row in a constraint are refused: MATLAB does not read them as a range', ...
+    all(cellfun(isBad, bad)) && ~any(cellfun(isBad, okR)), '');
+
 % levels given as a range
 spG = struct();
 spG.alternatives = {'a', 'b'};

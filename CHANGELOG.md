@@ -70,7 +70,8 @@ Fixed:
   are no longer refused: rows x (alternatives - 1) limits the means only, and all
   parameters together the number of possible choice sequences, given the sizes of the
   blocks. A panel model with a single coefficient no longer crashes.
-- Errors instead of a silent misreading: priors with a decimal comma ('0,3' was read as
+- Errors instead of a silent misreading: two comparisons in a row in a constraint
+  (`20 <= a.cost <= 40` excluded nothing), priors with a decimal comma ('0,3' was read as
   3), an empty `'Evaluate'` or an `'Overwrite'` given as text in `dce_cli` and
   `dce_export`, an unknown `'Select'` in `dce_block`, a `Checkpoint` in a folder that does
   not exist, and Ngene scripts in which only some alternatives copy an attribute (`x[x]`).

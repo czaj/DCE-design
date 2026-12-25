@@ -906,6 +906,18 @@ end
 if nCol == 0
     dd_err('spec:constraint', '%s: ''%s'' does not refer to any design attribute.', where, expr);
 end
+% 20 <= a.cost <= 40 is legal in MATLAB, but compares the result (0 or 1) of the first comparison with 40
+rest = regexprep(expr, '[<>~=]=|[<>]', '?');
+while true
+    [st, en] = regexp(rest, '\([^()]*\)', 'start', 'end', 'once');      % innermost parentheses first, then what is left
+    if isempty(st), part = rest; else, part = rest(st:en); end
+    if any(cellfun(@(p) nnz(p == '?') > 1, strsplit(part, {'&', '|', ','})))
+        dd_err('spec:constraint', ['%s: ''%s'' has two comparisons in a row, which MATLAB does not read as one range. ' ...
+            'Write both, as in 20 <= a.cost & a.cost <= 40, or use parentheses.'], where, expr);
+    end
+    if isempty(st), break; end
+    rest(st:en) = [];
+end
 out = regexprep(out, '(?<!\.)([*/])', '.$1');      % one value per task: products and ratios element by element
 try
     f = str2func(['@(D,LV) ' out]);
