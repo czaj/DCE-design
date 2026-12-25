@@ -864,6 +864,39 @@ T = add(T, 'evaluation', 'panelUnit design: N counts respondents who answer all 
     contains(txt, 'N counts respondents who answer all 12 rows') && numel(strfind(txt, 'multiply by 2 for respondents')) == 1 && ...
     contains(ad, sprintf('%.0f respondents answering all 12 rows', nMax)), sprintf('%.0f respondents', nMax));
 
+% starts that cannot be built are left out; a valid starting design is always used
+spG = struct();
+spG.alternatives = {'a', 'b'};
+spG.rows = 4;
+spG.attributes.x = [0 1 2 3];
+spG.dominance = false;
+spG.model.utility = struct('a', 'b1*x', 'b', 'b1*x');
+spG.model.priors.b1 = 0.4;
+Cx = dd_compile(spG);
+Dx = dd_tolevels(Cx, [0 1; 1 2; 2 3; 3 0]);
+Cx.rejectFun = {@(D, LV) true(size(D, 1), 1)};   % no random start can be built any more
+ox = dd_options(struct(), 'Restarts', 2, 'Kicks', 0);
+DRx = dd_draws(Cx, 1, 1, 1, 'sobol', 0);
+[cx, ~, nx] = dd_search(Cx, DRx, ox, Dx, [], []);
+T = add(T, 'search', 'Random starts that cannot be built are left out; an error only when there is no other', ...
+    isscalar(cx) && isequal(cx.D, Dx) && nx == 1 && throws(@() dd_search(Cx, DRx, setfield(ox, 'Restarts', 1), [], [], []), 'dce:search:infeasible'), ''); %#ok<SFLD>
+spG = struct();
+spG.alternatives = {'a', 'b', 'c'};
+spG.rows = 4;
+spG.attributes = struct('x', [0 1 2 3], 'y', [0 1 2 3], 'z', [0 1 2 3]);
+spG.dominance = false;
+u = 'b1*x + b2*y + b3*z';
+spG.model.utility = struct('a', u, 'b', u, 'c', u);
+spG.model.priors = struct('b1', 0.3, 'b2', -0.2, 'b3', 0.1);
+Vx = [0 1 2 1 3 0 3 0 1; 1 3 0 0 2 3 2 1 3; 2 0 3 3 1 1 0 2 0; 3 2 1 2 0 2 1 3 2];
+cols = {'a.x', 'a.y', 'a.z', 'b.x', 'b.y', 'b.z', 'c.x', 'c.y', 'c.z'};
+one = @(v) strjoin(arrayfun(@(k) sprintf('%s == %d', cols{k}, v(k)), 1:9, 'UniformOutput', false), ' & ');
+spG.require = {strjoin(arrayfun(@(s) ['(' one(Vx(s, :)) ')'], 1:4, 'UniformOutput', false), ' | ')};
+rG = dce_design(spG, 'Verbose', 0, 'Start', Vx);
+T = add(T, 'search', 'Feasible tasks too rare to be found at random (4 of 262144): the search starts from the given design', ...
+    isequal(sortrows(rG.design{:, 3:end}), Vx) && rG.search.starts == 1 && any(contains(rG.notes, 'starts from the given design only')) && ...
+    throws(@() dce_design(spG, 'Verbose', 0), 'dce:search:infeasible'), '');
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

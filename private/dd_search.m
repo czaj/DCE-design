@@ -1,4 +1,4 @@
-function [cand, log] = dd_search(C, DR, o, D0, nRestarts, pool)
+function [cand, log, nLeftOut] = dd_search(C, DR, o, D0, nRestarts, pool)
 %DD_SEARCH Multi-start search. Internal.
 %   Each start: a random feasible design (start 1 uses D0 when given), a local
 %   optimisation, then o.Kicks rounds of perturbation and re-optimisation.
@@ -10,6 +10,9 @@ function [cand, log] = dd_search(C, DR, o, D0, nRestarts, pool)
 %     'rowexchange'  replacement of whole tasks from the candidate pool
 %     'both'         the two in turn until neither finds an improvement
 %   cand: distinct designs sorted by objective (fields D, f). log: per start.
+%   Starts for which dd_initial finds no design within the constraints and level
+%   frequencies are left out (nLeftOut: how many); it is an error only when that
+%   happens to all of them.
 
 if nargin < 5 || isempty(nRestarts)
     nRestarts = o.Restarts;
@@ -38,6 +41,7 @@ end
 Dall = cell(nRestarts, 1);
 fall = inf(nRestarts, 1);
 st = cell(nRestarts, 1);
+notBuilt = cell(nRestarts, 1);
 ck = o.Checkpoint;
 parfor (r = 1:nRestarts, nW)
     rs = RandStream('mrg32k3a', 'Seed', o.Seed); %#ok<PFBNS>
@@ -46,7 +50,15 @@ parfor (r = 1:nRestarts, nW)
     if r == 1 && ~isempty(D0)
         D = D0;
     else
-        D = dd_initial(C, rs);
+        try
+            D = dd_initial(C, rs);
+        catch err
+            if ~strcmp(err.identifier, 'dce:search:infeasible')
+                rethrow(err);
+            end
+            notBuilt{r} = err;
+            continue
+        end
     end
     [D, f, s] = optimise(C, D, DR, o, rs, pool);
     kicks = 0;
@@ -76,6 +88,14 @@ parfor (r = 1:nRestarts, nW)
     if ~isempty(ck)
         saveCheckpoint(ck, r, D, f);
     end
+end
+nLeftOut = nnz(~cellfun(@isempty, notBuilt));
+if nLeftOut == nRestarts
+    if nRestarts < o.Restarts      % a reference search with one or two starts: try as many as the main search does
+        [cand, log, nLeftOut] = dd_search(C, DR, o, D0, o.Restarts, pool);
+        return
+    end
+    rethrow(notBuilt{1});
 end
 log = [st{:}];
 [fs, ord] = sort(fall);

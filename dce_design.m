@@ -90,7 +90,6 @@ end
 C = dd_compile(spec);
 o = dd_options(C.spec, varargin{:});
 say = @(lvl, varargin) printIf(o.Verbose >= lvl, varargin{:});
-dd_precheck(C);
 
 % ---- starting design ---------------------------------------------------------
 D0 = [];
@@ -127,6 +126,11 @@ if ~isempty(start)
             'so it was not used as a start.'], nnz(bad));
         D0 = [];
     end
+end
+if dd_precheck(C, ~isempty(D0))
+    o.Restarts = 1;
+    C.notes{end + 1} = ['None of 4000 random choice tasks satisfies the constraints, so the search starts from the given design only ' ...
+        '(no random starts).'];
 end
 
 % ---- search -------------------------------------------------------------------
@@ -223,6 +227,7 @@ elseif numel(act) > 1 && ~isempty(panelIdx) && ~strcmp(method, 'exhaustive')
     say(2, 'Surrogate scale of the panel model(s): %s\n', mat2str(kappa(panelIdx)', 4));
 end
 exhaustive = [];
+nLeftOut = 0;
 if strcmp(method, 'exhaustive')
     tx = tic;
     [Dx, fx, nTried, nValid] = dd_exhaustive(Cs, DR, o, pool);
@@ -231,7 +236,7 @@ if strcmp(method, 'exhaustive')
         'seconds', toc(tx), 'objective', fx);
     exhaustive = struct('sets', nTried, 'designs', nValid);
 else
-    [cand, slog] = dd_search(Cs, DR, o, D0, [], pool);
+    [cand, slog, nLeftOut] = dd_search(Cs, DR, o, D0, [], pool);
 end
 say(2, 'Search (%s): %d starts, %d distinct local optima, best search objective %.6g\n', method, numel(slog), numel(cand), cand(1).f);
 nDistinct = numel(cand);
@@ -245,7 +250,8 @@ if panel && strcmp(method, 'both') && strcmp(o.Method, 'auto')
     % only, and the panel criterion chooses among the designs of both.
     o2 = o;
     o2.method = 'swap';
-    [cand2, slog2] = dd_search(Cs, DR, o2, D0, [], []);
+    [cand2, slog2, more] = dd_search(Cs, DR, o2, D0, [], []);
+    nLeftOut = nLeftOut + more;
     nDistinct = nDistinct + numel(cand2);
     n2 = min(o.Candidates, numel(cand2));
     cand = [cand cand2(1:n2)];
@@ -377,6 +383,10 @@ if panel
             sr.timedOut = true;
         end
     end
+end
+if nLeftOut > 0
+    result.notes{end + 1} = sprintf(['%d of %d starts were left out: no random design was found for them that satisfies the constraints ' ...
+        'together with the level frequencies.'], nLeftOut, nLeftOut + numel(slog));
 end
 if sr.timedOut
     result.notes{end + 1} = sprintf('MaxTime (%g s) was reached; the design is the best found so far.', o.MaxTime);

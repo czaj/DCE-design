@@ -1,9 +1,12 @@
-function dd_precheck(C)
+function rare = dd_precheck(C, hasStart)
 %DD_PRECHECK Stop early when the constraints leave too few feasible choice tasks. Internal.
 %   Raises dce:search:infeasible with a diagnosis when (a) no feasible task
 %   is found among random tasks, or (b) the feasible tasks can be enumerated
 %   and there are fewer distinct ones than the design has rows.
+%   hasStart: a valid starting design is given. Then (a) is no error, because
+%   feasible tasks exist; rare = true says that random starts are pointless.
 
+rare = false;
 rs = RandStream('mt19937ar', 'Seed', 4711);
 n = 4000;
 K = C.K;
@@ -38,7 +41,10 @@ if nFull <= 2e5
             'add levels, reduce spec.rows, or allow repeated tasks with spec.unique = false.'], nFeasible, mirrorNote, C.S, txt);
     end
 elseif ~any(ok)
-    dd_err('search:infeasible', ['None of %d random choice tasks satisfies the constraints (excluded by: %s). ' ...
-        'Check spec.reject, spec.require and spec.dominance.'], n, txt);
+    if ~hasStart
+        dd_err('search:infeasible', ['None of %d random choice tasks satisfies the constraints (excluded by: %s). ' ...
+            'Check spec.reject, spec.require and spec.dominance.'], n, txt);
+    end
+    rare = true;
 end
 end
