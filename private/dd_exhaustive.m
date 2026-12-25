@@ -1,7 +1,8 @@
 function [D, f, nTried, nValid] = dd_exhaustive(C, DR, o, pool)
 %DD_EXHAUSTIVE Evaluate every design and return the best. Internal.
-%   A design is a set of C.S distinct feasible choice tasks whose level
-%   frequencies are within their bounds. Possible only for small problems:
+%   A design is a set of C.S feasible choice tasks (distinct ones, unless
+%   C.unique is false) whose level frequencies are within their bounds.
+%   Possible only for small problems:
 %   all feasible tasks must be in the candidate pool and the number of sets
 %   must not exceed o.ExhaustiveMax. The result is the global optimum of the
 %   search objective (for Bayesian priors: on the search draws).
@@ -9,19 +10,23 @@ function [D, f, nTried, nValid] = dd_exhaustive(C, DR, o, pool)
 S = C.S;
 nF = size(pool.D, 1);
 act = find(C.w > 0)';
-total = exp(gammaln(nF + 1) - gammaln(S + 1) - gammaln(max(nF - S, 0) + 1));
+nE = nF + ~C.unique * (S - 1);          % with repeated tasks: sets of S out of nE, shifted below
+total = (gammaln(nE + 1) - gammaln(S + 1) - gammaln(max(nE - S, 0) + 1)) / log(10);    % log10 of the number of sets
 if ~pool.all || ~all(pool.full(act))
     dd_err('search:exhaustive', ['Method ''exhaustive'' needs every feasible choice task in the candidate pool, with its information for all ' ...
         'prior draws; this problem has too many. Use the default method.']);
 end
-if nF < S
+if nE < S
     dd_err('search:exhaustive', 'Only %d feasible choice tasks exist for %d rows.', nF, S);
 end
-if total > o.ExhaustiveMax
+if total > log10(o.ExhaustiveMax)
     dd_err('search:exhaustive', ['Method ''exhaustive'' would have to evaluate about 10^%.0f designs (%d feasible tasks, %d rows); ' ...
-        'the limit is %g (option ExhaustiveMax). Use the default method.'], log10(total), nF, S, o.ExhaustiveMax);
+        'the limit is %g (option ExhaustiveMax). Use the default method.'], total, nF, S, o.ExhaustiveMax);
 end
-combos = nchoosek(1:nF, S);
+combos = nchoosek(1:nE, S);
+if ~C.unique
+    combos = combos - (0:S - 1);        % every multiset of tasks once
+end
 nTried = size(combos, 1);
 % level frequencies
 ok = true(nTried, 1);

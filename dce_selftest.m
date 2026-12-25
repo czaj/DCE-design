@@ -996,6 +996,52 @@ T = add(T, 'advice', 'Bayesian priors that leave the sign open, also uniform one
 T = add(T, 'advice', 'dce_advise knows the design types that set their own number of rows', ...
     height(dce_advise(rmfield(setfield(spO, 'type', 'full'), 'rows'))) == 0 && throws(@() dce_advise(setfield(spO, 'type', 'ortogonal')), 'dce:spec:type'), ''); %#ok<SFLD>
 
+% exhaustive search: with repeated tasks, and the advice that recommends it
+spG = struct();
+spG.alternatives = {'a', 'b'};
+spG.rows = 5;
+spG.balance = 'none';
+spG.dominance = false;
+spG.unique = false;
+spG.attributes = struct('x1', [0 1], 'x2', [0 1]);
+spG.model.utility = struct('a', 'b1*x1 + b2*x2', 'b', 'b1*x1 + b2*x2');
+spG.model.priors = struct('b1', 1.5, 'b2', -1);
+rG = dce_design(spG, 'Verbose', 0, 'Method', 'exhaustive');
+[~, Vg] = allTasks(dd_compile(spG));             % a.x1, a.x2, b.x1, b.x2
+dX = Vg(:, 1:2) - Vg(:, 3:4);
+p1 = 1 ./ (1 + exp(-dX * [1.5; -1]));
+Ig = p1 .* (1 - p1) .* [dX(:, 1).^2, dX(:, 1) .* dX(:, 2), dX(:, 2).^2];
+sets = nchoosek(1:20, 5) - (0:4);                % every set of 5 of the 16 tasks, with repeats
+is = @(k) sum(reshape(Ig(sets, k), size(sets)), 2);
+dG = max(is(1) .* is(3) - is(2).^2, 0).^(-1 / 2);
+rep = any(diff(sets, 1, 2) == 0, 2);
+T = add(T, 'method', 'Exhaustive search with repeated tasks allowed finds the optimum of an own enumeration, which repeats tasks', ...
+    abs(rG.objective - min(dG)) < 1e-10 && min(dG(~rep)) > min(dG) * 1.01, sprintf('%.6f; without repeats %.6f', rG.objective, min(dG(~rep))));
+spG = spX;
+spG.rows = 5;
+spG.dominance = 'auto';
+spG.attributes = struct('x1', [0 1], 'x2', [0 1 2 3], 'x3', [0 1]);
+spG.model.utility = struct('a', 'b1*x1 + b2*x2 + b3*x3', 'b', 'b1*x1 + b2*x2 + b3*x3');
+spG.model.priors.b3 = -0.6;
+aG = dce_advise(spG);
+T = add(T, 'advice', 'Exhaustive search is not recommended when its list of sets, with both mirror images of a task, exceeds the limit', ...
+    contains(aG.text{strcmp(aG.topic, 'size')}, 'would have to list') && throws(@() dce_design(spG, 'Verbose', 0, 'Method', 'exhaustive'), 'dce:search:exhaustive'), aG.text{strcmp(aG.topic, 'size')}(1:60));
+spG = struct();
+spG.alternatives = {'a', 'b'};
+spG.rows = 40;
+spG.balance = 'none';
+spG.dominance = false;
+names = arrayfun(@(i) sprintf('x%d', i), 1:16, 'UniformOutput', false);
+spG.attributes = cell2struct(repmat({[0 1 2 3]}, 16, 1), names);
+u = strjoin(strcat('b', names, '*', names), ' + ');
+spG.model.utility = struct('a', u, 'b', u);
+spG.model.priors.bx1 = 0.1;
+aG = dce_advise(spG);
+tk = str2double(regexp(aG.text{strcmp(aG.topic, 'size')}, 'about 10\^(\d+) possible designs.*about 10\^(\d+) years', 'tokens', 'once'));
+want = 40 * 32 * log10(4) - gammaln(41) / log(10);          % sets of 40 out of 4^32 tasks
+T = add(T, 'advice', 'Number of possible designs of a large problem', numel(tk) == 2 && abs(tk(1) - want) <= 0.5 && abs(tk(2) - tk(1) + 13) <= 3, ...
+    sprintf('10^%.0f designs', want));
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

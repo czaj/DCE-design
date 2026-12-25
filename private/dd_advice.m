@@ -48,18 +48,35 @@ else
     Dfeas = [];
 end
 % number of designs: sets of S feasible tasks (an upper bound when level
-% frequencies are restricted)
-log10designs = (gammaln(nFeas + 1) - gammaln(S + 1) - gammaln(max(nFeas - S, 0) + 1)) / log(10);
+% frequencies are restricted), with repeated tasks where they are allowed
+o = dd_options(C.spec);
+again = ~C.unique * (S - 1);
+log10designs = log10sets(nFeas + again, S);
+% the sets that Method 'exhaustive' has to list: there both mirror images of a task count
+log10listed = Inf;
+if enumerable
+    log10listed = log10sets(size(Dfeas, 1) + again, S);
+end
 rate = evaluationRate(C);
-years = 10^(log10designs - log10(rate) - log10(3600 * 24 * 365));
-if log10designs <= log10(2e6) && nFeas >= S
+if M1.isBayes && ~strcmp(M1.stat, 'fixed')
+    rate = rate / o.BayesDraws;
+end
+log10years = log10designs - log10(rate) - log10(3600 * 24 * 365);
+if ~isfinite(log10designs)
+    adv = add(adv, 'size', 'warning', sprintf('%s possible choice tasks, %s of them feasible and distinct: fewer than the %d rows of the design.', ...
+        big(nTasks), big(nFeas), S));
+elseif log10listed <= log10(o.ExhaustiveMax)
     adv = add(adv, 'size', 'suggestion', sprintf(['There are %s feasible choice tasks and about %s possible designs. That is few enough to evaluate ' ...
         'every one (about %s): dce_design(spec, ''Method'', ''exhaustive'') returns the global optimum.'], ...
-        big(nFeas), big(10^log10designs), duration(10^log10designs / rate)));
+        big(nFeas), big(10^log10designs), duration(10^log10listed / rate)));
+elseif log10designs <= log10(o.ExhaustiveMax)
+    adv = add(adv, 'size', 'info', sprintf(['There are %s feasible choice tasks and about %s possible designs. Method ''exhaustive'' counts both mirror images ' ...
+        'of a task and would have to list about %s sets of tasks, more than its limit (option ExhaustiveMax, %s), so the search improves designs ' ...
+        'step by step from several random starts.'], big(nFeas), big(10^log10designs), big10(log10listed), big(o.ExhaustiveMax)));
 else
     adv = add(adv, 'size', 'info', sprintf(['%s possible choice tasks, %s of them feasible (%.0f%%); about 10^%.0f possible designs. ' ...
         'Evaluating every design at about %s per second would take %s, so the search improves designs step by step from several random starts.'], ...
-        big(nTasks), big(nFeas), 100 * feasShare, log10designs, big(rate), longDuration(years)));
+        big(nTasks), big(nFeas), 100 * feasShare, log10designs, big(rate), longDuration(log10years)));
 end
 
 % ---- rows ------------------------------------------------------------------------
@@ -281,6 +298,24 @@ else
 end
 end
 
+function s = big10(l)
+% The number 10^l (which can overflow) in words.
+if l < 12
+    s = big(10^l);
+else
+    s = sprintf('10^%.0f', l);
+end
+end
+
+function l = log10sets(n, S)
+% log10 of the number of sets of S out of n, factor by factor: a difference of
+% gammaln values has no correct digit left when n is above about 1e15.
+l = -Inf;
+if n >= S
+    l = sum(log10(n - (0:S - 1))) - gammaln(S + 1) / log(10);
+end
+end
+
 function s = duration(sec)
 if sec < 90
     s = sprintf('%.0f s', max(sec, 1));
@@ -291,15 +326,19 @@ else
 end
 end
 
-function s = longDuration(years)
-if years < 1 / 365
-    s = sprintf('about %.0f hours', max(1, years * 365 * 24));
+function s = longDuration(l)
+% l is log10 of the number of years: 10^l itself can overflow.
+years = 10^l;
+if years < 1 / (365 * 24)
+    s = ['about ' duration(years * 365 * 24 * 3600)];
+elseif years < 1 / 365
+    s = sprintf('about %.0f hours', years * 365 * 24);
 elseif years < 1
     s = sprintf('about %.0f days', years * 365);
 elseif years < 1000
     s = sprintf('about %.0f years', years);
 else
-    s = sprintf('about 10^%.0f years', log10(years));
+    s = sprintf('about 10^%.0f years', l);
 end
 end
 
