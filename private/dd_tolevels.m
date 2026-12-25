@@ -13,6 +13,7 @@ if istable(V)
     vn = V.Properties.VariableNames;
     % names of the columns in a design table of the toolbox (see dd_result)
     own = matlab.lang.makeUniqueStrings(matlab.lang.makeValidName(strrep(C.colName, '.', '_')), {'Task', 'Block'});
+    exact = ismember(vn, [own C.colName]);      % a variable that has the name of a column is that column and no other
     M = zeros(height(V), C.K);
     for k = 1:C.K
         % exact names first: two columns can differ in upper and lower case only
@@ -21,7 +22,7 @@ if istable(V)
             hit = find(strcmp(vn, C.colName{k}), 1);
         end
         if isempty(hit)
-            hit = find(ismember(lower(vn), lower({own{k}, C.colName{k}})), 1);
+            hit = find(ismember(lower(vn), lower({own{k}, C.colName{k}})) & ~exact, 1);
         end
         if isempty(hit) && C.colAlt(k) == 0
             every = find(ismember(lower(vn), lower(strcat(C.altNames, '.', C.colName{k}))));

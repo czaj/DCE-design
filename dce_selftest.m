@@ -761,8 +761,9 @@ spR.attributes = struct('X', [0 1 2], 'x', [0 1 2]);
 spR.model.utility = struct('a', 'b1*X + b2*x', 'b', 'b1*X + b2*x');
 spR.model.priors = struct('b1', 0.5, 'b2', -0.3);
 rR = dce_evaluate(spR, [0 1 2 1; 1 2 0 0; 2 0 1 2; 0 0 1 1], 'Verbose', 0);
-T = add(T, 'evaluation', 'Columns of a design table whose names differ only in upper and lower case are kept apart', ...
-    abs(dce_evaluate(spR, rR.design, 'Verbose', 0).objective - rR.objective) < 1e-12, '');
+T = add(T, 'evaluation', 'Columns of a design table whose names differ only in upper and lower case are kept apart, also when one is missing', ...
+    abs(dce_evaluate(spR, rR.design, 'Verbose', 0).objective - rR.objective) < 1e-12 && ...
+    throws(@() dce_evaluate(spR, removevars(rR.design, 'a_X'), 'Verbose', 0), 'dce:design:columns'), '');
 spR.attributes = struct('Block', [0 1 2], 'x', [0 1 2]);
 spR.model.utility = struct('a', 'b1*Block + b2*x', 'b', 'b1*Block + b2*x');
 rR = dce_evaluate(spR, [0 1 2 1; 1 2 0 0; 2 0 1 2; 0 0 1 1], 'Verbose', 0);
