@@ -813,6 +813,9 @@ T = add(T, 'rules', 'Levels of a range are the decimals they stand for (0.3 in 0
     isequal(Cg.levels{1}, [0.1 0.2 0.3 0.4 0.5]) && isequal(Cg.levels{2}, [-0.3 -0.2 -0.1 0 0.1 0.2 0.3 0.4 0.5]) && ...
     isequal(Cg.levels{3}, [0 1/3 2/3 1]) && Cg.base.fee == 0.3 && Cg.fixed.b.change == 0, '');
 T = add(T, 'rules', 'Constraints on such levels hold', isequal(dd_rowok(Cg, Dg), ~(Dg(:, 1) == 3 | Dg(:, 3) == 2 | Dg(:, 2) < 4)), '');
+spG.reject = {sprintf('a.fee == %.17g', spG.attributes.fee(3)), 'abs(a.fee - 0.5) < 1e-10', 'a.share == 0.33333333333333331'};
+T = add(T, 'rules', 'So do constraints written with the value that the range holds (0.30000000000000004); other numbers stay as written', ...
+    isequal(dd_rowok(dd_compile(spG), Dg), ~(Dg(:, 1) == 3 | Dg(:, 1) == 5 | Dg(:, 3) == 2)), '');
 sN = dce_ngene('design ;alts = a, b ;rows = 11 ;alg = mfederov ;reject: a.x = 0.3 ;model: U(a) = b1[0.4] * x[0:1:0.1] / U(b) = b1 * x $');
 Cg = dd_compile(sN);
 T = add(T, 'ngene', 'A constraint on a level of an Ngene range x[0:1:0.1] holds', nnz(~dd_rowok(Cg, allTasks(Cg))) == 11, '');

@@ -857,6 +857,10 @@ nCol = 0;
 for i = numel(tok):-1:1
     name = tok{i};
     if ~isempty(regexp(name(1), '[\d\.]', 'once'))
+        x = str2double(name);           % a number that was itself taken from a range (0.30000000000000004): the same decimal as the level
+        if asDecimal(x, []) ~= x
+            out = [out(1:st(i) - 1) sprintf('%.17g', asDecimal(x, [])) out(en(i) + 1:end)];
+        end
         continue
     end
     dot = find(name == '.', 1);
