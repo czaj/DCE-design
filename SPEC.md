@@ -66,7 +66,7 @@ The same as JSON:
 | `alternatives` | yes | Names of the alternatives (valid identifiers). |
 | `rows` | yes | Number of choice tasks in the design. Not needed for `type = 'full'`; a lower bound for orthogonal designs. |
 | `blocks` | no | Number of blocks; each respondent answers one. Default 1. |
-| `attributes` | yes | `name -> vector of levels` (numbers). An attribute with one level is a constant. |
+| `attributes` | yes | `name -> vector of levels` (numbers). An attribute with one level is a constant. A level of a range such as `0.1:0.1:0.5` is read as the decimal it stands for (0.3, not 0.30000000000000004), so that constraints on it hold. |
 | `altLevels` | no | `alternative -> attribute -> levels`, when an alternative uses other levels than `attributes`. For a dummy or effects coded attribute they must be among the levels in `attributes` (the coefficients belong to those). |
 | `fixed` | no | `alternative -> attribute -> value`: the attribute is constant in that alternative (status quo, opt-out). |
 | `scenario` | no | Attributes that describe the choice context: one design column shared by all alternatives. |
@@ -165,6 +165,8 @@ spec.reject  = {'a.cost > 0 & a.quality == 0 & a.access == 0', ...     % a costl
                 'a.quality >= b.quality & a.access >= b.access & a.cost <= b.cost'};
 spec.require = {'abs(a.cost - b.cost) <= 80'};
 ```
+
+Sums and differences of decimal levels carry rounding errors: `0.4 - 0.3` is slightly more than `0.1`, so `abs(a.fee - b.fee) > 0.1` is also true for the pair 0.3 and 0.4. Leave room for that (`> 0.15`), or use whole numbers as levels.
 
 Constraints and level frequencies are both hard. If they cannot be met together, `dce_design` stops with an error that says which rule excludes how many tasks, and how many distinct feasible tasks exist.
 

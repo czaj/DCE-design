@@ -789,6 +789,28 @@ for i = 1:size(rules, 1)
 end
 T = add(T, 'rules', 'Products and ratios of attributes in constraints are evaluated task by task', all(ok), mat2str(ok'));
 
+% levels given as a range
+spG = struct();
+spG.alternatives = {'a', 'b'};
+spG.rows = 10;
+spG.attributes.fee = 0.1:0.1:0.5;                % holds 0.30000000000000004
+spG.attributes.change = -0.3:0.1:0.5;            % holds 5.55e-17
+spG.attributes.share = [0 1/3 2/3 1];
+spG.fixed.b.change = spG.attributes.change(4);
+spG.base.fee = spG.attributes.fee(3);
+spG.dominance = false;
+spG.model.utility = struct('a', 'f.dummy*fee + c*change + s*share', 'b', 'f.dummy*fee + c*change + s*share');
+spG.reject = {'a.fee == 0.3', 'a.share == 1/3', 'a.change < b.change'};
+Cg = dd_compile(spG);
+[Dg, Vg] = allTasks(Cg);                         % a.fee, a.change, a.share, b.fee, b.share
+T = add(T, 'rules', 'Levels of a range are the decimals they stand for (0.3 in 0.1:0.1:0.5), other levels stay as they are', ...
+    isequal(Cg.levels{1}, [0.1 0.2 0.3 0.4 0.5]) && isequal(Cg.levels{2}, [-0.3 -0.2 -0.1 0 0.1 0.2 0.3 0.4 0.5]) && ...
+    isequal(Cg.levels{3}, [0 1/3 2/3 1]) && Cg.base.fee == 0.3 && Cg.fixed.b.change == 0, '');
+T = add(T, 'rules', 'Constraints on such levels hold', isequal(dd_rowok(Cg, Dg), ~(Dg(:, 1) == 3 | Dg(:, 3) == 2 | Dg(:, 2) < 4)), '');
+sN = dce_ngene('design ;alts = a, b ;rows = 11 ;alg = mfederov ;reject: a.x = 0.3 ;model: U(a) = b1[0.4] * x[0:1:0.1] / U(b) = b1 * x $');
+Cg = dd_compile(sN);
+T = add(T, 'ngene', 'A constraint on a level of an Ngene range x[0:1:0.1] holds', nnz(~dd_rowok(Cg, allTasks(Cg))) == 11, '');
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

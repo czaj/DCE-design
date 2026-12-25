@@ -115,7 +115,7 @@ if isfield(spec, 'fixed') && ~isempty(spec.fixed)
             if any(strcmp(fb{q}, scen))
                 dd_err('spec:fixed', 'Attribute ''%s'' is a scenario variable and cannot be fixed for alternative ''%s''.', fb{q}, fa{i});
             end
-            FX.(fa{i}).(fb{q}) = double(v);
+            FX.(fa{i}).(fb{q}) = asDecimal(double(v), G.(fb{q}));
         end
     end
 end
@@ -143,7 +143,7 @@ if isfield(spec, 'base') && ~isempty(spec.base)
     fb = fieldnames(spec.base)';
     for q = 1:numel(fb)
         mustBeAttr(fb{q}, attrNames, 'spec.base');
-        v = double(spec.base.(fb{q}));
+        v = asDecimal(double(spec.base.(fb{q})), G.(fb{q}));
         if ~isscalar(v) || ~any(G.(fb{q}) == v)
             dd_err('spec:base', 'spec.base.%s must be one of the levels of %s (%s).', fb{q}, fb{q}, num2str(G.(fb{q})));
         end
@@ -1114,8 +1114,24 @@ v = double(x(:)');
 if numel(v) < minN || any(~isfinite(v))
     dd_err('spec:levels', '%s needs at least %d finite levels.', where, minN);
 end
+v = asDecimal(v, []);
 if numel(unique(v)) < numel(v)
     dd_err('spec:levels', '%s has repeated levels.', where);
+end
+end
+
+function v = asDecimal(v, others)
+% 0.1:0.1:0.5 holds 0.30000000000000004, and -0.3:0.1:0.5 holds 5.6e-17. Such
+% a level is taken as the decimal it stands for, so that rules, base and fixed
+% levels that say 0.3 or 0 meet it. Levels that are no short decimals (1/3)
+% and numbers typed as decimals stay as they are, bit for bit. others: levels
+% of the same attribute; the largest one gives the size of rounding errors.
+scale = max(abs([v(:); others(:)]));
+dec = 11 - floor(log10(scale));          % decimals that give the largest level 12 digits
+if dec >= 0 && dec <= 22                 % (10^22 is the last power of ten that is exact)
+    s = round(v * 10^dec) / 10^dec;
+    near = abs(v - s) <= 8 * eps(scale);
+    v(near) = s(near);
 end
 end
 
