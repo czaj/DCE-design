@@ -225,6 +225,26 @@ end
 nFail = nFail + check(okM, 'Extremes with Groups: the lowest and highest level are required in each column named');
 nFail = nFail + check(okG, 'Extremes with Groups: as few of them missing as in the best of all 280 blockings');
 
+% upper bound on Psi when the blocks have different sizes
+P7 = nchoosek(1:7, 4);
+over = -Inf;
+for i = 1:40
+    Xr = [randi(rs6, 2, 7, 1) randi(rs6, 3, 7, 1) randi(rs6, 2, 7, 1)];
+    Lk = max(Xr);
+    if numel(unique(Xr(:, 1))) < 2 || numel(unique(Xr(:, 2))) < 3 || numel(unique(Xr(:, 3))) < 2
+        continue
+    end
+    h2 = zeros(1, size(P7, 1));
+    for j = 1:size(P7, 1)
+        yy = 2 * ones(7, 1);
+        yy(P7(j, :)) = 1;
+        h2(j) = refObjective(Xr, yy, 2, [4 3]);
+    end
+    [~, oB] = dce_block(Xr, 2, 'Evaluate', yy, 'Verbose', false);
+    over = max(over, 100 * (1 - sqrt(min(h2)) / sqrt(2 * sum(Lk - 1))) - oB.PsiBound);
+end
+nFail = nFail + check(over < 1e-9, 'blocks of 4 and 3 tasks: no blocking has a Psi above PsiBound');
+
 %% Summary ------------------------------------------------------------------------
 fprintf('\n%d check(s) failed; %.1f s\n', nFail, toc(tStart));
 if nFail > 0

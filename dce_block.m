@@ -650,8 +650,9 @@ end
 
 function pb = psiBound(G, Sb, B)
 % Upper bound on Psi: per group, the larger of (a) the most even integer
-% split of each block's level slots and (b) the proportional split of the
-% design's level totals (continuous relaxation). Both relax the problem.
+% split of each block's level slots and (b) the best split of the design's
+% level totals over the blocks in real numbers (for equal blocks the
+% proportional one). Both relax the problem.
 LB = 0;
 for m = 1:G.M
     L = G.L(m);
@@ -665,7 +666,11 @@ for m = 1:G.M
     for k = G.cols{m}
         T = T + accumarray(G.Z(:, k), 1, [L 1]);
     end
-    lbCont = B * L * sum((T / sum(T)).^2) - B;
+    if all(n == n(1))
+        lbCont = B * L * sum((T / sum(T)).^2) - B;
+    else            % the split with the smallest h^2: deviations from balance in proportion to n^2, not to n
+        lbCont = L * sum((T - sum(T) / L).^2) / sum(n.^2);
+    end
     LB = LB + max([lbInt, lbCont, 0]);
 end
 pb = 100 * (1 - sqrt(LB) / sqrt(B * sum(G.L - 1)));
