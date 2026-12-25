@@ -1053,6 +1053,11 @@ txt = evalc('dce_cli(sj, fullfile(tmp, ''cli-verbose''), ''Evaluate'', sm.files.
 lines = splitlines(strtrim(txt));
 T = add(T, 'export', 'dce_cli passes Verbose on: the report is printed and DCE_RESULT stays the last line', ...
     contains(txt, 'Design "hotel"') && startsWith(char(lines(end)), 'DCE_RESULT '), '');
+fg = dce_export(rQ, tmp, 'Name', 'guard', 'Formats', {'txt'}, 'Verbose', false);
+txt = evalc('okE = throws(@() dce_cli(specS, fullfile(tmp, ''guard''), ''Evaluate'', ''''), ''dce:options:value'') && throws(@() dce_cli(specS, fullfile(tmp, ''guard''), ''Overwrite'', ''false''), ''dce:options:value'');');
+T = add(T, 'errors', 'An empty Evaluate and an Overwrite given as text are errors; no design is searched for and no file replaced', ...
+    okE && throws(@() dce_export(rQ, tmp, 'Name', 'guard', 'Formats', {'txt'}, 'Overwrite', 'false'), 'dce:options:value') && ...
+    isfile(fg.report) && ~isfolder(fullfile(tmp, 'guard')), '');
 clear cleanup
 
 % ---- report ------------------------------------------------------------------------

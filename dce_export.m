@@ -46,6 +46,9 @@ addParameter(p, 'Name', '');
 addParameter(p, 'Overwrite', false);
 addParameter(p, 'Verbose', true);
 parse(p, varargin{:});
+if ~((islogical(p.Results.Overwrite) || isnumeric(p.Results.Overwrite)) && isscalar(p.Results.Overwrite))
+    error('dce:options:value', 'Option Overwrite must be true or false.');
+end
 fmt = lower(cellstr(p.Results.Formats));
 unknownFmt = setdiff(fmt, {'csv', 'xlsx', 'json', 'mat', 'txt'});
 if ~isempty(unknownFmt)

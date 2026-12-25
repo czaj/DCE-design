@@ -39,6 +39,9 @@ try
         switch lower(char(varargin{i}))
             case 'evaluate'
                 evalFile = char(varargin{i + 1});
+                if isempty(evalFile)
+                    error('dce:options:value', 'Option Evaluate needs the name of a design file; it is empty.');
+                end
                 keep([i i + 1]) = false;
             case {'name', 'overwrite'}
                 exportArgs = [exportArgs varargin(i:i + 1)]; %#ok<AGROW>
@@ -47,6 +50,9 @@ try
         end
     end
     args = varargin(keep);
+    if ~((islogical(given.overwrite) || isnumeric(given.overwrite)) && isscalar(given.overwrite))
+        error('dce:options:value', 'Option Overwrite must be true or false.');
+    end
     spec = dd_readspec(specFile);
     if ~given.overwrite
         % dce_export does not replace files: look for them now, not after the search
