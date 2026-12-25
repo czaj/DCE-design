@@ -897,6 +897,37 @@ T = add(T, 'search', 'Feasible tasks too rare to be found at random (4 of 262144
     isequal(sortrows(rG.design{:, 3:end}), Vx) && rG.search.starts == 1 && any(contains(rG.notes, 'starts from the given design only')) && ...
     throws(@() dce_design(spG, 'Verbose', 0), 'dce:search:infeasible'), '');
 
+% parameters and observations: a panel model needs fewer rows
+spG = struct();
+spG.alternatives = {'a', 'b'};
+spG.rows = 3;
+spG.attributes = struct('x', [0 1 2], 'c', [1 2 3]);
+spG.balance = 'none';
+spG.dominance = false;
+spG.model.type = 'rppanel';
+spG.model.utility = struct('a', 'b1*x + b2*c', 'b', 'b1*x + b2*c');
+spG.model.priors = struct('b1', 0.5, 'b2', -0.4);
+spG.model.random = struct('b1', 'normal(1)', 'b2', 'normal(0.8)');
+rG = dce_evaluate(spG, [2 3 0 1; 1 1 0 3; 2 2 1 3], 'Verbose', 0);
+Cg = dd_compile(spG);
+IG = dd_panelinfo(Cg.model(1), dd_X(Cg.model(1), dd_tolevels(Cg, rG.design)), dd_draws(Cg, 1, 2^15, 3, 'sobol', 0), 1, 1e6);
+T = add(T, 'evaluation', 'Three binary choices per respondent identify a panel model with four parameters', ...
+    rG.models.identified && abs(rG.models.Derror / det(IG)^(-1 / 4) - 1) < 0.05, sprintf('D-error %.4f vs %.4f by plain simulation', rG.models.Derror, det(IG)^(-1 / 4)));
+T = add(T, 'errors', 'Too few rows for a panel model: two binary choices have three independent probabilities', ...
+    throws(@() dce_evaluate(spG, [2 3 0 1; 1 1 0 3], 'Verbose', 0), 'dce:spec:rows'), '');
+rG = dce_design(spG, 'Verbose', 0, 'Restarts', 2, 'Kicks', 0, 'PanelPolish', 1);
+spG.model = rmfield(setfield(spG.model, 'type', 'mnl'), 'random'); %#ok<SFLD>
+spG.model.utility.a = 'asc + b1*x + b2*c + b3*c*c';
+spG.model.utility.b = 'b1*x + b2*c + b3*c*c';
+spG.exclude = {'b3'};
+spG.excludeMode = 'known';
+rK = dce_evaluate(spG, [2 3 0 1; 1 1 0 3; 2 2 1 3], 'Verbose', 0);
+spG.excludeMode = 'nuisance';
+T = add(T, 'evaluation', 'Such a panel design can be generated; parameters that are known do not count', rG.models.identified && rK.models.identified && ...
+    throws(@() dce_evaluate(spG, [2 3 0 1; 1 1 0 3; 2 2 1 3], 'Verbose', 0), 'dce:spec:rows'), '');
+T = add(T, 'designs', 'dce_check accepts an orthogonal design whose rows (a lower bound) are fewer than its parameters', ...
+    dce_check(setfield(setfield(spO, 'type', 'orthogonal'), 'rows', 2)).rows == 2, ''); %#ok<SFLD>
+
 % export and command-line entry
 tmp = tempname;
 mkdir(tmp);

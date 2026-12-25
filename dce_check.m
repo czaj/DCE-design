@@ -43,14 +43,21 @@ if ownRows
         dd_err('spec:type', 'Unknown design type. Use efficient, full, orthogonal or orthogonal-sequential.');
     end
     specC = spec;
-    if ~isfield(specC, 'rows') || isempty(specC.rows)
-        specC.rows = 1e6;
+    rowsGiven = isfield(spec, 'rows') && ~isempty(spec.rows);
+    validRows = rowsGiven && isnumeric(spec.rows) && isscalar(spec.rows) && spec.rows >= 2 && spec.rows == round(spec.rows);
+    if ~rowsGiven || (validRows && ~strcmpi(char(spec.type), 'full'))
+        specC.rows = 1e6;               % spec.rows is only a lower bound for orthogonal designs
     end
     specC.balance = 'none';
     for f = {'frequency', 'blocks'}
         if isfield(specC, f{1}), specC = rmfield(specC, f{1}); end
     end
     C = dd_compile(specC);
+    if rowsGiven
+        specC.rows = spec.rows;
+        C.S = spec.rows;
+        C.hash = dd_spechash(specC);
+    end
     C.notes{end + 1} = sprintf(['Design type ''%s'': the number of rows and the level frequencies are set by the construction ' ...
         '(see dce_full, dce_orthogonal); the counts below are not binding.'], char(spec.type));
 else

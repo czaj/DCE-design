@@ -360,9 +360,30 @@ end
 
 % ---- identification count -------------------------------------------------------
 for m = 1:M
-    if S * (J - 1) < C.model(m).Pt
+    Mm = C.model(m);
+    est = true(Mm.Pt, 1);                % the parameters that are estimated
+    if strcmp(exMode, 'known')
+        est = Mm.eff;
+    end
+    if strcmp(Mm.type, 'rppanel')
+        % The information of a panel model does not add up over tasks: the
+        % sequence of a respondent's T choices has J^T - 1 free probabilities.
+        T = S;
+        if B > 1 && strcmpi(char(getf(spec, 'panelUnit', 'block')), 'block')
+            T = floor(S / B) + ((1:B) <= mod(S, B));
+            if evaluating
+                T = [S - B + 1, ones(1, B - 1)];      % the blocks of a given design can have any size: the count for the loosest case
+            end
+        end
+        if nnz(est) > sum(J .^ T - 1)
+            dd_err('spec:rows', ['Model %d has %d parameters, but %d rows in %d block(s) with %d alternatives give at most %d independent ' ...
+                'probabilities of choice sequences.'], m, nnz(est), S, B, J, sum(J .^ T - 1));
+        end
+        est = est(1:Mm.P) & Mm.rdist ~= 2;            % the tasks limit the means (unless the coefficient is a nonlinear function of its mean)
+    end
+    if S * (J - 1) < nnz(est)
         dd_err('spec:rows', 'Model %d has %d parameters but %d rows with %d alternatives give at most %d independent observations.', ...
-            m, C.model(m).Pt, S, J, S * (J - 1));
+            m, nnz(est), S, J, S * (J - 1));
     end
 end
 
