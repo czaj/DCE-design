@@ -22,6 +22,16 @@ as a rule better designs**. The D-errors reported for a given design are the sam
   exchanges within blocks and compared on the same approximation, which has no simulation
   noise. The second stage on the simulated panel criterion (`PanelPolish`) is off by default
   with the new surrogate. `'PanelSurrogate', 'mnl'` restores the old panel search.
+- **Bayesian priors.** The search replaces a median over prior draws by the geometric mean of
+  the middle half of the draws; the median of a few hundred draws is easily lowered for these
+  draws only. The best design is optimised once more on a larger sample of prior draws, and
+  the choice among the final designs is made on draws that the search has not used. Where a
+  few draws dominate the mean D-error (wide priors), a longer search runs on 4096 draws.
+- **Ngene scripts with `'Emulate', true`.** Attributes tied together by `;cond` get the level
+  counts that Ngene gives them (the allowed combinations occur equally often) instead of
+  bounds of 0.5 to 1.5 times the balanced count. The comparison with Ngene in the README of
+  0.3.0 used those bounds, which let the new designs E and K depart further from level
+  balance than Ngene's and kept design G closer to it.
 - **Reported panel D-errors** use 8000 simulated respondents instead of 2000 (2000 for each
   prior draw of a Bayesian model) where the choice sequences cannot all be listed. Their
   simulation noise was larger than the differences between good designs.

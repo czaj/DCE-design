@@ -257,7 +257,7 @@ In both modes:
 
 - The prior of a parameter is the one given where the parameter appears first, as in Ngene. A different prior in a later utility function is not used, and a note names both.
 - `and` and `or` in a constraint are evaluated from left to right, as in Ngene ("compound comparisons are evaluated strictly from left to right"): `A or B and C` means `(A | B) & C`. In a constraint of this toolbox `&` binds tighter than `|`, as in MATLAB; the translation adds the parentheses.
-- An attribute that a `;cond` restricts to some of its levels (`if(a.x = 1, a.z = [0,1])`) cannot stay exactly balanced. As in Ngene it loses exact balance; here its level counts may vary between half and one and a half times the balanced count.
+- An attribute that a `;cond` restricts to some of its levels (`if(a.x = 1, a.z = [0,1])`) cannot stay exactly balanced. By default its level counts may vary between half and one and a half times the balanced count. With `'Emulate', true` the attributes that such rules tie together get the level counts that Ngene's `swap` algorithm gives them: the allowed combinations of their levels occur equally often. With three levels each, `if(a.x = 1, a.z = 1)` and `if(a.x = 2, a.z < 3)`, the levels of `x` occur 3, 6 and 9 times in 18 rows and those of `z` 9, 6 and 3 times.
 - The numbers of draws in `;bdraws` and `;rdraws` set the search draws, between 128 and 256; the reported values always use the toolbox's evaluation draws. `;rep` sets the simulated respondents for the reported values of panel models, at least 8000.
 - The search settings of `;alg` are not used, except a `stop = total(...)` time limit.
 
