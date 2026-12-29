@@ -418,16 +418,34 @@ if isfield(spec, 'frequency') && ~isempty(spec.frequency)
         if ~isstruct(fq)
             dd_err('spec:frequency', 'spec.frequency.%s must be a struct with field exact, or fields min and max.', fb{q});
         end
-        checkFields(fq, {'exact', 'min', 'max'}, ['spec.frequency.' fb{q}]);
-        for k = find(strcmp(fb{q}, colAttr))
+        % exact, min and max hold for every alternative; a struct under the name
+        % of an alternative holds for that one
+        rule = {'exact', 'min', 'max'};
+        cols = find(strcmp(fb{q}, colAttr));
+        own = alts(colAlt(cols(colAlt(cols) > 0)));
+        checkFields(fq, [rule, setdiff(own(:)', rule)], ['spec.frequency.' fb{q}]);
+        for k = cols
+            fk = fq;
+            where = fb{q};
+            if colAlt(k) > 0 && isfield(fq, alts{colAlt(k)}) && ~any(strcmp(alts{colAlt(k)}, rule))
+                fk = fq.(alts{colAlt(k)});
+                where = [fb{q} '.' alts{colAlt(k)}];
+                if ~isstruct(fk)
+                    dd_err('spec:frequency', 'spec.frequency.%s must be a struct with field exact, or fields min and max.', where);
+                end
+                checkFields(fk, rule, ['spec.frequency.' where]);
+            end
+            if ~any(isfield(fk, rule))
+                continue                      % only another alternative has a rule: spec.balance holds
+            end
             Lk = C.L(k);
-            if isfield(fq, 'exact')
-                e = expandFreq(fq.exact, Lk, fb{q}, 'exact');
+            if isfield(fk, 'exact')
+                e = expandFreq(fk.exact, Lk, where, 'exact');
                 lo{k} = e;
                 hi{k} = e;
             else
-                if isfield(fq, 'min'), lo{k} = expandFreq(fq.min, Lk, fb{q}, 'min'); else, lo{k} = zeros(Lk, 1); end
-                if isfield(fq, 'max'), hi{k} = expandFreq(fq.max, Lk, fb{q}, 'max'); else, hi{k} = S * ones(Lk, 1); end
+                if isfield(fk, 'min'), lo{k} = expandFreq(fk.min, Lk, where, 'min'); else, lo{k} = zeros(Lk, 1); end
+                if isfield(fk, 'max'), hi{k} = expandFreq(fk.max, Lk, where, 'max'); else, hi{k} = S * ones(Lk, 1); end
             end
         end
     end

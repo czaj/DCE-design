@@ -828,9 +828,10 @@ function [spec, notes] = jointBalance(spec, notes, given)
 % Level counts of attributes that ;cond rules tie together, as in Ngene. A rule
 % on two attributes of one alternative leaves some combinations of their levels
 % out. Ngene's swap algorithm uses the remaining combinations equally often
-% (checked on the designs of 60 scripts with such rules), so a level that is
-% part of few combinations is rare: with if(a.x = 1, a.z = 1), if(a.x = 2, a.z < 3)
-% and three levels each, x takes its levels 3, 6 and 9 times in 18 rows.
+% (62 of 114 archived designs with such rules have exactly these counts, 19 more
+% differ by one task), so a level that is part of few combinations is rare: with
+% if(a.x = 1, a.z = 1), if(a.x = 2, a.z < 3) and three levels each, x takes its
+% levels 3, 6 and 9 times in 18 rows. Other alternatives keep equal counts.
 tok = '\<([A-Za-z_]\w*)\.([A-Za-z_]\w*)';
 link = struct('alt', {}, 'x', {}, 'z', {}, 'expr', {});
 for q = 1:numel(spec.reject)
@@ -847,8 +848,7 @@ end
 if isempty(link)
     return
 end
-lo = struct();
-hi = struct();
+count = struct('attr', {}, 'alt', {}, 'lo', {}, 'hi', {});
 for a = unique({link.alt})
     here = link(strcmp({link.alt}, a{1}));
     todo = unique([{here.x} {here.z}]);
@@ -880,25 +880,27 @@ for a = unique({link.alt})
             ok = ok & ~f(val);
         end
         for j = 1:numel(grp)
-            full = spec.attributes.(grp{j});
-            n = zeros(1, numel(full));
-            for l = 1:numel(full)
-                n(l) = spec.rows * nnz(ok & val.(grp{j}) == full(l)) / nnz(ok);
-            end
-            if ~isfield(lo, grp{j})
-                lo.(grp{j}) = floor(n + 1e-9);
-                hi.(grp{j}) = ceil(n - 1e-9);
-            else
-                lo.(grp{j}) = min(lo.(grp{j}), floor(n + 1e-9));
-                hi.(grp{j}) = max(hi.(grp{j}), ceil(n - 1e-9));
-            end
+            n = arrayfun(@(v) spec.rows * nnz(ok & val.(grp{j}) == v) / nnz(ok), lev{j});
+            count(end + 1) = struct('attr', grp{j}, 'alt', a{1}, 'lo', floor(n + 1e-9), 'hi', ceil(n - 1e-9)); %#ok<AGROW>
         end
     end
 end
-for g = setdiff(fieldnames(lo)', given)
-    spec.frequency.(g{1}) = struct('min', lo.(g{1}), 'max', hi.(g{1}));
-    notes{end + 1} = sprintf([';cond ties %s to another attribute. As in Ngene, the allowed combinations of their levels occur equally often, ' ...
-        'so its levels occur %s times.'], g{1}, strjoin(arrayfun(@(p, q) rangeText(p, q), lo.(g{1}), hi.(g{1}), 'UniformOutput', false), ', ')); %#ok<AGROW>
+if isempty(count)
+    return
+end
+for g = setdiff(unique({count.attr}), given)
+    here = count(strcmp({count.attr}, g{1}));
+    fq = struct();                           % the other alternatives keep equal counts
+    for c = here
+        fq.(c.alt) = struct('min', c.lo, 'max', c.hi);
+    end
+    spec.frequency.(g{1}) = fq;
+    txt = cellfun(@(p, q) strjoin(arrayfun(@rangeText, p, q, 'UniformOutput', false), ', '), {here.lo}, {here.hi}, 'UniformOutput', false);
+    [txt, ~, w] = unique(txt, 'stable');
+    for i = 1:numel(txt)
+        notes{end + 1} = sprintf([';cond ties %s to another attribute in %s. As in Ngene, the allowed combinations of their levels occur ' ...
+            'equally often, so its levels occur %s times there.'], g{1}, strjoin({here(w == i).alt}, ', '), txt{i}); %#ok<AGROW>
+    end
 end
 end
 

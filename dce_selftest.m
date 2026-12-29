@@ -373,6 +373,12 @@ spF.frequency.price = struct('min', 4, 'max', 8);
 rF = dce_design(spF, 'Verbose', 0, 'Restarts', 2, 'Kicks', 0);
 cF = rF.levelCounts(1:3, [2 6]);
 T = add(T, 'search', 'Frequency bounds are respected and used', all(cF(:) >= 4 & cF(:) <= 8) && rF.models.Derror <= r1.models.Derror * 1.02, mat2str(cF'));
+spA = specS;
+spA.frequency.price.(specS.alternatives{1}).exact = [4 6 8];
+rA = dce_design(spA, 'Verbose', 0, 'Restarts', 2, 'Kicks', 0);
+spA.frequency.price.nosuch.exact = [4 6 8];
+T = add(T, 'search', 'Level counts can be set for one alternative', rA.checks.frequenciesOK && isequal(rA.levelCounts(1:3, [2 6]), [4 6; 6 6; 8 6]) && ...
+    throws(@() dce_check(spA), 'dce:spec:unknownField'), mat2str(rA.levelCounts(1:3, [2 6])'));
 % Bayesian search with screening equals a design that passes its own checks
 rBs = dce_design(spB, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'BayesDraws', 64, 'EvalBayesDraws', 256);
 rBf = dce_design(spB, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'BayesDraws', 64, 'EvalBayesDraws', 256, 'FullCheck', true);
@@ -626,7 +632,12 @@ T = add(T, 'ngene', 'An attribute nested by ;cond gets frequency bounds instead 
 s7 = dce_ngene(['design ;alts = a, b ;rows = 18 ;eff = (mnl,d) ;cond: if(a.x = 1, a.z = 1), if(a.x = 2, a.z < 3) ' ...
     ';model: U(a) = b1[0.1] * x[1,2,3] + b2[0.1] * z[1,2,3] / U(b) = b0[0.5] $'], 'Emulate', true);
 T = add(T, 'ngene', 'Emulating Ngene, attributes tied by ;cond occur as often as their allowed combinations', ...
-    isequal(s7.frequency.x.min, [3 6 9]) && isequal(s7.frequency.x.max, [3 6 9]) && isequal(s7.frequency.z.min, [9 6 3]) && isequal(s7.frequency.z.max, [9 6 3]), '');
+    isequal(s7.frequency.x.a, struct('min', [3 6 9], 'max', [3 6 9])) && isequal(s7.frequency.z.a, struct('min', [9 6 3], 'max', [9 6 3])), '');
+s8 = dce_ngene(['design ;alts = a, b ;rows = 18 ;eff = (mnl,d) ;cond: if(a.x = 1, a.z = 1), if(a.x = 2, a.z < 3) ' ...
+    ';model: U(a) = b1[0.1] * x[1,2,3] + b2[0.1] * z[1,2,3] / U(b) = b1 * x + b2 * z $'], 'Emulate', true);
+r8 = dce_design(s8, 'Verbose', 0, 'Restarts', 2, 'Kicks', 0);
+T = add(T, 'ngene', 'Conditions on one alternative leave the level counts of the others equal', ...
+    isequal(accumarray(r8.design.a_x, 1)', [3 6 9]) && isequal(accumarray(r8.design.b_x, 1)', [6 6 6]) && r8.checks.frequenciesOK, '');
 [s2, n2] = dce_ngene(ng2, 'Emulate', true);
 okN = numel(s2.models) == 2 && isequal(s2.weights, [2 0.5]) && strcmp(s2.models{1}.stat, 'median') && ...
     strcmp(s2.models{2}.type, 'rppanel') && isequal(s2.frequency.x.exact, [8 8 8]) && isequal(s2.frequency.cost.min, [6 6 6]) && ...
