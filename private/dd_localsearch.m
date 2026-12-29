@@ -47,7 +47,7 @@ for m = act
     It{m} = sum(Is{m}, 3);
     fm(m) = dd_crit(It{m}, C.model(m), crit);
     Rmax = max(Rmax, DR(m).R);
-    exact = exact && isempty(C.model(m).lap) && ~strcmp(C.model(m).stat, 'median');
+    exact = exact && isempty(C.model(m).lap) && ~any(strcmp(C.model(m).stat, {'median', 'midmean'}));
     nCells = nCells + size(Is{m}, 1)^2 * S * sum(C.L) * DR(m).R;
 end
 keepCache = nCells <= 6e7;                % at most about 0.5 GB

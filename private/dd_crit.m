@@ -1,7 +1,7 @@
 function [f, fr] = dd_crit(It, Mm, crit)
 %DD_CRIT Efficiency criterion from information matrices. Internal.
 %   It is Pt-by-Pt-by-n-by-R (n candidate designs, R prior draws).
-%   f is n-by-1: the mean over draws of the D-error (crit 'd') or A-error
+%   f is n-by-1: the mean over draws (or median, or the geometric mean of the middle half; Mm.stat) of the D-error (crit 'd') or A-error
 %   (crit 'a'); fr is n-by-R with the value for each draw. A draw for which the
 %   parameters are not identified gives Inf.
 %
@@ -56,6 +56,9 @@ switch crit
 end
 if strcmp(Mm.stat, 'median')
     f = median(fr, 2);
+elseif strcmp(Mm.stat, 'midmean')          % smooth stand-in for the median in the search: geometric mean of the middle half
+    lf = sort(log(fr), 2);
+    f = exp(mean(lf(:, floor(R / 4) + 1:ceil(3 * R / 4)), 2));
 else
     f = mean(fr, 2);
 end

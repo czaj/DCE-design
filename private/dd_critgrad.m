@@ -14,7 +14,7 @@ function [G, exact] = dd_critgrad(It, Mm, crit)
 %   G is empty when a parameter is not identified for some draw.
 
 lap = ~isempty(Mm.lap);
-exact = ~lap && ~strcmp(Mm.stat, 'median');
+exact = ~lap && ~any(strcmp(Mm.stat, {'median', 'midmean'}));
 R0 = size(It, 4);
 P0 = size(It, 1);
 if lap
@@ -69,6 +69,11 @@ if strcmp(Mm.stat, 'median') && R > 1
     u = false(1, R);
     u(ord(max(1, ceil(0.35 * R)):min(R, ceil(0.65 * R)))) = true;
     wt = u / nnz(u);
+elseif strcmp(Mm.stat, 'midmean')
+    [~, ord] = sort(fr);
+    mid = ord(floor(R / 4) + 1:ceil(3 * R / 4));
+    wt = zeros(1, R);
+    wt(mid) = exp(mean(log(fr(mid)))) ./ (numel(mid) * fr(mid));
 else
     wt = ones(1, R) / R;
 end

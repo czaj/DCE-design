@@ -409,6 +409,16 @@ rK0 = dce_design(specS, 'Verbose', 0, 'Restarts', 3, 'Kicks', 0);
 rK1 = dce_design(specS, 'Verbose', 0, 'Restarts', 3, 'Kicks', 40);
 T = add(T, 'search', 'Perturbing the best starts never gives a worse design than the starts themselves', ...
     rK1.models.Derror <= rK0.models.Derror * (1 + 1e-9), sprintf('%.5f -> %.5f', rK0.models.Derror, rK1.models.Derror));
+% the smooth stand-in for the median
+Cm = dd_compile(spB);
+Cm.model(1).stat = 'midmean';
+DRm = dd_draws(Cm, 101, 1, 1, 'sobol', 0);
+Ia = sum(dd_rowinfo(Cm.model(1), dd_X(Cm.model(1), dd_initial(Cm, rs)), DRm), 3);
+Ib = sum(dd_rowinfo(Cm.model(1), dd_X(Cm.model(1), dd_initial(Cm, rs)), DRm), 3);
+Gt = dd_critgrad(Ia, Cm.model(1), 'd');
+slope = sum(Gt .* reshape(Ib - Ia, size(Gt)), 'all');
+num = (dd_crit(Ia + 1e-7 * (Ib - Ia), Cm.model(1), 'd') - dd_crit(Ia - 1e-7 * (Ib - Ia), Cm.model(1), 'd')) / 2e-7;
+T = add(T, 'search', 'Median over prior draws: gradient of its smooth stand-in in the search', abs(num / slope - 1) < 1e-4, sprintf('%.1e', abs(num / slope - 1)));
 % two models, normalised
 spT = specH;
 m2 = spT.model;
@@ -613,6 +623,10 @@ T = add(T, 'ngene', 'Bayesian priors without mean/median: averaged by default, a
 s6 = dce_ngene('design ;alts = a, b ;rows = 12 ;cond: if(a.x = 1, a.z = [0,1]) ;model: U(a) = b1 * x[0,1] + b2 * z[0,1,2] / U(b) = b1 * x + b2 * z $');
 T = add(T, 'ngene', 'An attribute nested by ;cond gets frequency bounds instead of exact balance', ...
     isfield(s6, 'frequency') && isequal([s6.frequency.z.min s6.frequency.z.max], [2 6]) && ~isfield(s6.frequency, 'x'), '');
+s7 = dce_ngene(['design ;alts = a, b ;rows = 18 ;eff = (mnl,d) ;cond: if(a.x = 1, a.z = 1), if(a.x = 2, a.z < 3) ' ...
+    ';model: U(a) = b1[0.1] * x[1,2,3] + b2[0.1] * z[1,2,3] / U(b) = b0[0.5] $'], 'Emulate', true);
+T = add(T, 'ngene', 'Emulating Ngene, attributes tied by ;cond occur as often as their allowed combinations', ...
+    isequal(s7.frequency.x.min, [3 6 9]) && isequal(s7.frequency.x.max, [3 6 9]) && isequal(s7.frequency.z.min, [9 6 3]) && isequal(s7.frequency.z.max, [9 6 3]), '');
 [s2, n2] = dce_ngene(ng2, 'Emulate', true);
 okN = numel(s2.models) == 2 && isequal(s2.weights, [2 0.5]) && strcmp(s2.models{1}.stat, 'median') && ...
     strcmp(s2.models{2}.type, 'rppanel') && isequal(s2.frequency.x.exact, [8 8 8]) && isequal(s2.frequency.cost.min, [6 6 6]) && ...

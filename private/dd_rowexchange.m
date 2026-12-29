@@ -57,7 +57,7 @@ screen = ~all(cand.full(act));
 nTop = 2 * o.ScreenTop;
 exact = true;
 for m = act
-    exact = exact && isempty(C.model(m).lap) && ~strcmp(C.model(m).stat, 'median');
+    exact = exact && isempty(C.model(m).lap) && ~any(strcmp(C.model(m).stat, {'median', 'midmean'}));
 end
 gC = [];                 % first-order change of the objective: adding each candidate,
 gO = zeros(S, 1);        % and taking away each row

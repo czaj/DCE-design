@@ -194,7 +194,8 @@ kappa = ones(C.M, 1);
 panelIdx = act(strcmp({C.model(act).type}, 'rppanel'));
 panel = ~isempty(panelIdx);
 oV = o;
-if panel
+bayes = act(arrayfun(@(m) strcmp(Cs.model(m).type, 'mnl') && isempty(Cs.model(m).lap) && DR(m).R > 1, act));
+if panel || ~isempty(bayes)
     oV.Seed = o.Seed + 7331;
     oV.EvalPanelRespondents = min(o.EvalPanelRespondents, 2000);
 end
@@ -259,6 +260,47 @@ nDistinct = numel(cand);
 nc = min(o.Candidates, numel(cand));
 cand = cand(1:nc);
 candMethod = repmat({method}, 1, nc);
+if ~isempty(bayes) && ~strcmp(method, 'exhaustive')
+    % A design tuned to the prior draws of the search does less well on others.
+    % So the best design on a larger sample is optimised once more on that
+    % sample. One local search is enough where the draws agree. Where a few
+    % draws dominate the mean D-error (1% of them make up more than a fifth of
+    % it, which happens with wide priors), an iterated search is run on an even
+    % larger sample.
+    nBig = max(1024, 4 * o.BayesDraws);
+    DRb = DR;
+    big = dd_draws(Cs, nBig, 1, o.Seed + 5437, o.DrawType, 0);
+    DRb(bayes) = big(bayes);
+    fb = arrayfun(@(c) searchObjective(Cs, c.D, DRb), cand);
+    [~, ib] = min(fb);
+    heavy = tailShare(Cs, cand(ib).D, DRb, bayes) > 0.2;
+    if heavy
+        big = dd_draws(Cs, 4 * nBig, 1, o.Seed + 5437, o.DrawType, 0);
+        DRb(bayes) = big(bayes);
+        fb = arrayfun(@(c) searchObjective(Cs, c.D, DRb), cand);
+        [~, ib] = min(fb);
+    end
+    if heavy
+        oB = o;
+        oB.method = 'swap';
+        oB.Checkpoint = '';
+        oB.Candidates = 1;
+        oB.Kicks = ceil(o.Kicks / 3);
+        cb = dd_search(Cs, DRb, oB, cand(ib).D, 1, []);
+        Db = cb(1).D;
+    else
+        rs = RandStream('mrg32k3a', 'Seed', o.Seed);
+        rs.Substream = 5e6;
+        Db = dd_localsearch(Cs, cand(ib).D, DRb, o, rs, {}, true);
+    end
+    oV.EvalBayesDraws = max(o.EvalBayesDraws, 8192);
+    if ~isequal(Db, cand(ib).D)
+        cand = [struct('D', Db, 'f', searchObjective(Cs, Db, DR)), cand];
+        candMethod = [{'swap, more prior draws'}, candMethod];
+        nc = nc + 1;
+    end
+    say(2, 'Prior draws: best design optimised again on %d draws, objective %.6g -> %.6g\n', DRb(bayes(1)).R, fb(ib), searchObjective(Cs, Db, DRb));
+end
 if panel && strcmp(method, 'both') && strcmp(o.Method, 'auto') && ~strcmp(o.PanelSurrogate, 'laplace')
     % A panel model is searched through a surrogate, and in some problems the
     % surrogate gains more from the freedom of row exchange than the panel
@@ -426,12 +468,12 @@ if panel
         unitTxt = 'every row';
     end
     if ~isempty(lapStage) && isempty(polish)
-        txt = '';
+        txt = 'compared';
         if ~isempty(lapStage.before)
-            txt = sprintf(' They were then improved by exchanges within blocks (%d in the chosen design).', lapStage.moves(best));
+            txt = sprintf('improved by exchanges within blocks (%d in the chosen design) and compared', lapStage.moves(best));
         end
-        result.notes{end + 1} = sprintf(['Panel mixed logit (a respondent answers %s): the search used a Laplace approximation of the panel information, ' ...
-            'and the best of %d designs was chosen on it, with more draws.%s The reported values use the panel model itself.'], unitTxt, nc, txt);
+        result.notes{end + 1} = sprintf(['Panel mixed logit (a respondent answers %s): the search used a Laplace approximation of the panel information. ' ...
+            'The best designs (%d) were %s on the same approximation with more draws. The reported values use the panel model itself.'], unitTxt, nc, txt);
     elseif isempty(polish)
         result.notes{end + 1} = sprintf(['Panel mixed logit (a respondent answers %s): the search used the %s surrogate; the reported ' ...
             'values and the choice among the %d best designs use the panel model itself.'], unitTxt, upper(o.PanelSurrogate), nc);
@@ -508,6 +550,27 @@ bout = struct('Psi', b.Psi, 'PsiBound', b.PsiBound, 'absentLevels', height(b.abs
 if ~isempty(b.info)
     bout.informationShare = b.info.share;
     bout.leaveOneBlockOut = b.info.LOBOratio;
+end
+end
+
+function f = searchObjective(Cs, D, DR)
+% Objective of the search for the design D (level indices).
+f = 0;
+for m = find(Cs.w > 0)'
+    Mm = Cs.model(m);
+    f = f + Cs.w(m) * dd_crit(sum(dd_rowinfo(Mm, dd_X(Mm, D), DR(m)), 3), Mm, Cs.criterion);
+end
+end
+
+function s = tailShare(Cs, D, DR, bayes)
+% Share of the largest 1% of the prior draws in the mean criterion (largest share of the models).
+s = 0;
+for m = bayes(:)'
+    Mm = Cs.model(m);
+    if strcmp(Mm.stat, 'mean')
+        [~, fr] = dd_crit(sum(dd_rowinfo(Mm, dd_X(Mm, D), DR(m)), 3), Mm, Cs.criterion);
+        s = max(s, sum(maxk(fr(:), ceil(0.01 * numel(fr)))) / sum(fr));
+    end
 end
 end
 

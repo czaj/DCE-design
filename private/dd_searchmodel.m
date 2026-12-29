@@ -3,6 +3,7 @@ function Cs = dd_searchmodel(C, o)
 %   The search needs models whose information adds up over choice tasks.
 %   mnl and rp models are used as they are. A panel mixed logit (rppanel) is
 %   replaced by a surrogate:
+%     'laplace'  the Laplace approximation of its information (dd_lapinfo), or
 %     'mnl'  the multinomial logit at the prior means of the coefficients
 %            (criterion over the means only; for a lognormal coefficient over
 %            the mean of the underlying normal, as in the panel model), or
@@ -12,6 +13,14 @@ function Cs = dd_searchmodel(C, o)
 Cs = C;
 for m = 1:C.M
     Mm = C.model(m);
+    if strcmp(Mm.stat, 'median')
+        % The median over a sample of prior draws hangs on the few draws in the
+        % middle, and a search lowers it for these draws only. The geometric
+        % mean of the middle half of the draws is close to it and much harder
+        % to fit to a sample.
+        Mm.stat = 'midmean';
+        Cs.model(m).stat = 'midmean';
+    end
     if ~strcmp(Mm.type, 'rppanel')
         continue
     end

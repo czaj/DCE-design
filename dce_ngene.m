@@ -385,6 +385,10 @@ if ~any(strcmp(names, 'con')) && ~isempty(constants)
 end
 
 % ---- constraints -----------------------------------------------------------------------------
+given = {};
+if isfield(spec, 'frequency')
+    given = fieldnames(spec.frequency)';
+end
 rej = {};
 ic = find(strcmp(names, 'cond'));
 for i = ic
@@ -407,15 +411,7 @@ for i = ic
         % that attribute in another; as in Ngene it then loses exact level balance
         nest = regexp(strtrim(ab{2}), '^\w+\.(\w+)\s*(?:=|<>|<=|>=|<|>)\s*(?:\[[^\]]*\]|[-+]?[\d\.]+)$', 'tokens', 'once');
         if ~isempty(nest)
-            an = fieldnames(spec.attributes);
-            hit = find(strcmpi(nest{1}, an), 1);
-            if ~isempty(hit) && numel(spec.attributes.(an{hit})) > 1 && ~(isfield(spec, 'frequency') && isfield(spec.frequency, an{hit}))
-                bal = spec.rows / numel(spec.attributes.(an{hit}));
-                spec.frequency.(an{hit}) = struct('min', floor(0.5 * bal), 'max', ceil(1.5 * bal));
-                notes{end + 1} = sprintf([';cond restricts %s to some of its levels depending on another attribute; ' ...
-                    'its level counts may vary between %d and %d instead of being exactly balanced.'], ...
-                    an{hit}, floor(0.5 * bal), ceil(1.5 * bal)); %#ok<AGROW>
-            end
+            [spec, notes] = nestedBounds(spec, notes, nest{1}, ';cond restricts %s to some of its levels depending on another attribute; ');
         end
     end
 end
@@ -479,6 +475,9 @@ ip = find(strcmp(names, 'rep'), 1);
 if ~isempty(ip)
     % fewer than 1000 simulated respondents make the panel criterion too noisy to optimise
     spec.search.EvalPanelRespondents = max(8000, str2double(P(ip).value));
+end
+if emulate && isfield(spec, 'reject') && any(strcmp(names, 'cond')) && ~(isfield(spec, 'balance') && strcmp(spec.balance, 'none'))
+    [spec, notes] = jointBalance(spec, notes, given);
 end
 if any(strcmp({E.type}, 'rppanel'))
     if emulate
@@ -823,6 +822,114 @@ for i = numel(tok):-1:1
         out = [out(1:st(i) - 1) alts{ja} '.' attrs{ia} out(en(i) + 1:end)];
     end
 end
+end
+
+function [spec, notes] = jointBalance(spec, notes, given)
+% Level counts of attributes that ;cond rules tie together, as in Ngene. A rule
+% on two attributes of one alternative leaves some combinations of their levels
+% out. Ngene's swap algorithm uses the remaining combinations equally often
+% (checked on the designs of 60 scripts with such rules), so a level that is
+% part of few combinations is rare: with if(a.x = 1, a.z = 1), if(a.x = 2, a.z < 3)
+% and three levels each, x takes its levels 3, 6 and 9 times in 18 rows.
+tok = '\<([A-Za-z_]\w*)\.([A-Za-z_]\w*)';
+link = struct('alt', {}, 'x', {}, 'z', {}, 'expr', {});
+for q = 1:numel(spec.reject)
+    nm = regexp(spec.reject{q}, tok, 'tokens');
+    nm = unique(cellfun(@(t) [t{1} '.' t{2}], nm, 'UniformOutput', false));
+    if numel(nm) == 2
+        a = strsplit(nm{1}, '.');
+        b = strsplit(nm{2}, '.');
+        if strcmp(a{1}, b{1})
+            link(end + 1) = struct('alt', a{1}, 'x', a{2}, 'z', b{2}, 'expr', spec.reject{q}); %#ok<AGROW>
+        end
+    end
+end
+if isempty(link)
+    return
+end
+lo = struct();
+hi = struct();
+for a = unique({link.alt})
+    here = link(strcmp({link.alt}, a{1}));
+    todo = unique([{here.x} {here.z}]);
+    while ~isempty(todo)
+        grp = todo(1);                       % attributes connected through rules
+        while true
+            more = arrayfun(@(r) any(strcmp(r.x, grp)) || any(strcmp(r.z, grp)), here);
+            new = unique([grp {here(more).x} {here(more).z}]);
+            if numel(new) == numel(grp)
+                break
+            end
+            grp = new;
+        end
+        todo = setdiff(todo, grp);
+        lev = cellfun(@(g) levelsOf(spec, a{1}, g), grp, 'UniformOutput', false);
+        if prod(cellfun(@numel, lev)) > 1e6
+            continue
+        end
+        X = cell(1, numel(grp));
+        ix = cellfun(@(v) 1:numel(v), lev, 'UniformOutput', false);
+        [X{:}] = ndgrid(ix{:});
+        val = struct();
+        for j = 1:numel(grp)
+            val.(grp{j}) = reshape(lev{j}(X{j}), [], 1);
+        end
+        ok = true(numel(X{1}), 1);
+        for r = here(more)
+            f = str2func(['@(' a{1} ') ' r.expr]);
+            ok = ok & ~f(val);
+        end
+        for j = 1:numel(grp)
+            full = spec.attributes.(grp{j});
+            n = zeros(1, numel(full));
+            for l = 1:numel(full)
+                n(l) = spec.rows * nnz(ok & val.(grp{j}) == full(l)) / nnz(ok);
+            end
+            if ~isfield(lo, grp{j})
+                lo.(grp{j}) = floor(n + 1e-9);
+                hi.(grp{j}) = ceil(n - 1e-9);
+            else
+                lo.(grp{j}) = min(lo.(grp{j}), floor(n + 1e-9));
+                hi.(grp{j}) = max(hi.(grp{j}), ceil(n - 1e-9));
+            end
+        end
+    end
+end
+for g = setdiff(fieldnames(lo)', given)
+    spec.frequency.(g{1}) = struct('min', lo.(g{1}), 'max', hi.(g{1}));
+    notes{end + 1} = sprintf([';cond ties %s to another attribute. As in Ngene, the allowed combinations of their levels occur equally often, ' ...
+        'so its levels occur %s times.'], g{1}, strjoin(arrayfun(@(p, q) rangeText(p, q), lo.(g{1}), hi.(g{1}), 'UniformOutput', false), ', ')); %#ok<AGROW>
+end
+end
+
+function v = levelsOf(spec, alt, attr)
+v = spec.attributes.(attr);
+if isfield(spec, 'altLevels') && isfield(spec.altLevels, alt) && isfield(spec.altLevels.(alt), attr)
+    v = spec.altLevels.(alt).(attr);
+end
+v = v(:)';
+end
+
+function t = rangeText(p, q)
+if p == q
+    t = sprintf('%d', p);
+else
+    t = sprintf('%d-%d', p, q);
+end
+end
+
+function [spec, notes] = nestedBounds(spec, notes, name, why)
+% Level counts of an attribute in a nesting ;cond rule: between half and one and
+% a half times the balanced count, unless the script gives frequencies.
+an = fieldnames(spec.attributes);
+hit = find(strcmpi(name, an), 1);
+if isempty(hit) || numel(spec.attributes.(an{hit})) < 2 || (isfield(spec, 'frequency') && isfield(spec.frequency, an{hit}))
+    return
+end
+bal = spec.rows / numel(spec.attributes.(an{hit}));
+spec.frequency.(an{hit}) = struct('min', floor(0.5 * bal), 'max', ceil(1.5 * bal));
+notes{end + 1} = sprintf([why 'its level counts may vary between %d and %d instead of being exactly balanced.'], ...
+    an{hit}, floor(0.5 * bal), ceil(1.5 * bal));
 end
 
 function [spec, notes] = drawsOption(spec, notes, P, names, prop, opt)
