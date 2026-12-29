@@ -146,43 +146,45 @@ Given as name-value pairs or in `spec.search`.
 
 ## Compared with designs made in Ngene
 
-An `.ngd` file holds a design together with the script that produced it. For 15 such files from 14 of our studies (2015–2026) the script was translated with Ngene's own conventions (`'Emulate', true`: constants outside the criterion, Bayesian priors as the script says, a panel respondent answers every row, the script's weights), Ngene's design was evaluated, and a new design was generated for the same specification with the default settings, without a parallel pool, on a desktop computer. Both designs are judged on the criterion that Ngene was asked to minimise, as this toolbox computes it; for several models that is the weighted sum the script specified. `tests/bench_ngene_designs.m` repeats this for any list of files.
+An `.ngd` file holds a design together with the script that produced it. For 15 such files from 14 of our studies (2015–2026) the script was translated with Ngene's own conventions (`'Emulate', true`: constants outside the criterion, Bayesian priors as the script says, a panel respondent answers every row, the script's weights), Ngene's design was evaluated, and a new design was generated for the same specification with the default settings, without a parallel pool. Both designs are judged on the criterion that Ngene was asked to minimise, as this toolbox computes it; for several models that is the weighted sum the script specified. `tests/bench_ngene_designs.m` repeats this for any list of files.
 
 | Design | Rows / blocks | Models | Ngene's design | New design | Change | Seconds |
 |---|---|---|---|---|---|---|
-| A | 48 / 4 | Bayesian MNL | 0.1433 | 0.1385 | −3.3% | 65 |
-| B | 48 / 4 | Bayesian MNL | 0.09366 | 0.08615 | −8.0% | 193 |
-| C | 32 / 4 | Bayesian MNL + panel MXL | 2.550 | 2.183 | −14.4% | 162 |
-| D | 20 / 5 | MNL + panel MXL | 2.657 | 2.254 | −15.2% | 130 |
-| E | 18 / 1 | MNL | 0.01019 | 0.00849 | −16.8% | 11 |
-| F | 36 / 3 | 2 MNL + 2 panel MXL | 6.099 | 5.766 | −5.5% | 142 |
-| G | 18 / 1 | panel MXL | 5.875 | 5.589 | −4.9% | 28 |
-| H | 36 / 3 | MNL + panel MXL | 2.018 | 1.794 | −11.1% | 204 |
-| I | 24 / 2 | MNL | 0.6139 | 0.5561 | −9.4% | 11 |
-| J | 60 / 10 | MNL | 0.06169 | 0.06102 | −1.1% | 104 |
-| K | 32 / 4 | MNL | 0.2641 | 0.2596 | −1.7% | 47 |
-| L | 32 / 2 | panel MXL | 5.683 | 5.538 | −2.6% | 48 |
-| M | 36 / 1 | MNL (33 parameters) | 0.7544 | 0.7332 | −2.8% | 136 |
-| N | 36 / 4 | MNL | 0.395655 | 0.395178 | −0.12% | 20 |
-| O | 36 / 3 | MNL | 0.1321 | 0.1266 | −4.2% | 26 |
+| A | 48 / 4 | Bayesian MNL | 0.1433 | 0.1385 | −3.3% | 49 |
+| B | 48 / 4 | Bayesian MNL | 0.09366 | 0.08615 | −8.0% | 239 |
+| C | 32 / 4 | Bayesian MNL + panel MXL | 2.567 | 2.177 | −15.2% | 195 |
+| D | 20 / 5 | MNL + panel MXL | 2.659 | 2.250 | −15.4% | 132 |
+| E | 18 / 1 | MNL | 0.01019 | 0.00909 | −10.9% | 12 |
+| F | 36 / 3 | 2 MNL + 2 panel MXL | 6.095 | 5.758 | −5.5% | 133 |
+| G | 18 / 1 | panel MXL | 5.899 | 5.364 | −9.1% | 20 |
+| H | 36 / 3 | MNL + panel MXL | 2.022 | 1.798 | −11.1% | 196 |
+| I | 24 / 2 | MNL | 0.6139 | 0.5561 | −9.4% | 12 |
+| J | 60 / 10 | MNL | 0.06169 | 0.06102 | −1.1% | 107 |
+| K | 32 / 4 | MNL | 0.2641 | 0.2606 | −1.4% | 39 |
+| L | 32 / 2 | panel MXL | 5.738 | 5.529 | −3.7% | 25 |
+| M | 36 / 1 | MNL (33 parameters) | 0.7544 | 0.7332 | −2.8% | 115 |
+| N | 36 / 4 | MNL | 0.395655 | 0.395178 | −0.12% | 19 |
+| O | 36 / 3 | MNL | 0.1321 | 0.1266 | −4.2% | 18 |
 
-The new design has a lower criterion in all 15 cases. The median reduction is 4.9% and the largest is 16.8%. Generation took 11–204 seconds with a median of 65 seconds, on one thread of a desktop computer that ran up to five searches at a time. Six archived designs (A, B, E, G, I, M) violate one or more translated level-frequency bounds; the new designs meet all of them. Of the nine that meet the row and frequency rules all improved, with a median reduction of 4.2%.
+The new design has a lower criterion in all 15 cases, and again in all 15 with seeds 2 and 3. The median reduction is 5.5% (5.1% and 5.2% with the other seeds) and the largest is 15.4%. Generation took 12–239 seconds with a median of 49 seconds, on one thread of an Intel Xeon W-2245 that ran other searches at the same time. The new designs keep every rule of the scripts and the level counts that Ngene aims at, also where `;cond` rules tie attributes together (see [SPEC.md](SPEC.md)). Six archived designs (A, B, E, I, K, M) depart from these counts themselves. For E and K, where the levels are off by one task, a search held to exactly the counts of Ngene's design gave the same picture (reductions of 9.0–11.0% and 1.4% over three seeds). The other nine archived designs meet the counts, and the median reduction for them is 5.5%.
 
-Version 0.3.0 gave lower values in 13 of the 15 cases, with a median reduction of 3.4%. Its design N was 0.02% and its design L 4.4% worse than Ngene's, for two reasons that the search of version 0.4.0 removes. It spent its time on new random starts instead of developing the best ones, and it searched for panel models on the multinomial logit at the prior means, which in design L hardly follows the panel criterion.
+The criterion of the six designs with a panel model (C, D, F, G, H, L) depends on simulated respondents. The table gives its mean over four samples of 8,000 respondents that the search did not use; the standard error of the change is at most 0.3 percentage points. In the default sample of version 0.3.0 (2,000 respondents) the change for L is only −0.7%: there the simulation noise is as large as the differences between good designs.
 
-The criterion of the six designs with a panel model depends on simulated respondents. We evaluated them again on further samples of 8,000 respondents each. The mean reductions are 14.5% (C), 15.5% (D), 5.3% (F), 4.8% (G), 10.9% (H) and 1.8% (L, standard error 0.5 over ten samples; the new design is better in nine of them). With the 2,000 respondents of version 0.3.0 the noise is about as large as the difference for L, and in its default sample Ngene's design L came out 1% better.
+Version 0.3.0 gave lower values in 13 of the 15 cases. Its design N was 0.02% and its design L 4.4% worse than Ngene's, for two reasons that the search of version 0.4.0 removes. It spent its time on new random starts instead of developing the best ones, and it searched for panel models on the multinomial logit at the prior means, which in design L hardly follows the panel criterion. Its results for E and K were also too favourable, because the translated `;cond` rules left their level counts more room than Ngene's had.
+
+We then repeated the comparison for the 216 other `.ngd` files in our archive, from about 20 studies. Many are successive versions of one design, and some of these files served to find errors in earlier drafts of version 0.4.0, so they are not an independent sample. The new design is better in 198 cases, whichever draws are used for the evaluation, and equal to Ngene's within 0.02% in 14. In two Bayesian designs the sign of the difference depends on the prior draws. One design is worse: its random coefficients have such wide spreads that the panel criterion does not settle even with 8,000 respondents. For one script, with a cost prior that makes nearly all choices certain, the toolbox finds no design that identifies all parameters. The median reduction is 2.4%; it is 12% for the 69 designs with a panel model and 0.8% for the others, which include all 14 ties.
 
 Archived Ngene output sheets also permitted a direct check of the reported D-errors. Nine MNL values matched the toolbox to six decimal places on identical cards and priors. Four of these designs also had identical block assignments and a panel mixed logit output. On those four, the toolbox's panel D-errors (importance sampling, 512 draws per sequence, 2,000 respondents, seed 1) ranged from 5.71% below to 5.04% above the archived Ngene values. Plain prior sampling in MATLAB with the original scripts' small draw counts gave substantially different numbers from the native output.
 
-With the toolbox's own conventions (constants in the criterion, a respondent answers one block), the two search stages for panel models can be seen separately. D-errors of the panel model, per block:
+With the toolbox's own conventions (constants in the criterion, a respondent answers one block), the D-errors of the panel models are, per block:
 
-| Design | Ngene's design | After stage 1 | After stage 2 |
+| Design | Ngene's design | Version 0.3.0 | Version 0.4.0 |
 |---|---|---|---|
-| C (4 blocks of 8) | 6.429 | 5.437 | 5.014 |
-| H (3 blocks of 12) | 3.769 | 3.377 | 3.088 |
-| D (5 blocks of 4) | 1.256 | 1.401 | 1.237 |
+| C (4 blocks of 8) | 6.386 | 5.047 | 5.028 |
+| H (3 blocks of 12) | 3.749 | 3.075 | 2.946 |
+| D (5 blocks of 4) | 1.257 | 1.245 | 1.155 |
 
-In the third case the surrogate search alone gave a design that was worse for the panel model than Ngene's; the stage on the panel criterion itself corrected that. Ngene's designs were made for the criterion of the first table, so this second table shows what the two stages do; it is not a comparison of the two programs.
+These designs were optimised for the weighted sum of the script's models, not for the panel model alone. Ngene's were made for the criterion of the first table, in which a respondent answers all rows, so this second table shows what the block convention is worth; it is not a comparison of the two programs.
 
 ### Time to the same D-error on one computer
 
@@ -194,7 +196,7 @@ We reran three fixed-prior MNL studies (J, K and O above) on the same Intel Core
 | K | 0.274326 | 30 min 47 s | 0.417 s | 0.260009 | 5.22% |
 | O | 0.130702 | 55 min 02 s | 2.514 s | 0.127911 | 2.14% |
 
-Time to target runs from the start of computation to the first design at or below the target, using Ngene's six displayed decimal places. DCE-design times are medians over seeds 1, 2 and 3. The full default calls, including final evaluation and blocking, took 54, 33 and 36 seconds respectively (medians). For the one-hour comparison, DCE-design continued with independent starts and kept the best design found within 3,600 seconds. An independent MNL calculation reproduced the scores of all nine first qualifying designs from MATLAB and all three of its one-hour designs. A default call of version 0.4.0 gives lower D-errors than these one-hour runs: 0.061022 (J), 0.259643 (K) and 0.126569 (O), in 104, 47 and 26 seconds.
+Time to target runs from the start of computation to the first design at or below the target, using Ngene's six displayed decimal places. DCE-design times are medians over seeds 1, 2 and 3. The full default calls, including final evaluation and blocking, took 54, 33 and 36 seconds respectively (medians). For the one-hour comparison, DCE-design continued with independent starts and kept the best design found within 3,600 seconds. An independent MNL calculation reproduced the scores of all nine first qualifying designs from MATLAB and all three of its one-hour designs. A default call of version 0.4.0 gives lower D-errors than these one-hour runs: 0.061022 (J), 0.259643 (K) and 0.126569 (O), in 80, 35 and 15 seconds. The level counts of two attributes of K, tied by `;cond` rules, had more room in these runs than in Ngene's (0.5 to 1.5 times the balanced count); with the counts of the first table the default call gives 0.260551, still 5.0% below Ngene's target.
 
 ## Two designs from a project-specific Python search
 
