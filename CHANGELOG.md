@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.4.0 (unreleased)
+
+Results that change for the same specification and seed: **`dce_design` finds other,
+as a rule better designs**. The D-errors reported for a given design are the same as in
+0.3.0, except those of panel models with simulated respondents (more respondents, see below).
+
+- **Search.** The best random starts are now developed further by iterated local search:
+  two random exchanges, a new local optimisation, and the better design is kept
+  (`Kicks`, default 240 rounds for the best start, 60 with a panel model, 24 with Bayesian priors or
+  cross-sectional mixed logit; `KickSize` 2). Until 0.3.0 every start got only 3 (1) rounds, and a longer search
+  meant new starts.
+- **Faster local search.** The gradient of the criterion ranks all moves of a column in one
+  matrix product, and only promising ones are evaluated in full. For the D-error and the
+  A-error it is also a lower bound, which tells at the end of the search which moves could
+  still help. The information of tasks that have not changed is kept between rounds.
+- **Panel mixed logit.** The search uses a Laplace approximation of the panel information
+  (`PanelSurrogate = 'laplace'`, new default; `LaplaceDraws`). The multinomial logit at the
+  prior means, used until 0.3.0, can order designs very differently from the panel criterion
+  when the coefficients vary widely between respondents. The best designs are improved by
+  exchanges within blocks and compared on the same approximation, which has no simulation
+  noise. The second stage on the simulated panel criterion (`PanelPolish`) is off by default
+  with the new surrogate. `'PanelSurrogate', 'mnl'` restores the old panel search.
+- **Reported panel D-errors** use 8000 simulated respondents instead of 2000 (2000 for each
+  prior draw of a Bayesian model) where the choice sequences cannot all be listed. Their
+  simulation noise was larger than the differences between good designs.
+
+New: `result.search.startKicks` and `result.search.laplaceStage`; the advice on the search
+compares the starts that were developed further; more self-test checks (the gradient and its
+bound, the local optimum, the Laplace approximation against the exact panel criterion).
+
 ## 0.3.0 (2026-12-26)
 
 Results that change for the same specification and seed:

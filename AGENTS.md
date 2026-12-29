@@ -39,7 +39,7 @@ Within MATLAB the same steps are `dce_check(spec)`, `r = dce_design(spec)`, `dce
 - **Constants** enter the criterion by default. For a Bayesian design use the mean or median over prior draws and check `models(m).stat`.
 - **Level balance** is strict by default. Under strong constraints use `frequency` with `min`/`max` instead of switching balance off; otherwise linear attributes collapse to their extreme levels.
 - **Search method**: leave `Method` at `'auto'`. With exact level frequencies the search exchanges levels within columns; where frequencies have room it also replaces whole tasks from the feasible candidates. `result.search.method` and the advice say what was used and why.
-- **Panel mixed logit** (`rppanel`): supply the actual block assignments when evaluating cards. The default respondent answers one block. Final D-errors integrate the priors requested in the specification. Stage 2 uses the panel prior means to screen exchanges and validates the retained design. Report `models(m).Derror` and its method. Compare designs with the same integration settings. The documented convergence tests compare two implementations inside the toolbox.
+- **Panel mixed logit** (`rppanel`): supply the actual block assignments when evaluating cards. The default respondent answers one block. Final D-errors integrate the priors requested in the specification. The search uses a Laplace approximation of the panel information; the reported D-error comes from the panel model itself. Report `models(m).Derror` and its method. Compare designs with the same integration settings. The documented convergence tests compare two implementations inside the toolbox.
 - **Several models.** For default normalized searches, compare designs using the same `search.evaluationReference` values and model weights. The evaluation-draw score is `search.evaluatedScore`; `objective` is the weighted sum of raw criteria.
 - **Long runs** (Bayesian priors with many starts, large designs): `'Parallel', true` runs the starts on a parallel pool with the same result; `'MaxTime', seconds` returns the best design so far. `dce_cli` prints nothing while it works unless `'Verbose', 2` is given, which prints a line after each stage of the search (and the report) before the `saved to:` lines and `DCE_RESULT`.
 - **Ngene files**: `dce_design('script.ngs')` works directly; `dce_readngd('file.ngd')` returns Ngene's design and its script. The translation uses this toolbox's conventions where Ngene's differ (constants in the criterion, Bayesian priors integrated, respondents answer one block, single-model reference scales) and lists each in `notes`; read them. To reproduce a value that Ngene reported, translate with `dce_ngene(script, 'Emulate', true)`. The toolbox reads Ngene scripts and does not write them. If a script is asked for, write it by hand (in Ngene the base level is the last one listed, and constants count only with `;con`) and check it: `dce_evaluate(dce_ngene('script.ngs'), design)` must give the same D-errors as `dce_evaluate(spec, design)`.
@@ -49,10 +49,11 @@ Within MATLAB the same steps are `dce_check(spec)`, `r = dce_design(spec)`, `dce
 
 | Problem | Time |
 |---|---|
-| MNL, fixed priors, 18–36 rows | 1–30 s |
-| MNL, fixed priors, 60 rows in 10 blocks, or 33 parameters | 1–2 min |
-| Bayesian MNL (200 draws), 48 rows, 2–3 alternatives | 1–2 min |
-| MNL + panel mixed logit, 20–36 rows in 3–5 blocks | 0.3–3 min |
+| MNL, fixed priors, 18–36 rows | 10–50 s |
+| MNL, fixed priors, 60 rows in 10 blocks, or 33 parameters | 2–2.5 min |
+| Bayesian MNL (200 draws), 48 rows, 2–3 alternatives | 1–3.5 min |
+| Panel mixed logit, 18–32 rows | 0.5–1 min |
+| MNL + panel mixed logit, 20–36 rows in 3–5 blocks | 2–3.5 min |
 
 ## Error identifiers
 

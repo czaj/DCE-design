@@ -23,7 +23,11 @@ for m = 1:C.M
         nB(m) = min(nB(m), 4 * o.PanelBayesDraws);
     end
 end
-DRe = dd_draws(C, nB, o.EvalRandomDraws, o.Seed + 1, o.DrawType, o.EvalPanelRespondents, nIS);
+nSim = o.EvalPanelRespondents;
+if any(nB > 1 & strcmp({C.model.type}, 'rppanel'))
+    nSim = max(min(nSim, 2000), ceil(nSim / o.PanelBayesDraws));    % for each prior draw
+end
+DRe = dd_draws(C, nB, o.EvalRandomDraws, o.Seed + 1, o.DrawType, nSim, nIS);
 obj = 0;
 for m = 1:C.M
     Mm = C.model(m);

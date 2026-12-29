@@ -8,7 +8,7 @@ Version 0.3.0, 2026-12-26. Ngene is software of ChoiceMetrics; this toolbox is i
 |---|---|---|
 | **Models** | `mnl`, `rp`, `rppanel`, error components (`ec`, `ecpanel`, `rpec`, `rpecpanel`), random regret | `mnl`, `rp`, `rppanel`. No error components, no random regret. |
 | **Random coefficients** | normal, uniform | normal, lognormal (either sign), uniform, triangular |
-| **Panel mixed logit** | optimised on a simulated sample of `;rep` respondents who are assumed to answer every row; slow (the manual mentions hours or days for complex designs) | a respondent answers one block (or every row, `panelUnit='design'`); information over all choice sequences of a block, or over simulated respondents; the integral over the coefficients is computed for each sequence by importance sampling around its mode, with control variates and bias corrections, because one set of draws for all sequences overstates the information of long sequences. Two stages: a surrogate search (multinomial logit at the prior means), then a search on the panel criterion itself by exchanges within blocks, accepted only if it holds on a validation sample; reported values come from a third sample. |
+| **Panel mixed logit** | optimised on a simulated sample of `;rep` respondents who are assumed to answer every row; slow (the manual mentions hours or days for complex designs) | a respondent answers one block (or every row, `panelUnit='design'`); information over all choice sequences of a block, or over simulated respondents; the integral over the coefficients is computed for each sequence by importance sampling around its mode, with control variates and bias corrections, because one set of draws for all sequences overstates the information of long sequences. The search uses a Laplace approximation of that information, first with average blocks, then block by block; reported values come from the panel model itself. |
 | **Criterion** | D, A, B, S, C (WTP), imbalance, combinations | D or A as the objective. S-estimates, utility balance and choice shares are reported. No C-error. |
 | **Bayesian priors** | normal, uniform; `fixed` (default), `mean`, `median` | normal, uniform; `mean` (default), `median`, `fixed` |
 | **Prior draws** | Halton (default 200), Sobol, MLHS, pseudo-random, Gauss quadrature | scrambled Sobol (default) or randomised Halton. 128 draws in the search, with moves ranked on a few draws first; 2048 for the reported values (64 for `rp` and 16 for `rppanel` models). |
@@ -17,7 +17,7 @@ Version 0.3.0, 2026-12-26. Ngene is software of ChoiceMetrics; this toolbox is i
 | **Bayesian priors in the objective** | only with `mean` or `median` in `;eff`; otherwise the prior means are used | integrated in the default reported criterion; selection of panel refinement moves starts at the prior means |
 | **Coding** | linear, dummy, effects; base = last level | the same; base = first level unless `base` says otherwise; `dce_check` prints the mapping |
 | **Interactions** | any order; level-specific terms `x.dummy[2]` | up to three varying attributes per term; no level-specific terms |
-| **Search** | `swap` (default; relabel/swap/cycle), `mfederov`, `neldermead`; the user picks one; the default runs until stopped | chosen from the specification: exchanges within columns where level frequencies are fixed exactly; in addition level changes and row exchange over the feasible candidate tasks (modified Fedorov) where they have room; exhaustive for problems small enough. Vectorised batches with incremental information updates; perturb and re-optimise; several starts; stops by itself |
+| **Search** | `swap` (default; relabel/swap/cycle), `mfederov`, `neldermead`; the user picks one; the default runs until stopped | chosen from the specification: exchanges within columns where level frequencies are fixed exactly; in addition level changes and row exchange over the feasible candidate tasks (modified Fedorov) where they have room; exhaustive for problems small enough. Incremental information updates; moves ranked, and for the D-error bounded, by the gradient of the criterion; several starts, the best of them continued by iterated local search; stops by itself |
 | **Constraints** | `;cond` only with `swap`; `;reject` / `;require` only with `mfederov` (no level balance) | `reject` and `require` with every method and together with level balance or frequency bounds; an error with a diagnosis when they cannot be met |
 | **Dominance** | `*` on alternatives: identical, dominated, repeated in another order | automatic for alternatives with the same utility structure, on all their attributes including fixed ones; also `maxProb` |
 | **Level balance** | by construction in `swap`; count bounds `(2-4,...)`; imbalance penalty | strict by default; `frequency` with exact, minimum and maximum counts |
@@ -45,16 +45,17 @@ Ngene scripts are read by `dce_ngene`. It keeps the script's content and the bas
 | SAS `%ChoicEff`, `%MktBlock` | efficiency for a parameter subset; blocking factor chosen for D-efficiency | `exclude` with nuisance or known parameters |
 | JMP, DCEDesignSA | Bayesian D-criterion as the expected log-determinant; radial-spherical quadrature; coordinate exchange; simulated annealing | not taken: the criterion here is the mean D-error, as in Ngene, so that values are comparable with past designs |
 | Cuervo, Kessels, Goos & Sörensen (2016) | store each choice set's contribution and update the information matrix from the sets that change, for every prior draw | the incremental update |
-| Kessels, Jones, Goos & Vandebroek (2009); Jonker & Bliemer (2019) | a small designed sample of prior points ranks designs as well as a large one | ranking moves on 8 draws, confirming on all |
-| Bliemer & Rose (2010); Ngene forum | designs optimised for MNL do well under panel mixed logit, cross-sectional ones do not; optimise for MNL and evaluate under the panel model | the default panel surrogate |
+| Kessels, Jones, Goos & Vandebroek (2009); Jonker & Bliemer (2019) | a small designed sample of prior points ranks designs as well as a large one | ranking on 8 draws where many moves are left, confirming on all |
+| Bliemer & Rose (2010); Ngene forum | designs optimised for MNL do well under panel mixed logit, cross-sectional ones do not; optimise for MNL and evaluate under the panel model | `PanelSurrogate = 'mnl'`, the default until version 0.3. In two of our designs with wide spreads the MNL criterion hardly followed the panel criterion (correlations of 0.14 and 0.30 over 31 designs; 0.70 and 0.99 for the Laplace approximation) |
+| Zhang, Mandal & Stufken (2017) | approximations of the panel information matrix (importance sampling, Laplace, joint sampling) and how they rank designs | the idea of searching on a Laplace approximation; the default panel surrogate |
 | Bliemer, Rose & Chorus (2017) | dominance from prior signs; row-based search handles task constraints | the dominance rule (tested on their four designs) |
 
 ## Possible extensions
 
 In rough order of usefulness for the designs made here:
 
-1. Panel stage: exchanges between blocks as well (now only within blocks, to keep the blocks' level balance), Bayesian priors in that stage (now the prior means), and a second-order control variate for uniform and triangular coefficients (now first order; normal and lognormal coefficients have the exact one).
-2. Speed for models with many parameters: exact evaluation of a move through the matrix determinant lemma (a move changes the information by a matrix of low rank), and pruning by the first-order bound that the concavity of the log-determinant gives. GPU evaluation of the batches.
+1. Panel models: exchanges between blocks in the block-by-block stage (now only within blocks, to keep the blocks' level balance); a second-order control variate for uniform and triangular coefficients (now first order; normal and lognormal coefficients have the exact one); less simulation noise in the reported panel D-error.
+2. Speed for models with many parameters: exact evaluation of a move through the matrix determinant lemma (a move changes the information by a matrix of low rank). GPU evaluation of the batches.
 3. C-error (WTP) and S-estimate as objectives.
 4. Dominance checks that involve a status-quo alternative; partial profiles and overlap constraints.
 5. Optimal orthogonal-in-the-differences designs; orthogonal arrays from a catalogue for sizes where the search does not find one.
@@ -73,5 +74,6 @@ In rough order of usefulness for the designs made here:
 - Kessels, Jones, Goos & Vandebroek (2009). An efficient algorithm for constructing Bayesian optimal choice designs. Journal of Business & Economic Statistics 27, 279–291.
 - Kuhfeld (2010). Marketing Research Methods in SAS (MR-2010).
 - Traets, Sanchez & Vandebroek (2020). Generating optimal designs for discrete choice experiments in R: the idefix package. Journal of Statistical Software 96(3).
+- Zhang, Mandal & Stufken (2017). Approximations of the information matrix for a panel mixed logit model. Journal of Statistical Theory and Practice 11, 269–295.
 - Xu (2002). An algorithm for constructing orthogonal and nearly-orthogonal arrays with mixed levels and small runs. Technometrics 44, 356–368.
 - Zwerina, Huber & Kuhfeld (1996, in MR-2010E). A general method for constructing efficient choice designs.

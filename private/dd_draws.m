@@ -1,4 +1,4 @@
-function DR = dd_draws(C, nBayes, nRand, seed, method, nSim, nIS)
+function [DR, C] = dd_draws(C, nBayes, nRand, seed, method, nSim, nIS)
 %DD_DRAWS Prior and random-coefficient draws for every model. Internal.
 %   DR(m).R       number of Bayesian (outer) draws; 1 when the priors are fixed
 %                 or the model's stat is 'fixed'
@@ -36,6 +36,9 @@ for m = 1:C.M
         'eta', [], 'etaSim', [], 'uSim', [], 'zIS', [], 'nIS', 0);
     if nd > 0 && ~strcmp(Mm.stat, 'fixed')
         R = nBayes(m);
+        if ~isempty(Mm.lap)
+            R = min(R, Mm.lap.nOutMax);
+        end
         u = uniformPoints(R, nd, seed + 7919 * m, method);
         B = repmat(Mm.b0, 1, R);
         Sg = repmat(Mm.s0, 1, R);
@@ -50,7 +53,22 @@ for m = 1:C.M
         d.B = B;
         d.Sg = Sg(Mm.ridx, :);
     end
-    if strcmp(Mm.type, 'mnl') && any(Mm.rdist == 2)
+    if ~isempty(Mm.lap)
+        % Laplace surrogate of a panel model: for every prior draw, coefficients
+        % of respondents (antithetic pairs); prior draws vary fastest
+        eta = standardise(uniformPoints(ceil(Mm.lap.nIn / 2), Mm.Pr, seed + 104729 * m + 1, method), Mm);
+        eta = [eta, -eta];
+        C.model(m).lap.nOut = d.R;
+        C.model(m).lap.t = d.Sg .* Mm.lap.c;
+        Bo = d.B;
+        d.B = zeros(Mm.P, d.R, size(eta, 2));
+        for r = 1:d.R
+            d.B(:, r, :) = dd_betas(Mm, Bo(:, r), d.Sg(:, r), eta);
+        end
+        d.B = reshape(d.B, Mm.P, []);
+        d.R = size(d.B, 2);
+        d.Sg = [];
+    elseif strcmp(Mm.type, 'mnl') && any(Mm.rdist == 2)
         % multinomial-logit surrogate of a panel model (dd_searchmodel): a
         % lognormal coefficient enters with its own value (its median), not
         % with the mean of the underlying normal

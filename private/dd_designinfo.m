@@ -26,7 +26,7 @@ if ~strcmp(Mm.type, 'rppanel')
     % rows in chunks, so that large designs with many prior draws fit in memory
     n = size(X, 3);
     chunk = max(1, floor(2e7 / (d.R * Mm.Pt^2)));
-    It = zeros(Mm.Pt, Mm.Pt, 1, d.R);
+    It = 0;
     for c0 = 1:chunk:n
         It = It + sum(dd_rowinfo(Mm, X(:, :, c0:min(n, c0 + chunk - 1)), d), 3);
     end

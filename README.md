@@ -82,9 +82,9 @@ dce_export(r, 'outputs');        % csv (wide and long), xlsx, json, mat, report
 
 **Blocks.** Every level in every block where the block size allows, the lowest and highest level of linear attributes (cost) in every block, then the best level balance (Bliemer, Hess, Collins & Amaris 2026); the design's information without each block is reported.
 
-**Panel mixed logit.** A respondent answers one block, so the panel information is computed per block: over all choice sequences of a block, or over simulated respondents when the sequences are too many to list. The probability of a sequence is an integral over the random coefficients, and the toolbox computes it separately for every sequence: by importance sampling around the coefficients that the sequence makes most likely, with control variates that leave only the departure from normality to be simulated, and with corrections for the bias of the simulation (`private/dd_panelis.m`). In the long-panel examples tested here, sharing a small set of prior draws across sequences underestimated D-error. The magnitude depends on the design and the draw count, as shown under [How it was checked](#how-it-was-checked). The search has two stages. Stage 1 uses a surrogate that adds up over tasks (the multinomial logit at the model's prior means), blocks the best designs and compares them on the panel criterion. Stage 2 optimises the objective with the panel model itself by exchanging levels within blocks, which leaves the level balance of every block untouched. Where the choice sequences are simulated, an exchange that helps on the respondents of the search is applied only if it also helps on a larger sample. The result of the stage is kept only if it is also better on a validation sample of other respondents and draws. All choices between designs of a panel model are made on that sample, and the reported values come from a third one, so that they are not flattered by the selection. Where the search may replace whole tasks (see Search), stage 1 is run both with and without that move, and the designs of both runs are compared on the panel criterion.
+**Panel mixed logit.** A respondent answers one block, so the panel information is computed per block: over all choice sequences of a block, or over simulated respondents when the sequences are too many to list. The probability of a sequence is an integral over the random coefficients, and the toolbox computes it separately for every sequence: by importance sampling around the coefficients that the sequence makes most likely, with control variates that leave only the departure from normality to be simulated, and with corrections for the bias of the simulation (`private/dd_panelis.m`). In the long-panel examples tested here, sharing a small set of prior draws across sequences underestimated D-error. The magnitude depends on the design and the draw count, as shown under [How it was checked](#how-it-was-checked). The search needs a criterion that can be updated when one task changes, so it works on a Laplace approximation of the panel information: a respondent whose answers would estimate his or her coefficients with covariance inv(H) contributes inv(inv(H) + T) to the information on the means, T being the variances of the coefficients in the population, and a corresponding term to the information on the spreads, averaged over draws of the coefficients (`private/dd_lapinfo.m`; the approximation is compared with others by Zhang, Mandal & Stufken 2017). It takes into account that the answers of one respondent are correlated, that respondents differ, and that the spreads are estimated too. The best designs are blocked, improved further by exchanges within blocks, which leave the level balance of every block untouched, and compared on the same approximation with eight times as many draws. The reported values always come from the panel model itself. `PanelSurrogate = 'mnl'` gives the search of version 0.3: the multinomial logit at the prior means, then a second stage on the simulated panel criterion.
 
-**Search.** From each random feasible start the design is improved until no move helps, then perturbed and improved again; several starts run independently (in parallel if a pool is open) and give the same result either way. A start for which no random design meets the constraints together with the level frequencies is left out, and the notes count such starts. The information matrix is updated only from the rows that change, for all prior draws at once. The moves are chosen from the specification (`Method = 'auto'`):
+**Search.** Each random feasible start is improved until no move helps. The best starts then go on: two random exchanges perturb the design, it is improved again, and the better of the two is kept (iterated local search). The four best designs get a quarter of the `Kicks` rounds, the two that are then best another quarter, and the best one the rest. Good local optima lie close to each other, so this gains much more than the same time spent on new starts. Starts run in parallel if a pool is open and give the same result either way. A start for which no random design meets the constraints together with the level frequencies is left out, and the notes count such starts. The information matrix is updated only from the rows that change, for all prior draws at once. The gradient of the criterion gives the first-order effect of all moves of a column in one matrix product; only the most promising moves are evaluated in full. For the D-error and the A-error that first-order value is a lower bound, so at the end of the search all moves that could still help are known, and they are evaluated too. The moves are chosen from the specification (`Method = 'auto'`):
 
 - When every level frequency is fixed exactly, a design can only change by two tasks exchanging their levels in one column; all such exchanges are evaluated.
 - Where level frequencies have room (bounds, no balance, or a number of rows that does not divide evenly), single levels can also change, and whole tasks are replaced by the best of the feasible candidate tasks (a modified Fedorov exchange). Replacing a whole task changes several attributes at once, which is what gets a search past constraints that tie attributes together.
@@ -105,23 +105,24 @@ Given as name-value pairs or in `spec.search`.
 | Option | Default | Meaning |
 |---|---|---|
 | `Seed` | 1 | fixes the starts and all draws |
-| `Restarts` | 12; 4 for costly problems | independent random starts (costly: Bayesian priors, `rp` models, 25 or more parameters, rows × columns of 600 or more) |
-| `Kicks` | 3; 1 for costly problems | perturb-and-reoptimise rounds per start |
+| `Restarts` | 12; 4 for costly problems | random starts (costly: Bayesian priors, `rp` models, 25 or more parameters, rows × columns of 600 or more) |
+| `Kicks` | 240; 60 with a panel model; 24 with Bayesian priors or `rp` models | perturb-and-reoptimise rounds that the best start gets; the four best starts share them as described under Search. A stage ends early when half of its rounds in a row (at least 15) bring no gain |
 | `Method` | `'auto'` | `'swap'`, `'rowexchange'`, `'both'` or `'exhaustive'`; see Search above and SPEC.md |
 | `CandidateMax`, `ExhaustiveMax` | 3000, 2e6 | candidate tasks for row exchange; largest number of designs an exhaustive search will evaluate |
-| `KickSize`, `MaxPasses`, `Tol` | 4, 200, 1e-9 | random exchanges per perturbation; most passes of one local search; relative improvement that counts |
+| `KickSize`, `MaxPasses`, `Tol` | 2, 200, 1e-9 | random exchanges per perturbation; most passes of one local search; relative improvement that counts |
 | `MaxTime` | Inf | seconds; after that every start ends with the pass it is in (a start that has not begun still makes one pass), and the best design so far is blocked, evaluated and returned (the result says so). The call therefore takes longer than `MaxTime` |
 | `Parallel` | `'auto'` | `'auto'` uses an open parallel pool, `true` opens one, `false` never (a pool needs the Parallel Computing Toolbox; without it the starts run one after another) |
 | `Start` | — | starting design: level values, a table, a result, or a file |
 | `BayesDraws`, `EvalBayesDraws` | 128, 2048 | prior draws in the search and for the reported values |
 | `RandomDraws`, `EvalRandomDraws` | 128, 1000 | random-coefficient draws of cross-sectional mixed logit models (`rp`) |
 | `DrawType` | `'sobol'` | `'sobol'` (scrambled Sobol points) or `'halton'` (randomised Halton points) for the prior and random-coefficient draws |
-| `ScreenDraws`, `ScreenTop`, `FullCheck` | 8, 4, false | Bayesian search: draws used to rank moves, moves confirmed on all draws, and an optional final pass that evaluates every move on all draws |
-| `PanelSurrogate` | `'mnl'` | how a panel model enters stage 1 of the search: multinomial logit at the prior means, or `'rp'` |
-| `PanelPolish` | 3 | passes of stage 2, on the panel criterion itself (0 switches it off) |
-| `PanelDraws`, `EvalPanelDraws` | 32, 128 | panel models: draws per choice sequence in stage 2 of the search and for the reported values |
+| `ScreenDraws`, `ScreenTop`, `FullCheck` | 8, 4, false | 4 x `ScreenTop` moves of a column are evaluated in full; at the end of the search all moves that could help (with prior draws at most 64 x `ScreenTop`, ranked on `ScreenDraws` draws, unless `FullCheck` is true) |
+| `PanelSurrogate` | `'laplace'` | how a panel model enters the search: Laplace approximation of its information, `'mnl'` (multinomial logit at the prior means) or `'rp'` (cross-sectional mixed logit) |
+| `LaplaceDraws` | 32 | coefficient draws of the Laplace approximation in the search; the best designs are compared with eight times as many |
+| `PanelPolish` | 0; 3 with other surrogates | passes of an additional stage on the simulated panel criterion itself |
+| `PanelDraws`, `EvalPanelDraws` | 32, 128 | panel models: draws per choice sequence in the `PanelPolish` stage and for the reported values |
 | `PanelExactMax` | 5000 | panel models: a respondent's choice sequences are all listed when there are at most this many, otherwise simulated |
-| `PanelRespondents`, `EvalPanelRespondents` | 500, 2000 | panel models, when a respondent's choice sequences are more than `PanelExactMax` and are simulated: respondents on which the moves of stage 2 are screened, and respondents on which they are confirmed and from which the values are reported (separate samples) |
+| `PanelRespondents`, `EvalPanelRespondents` | 500, 8000 | panel models, when a respondent's choice sequences are more than `PanelExactMax` and are simulated: respondents on which the `PanelPolish` stage screens moves, and respondents from which the values are reported. In the designs we checked, the simulation noise of the D-error (standard deviation) was 0.7-1.8% with 2000 respondents and 0.3-1.0% with 8000, so small differences between two panel designs need more respondents or several seeds |
 | `PanelBayesDraws` | 16 | panel models: prior draws for the reported values (cross-sectional mixed logit models use four times as many; both at most `EvalBayesDraws`) |
 | `PanelIntegration` | `'importance'` | `'prior'` is the usual simulation, with `EvalRandomDraws` draws shared by all sequences |
 | `Normalize` | on with several models | scale each model by its single-model reference design |
@@ -149,27 +150,27 @@ An `.ngd` file holds a design together with the script that produced it. For 15 
 
 | Design | Rows / blocks | Models | Ngene's design | New design | Change | Seconds |
 |---|---|---|---|---|---|---|
-| A | 48 / 4 | Bayesian MNL | 0.1433 | 0.1384 | −3.4% | 44 |
-| B | 48 / 4 | Bayesian MNL | 0.09366 | 0.08619 | −8.0% | 81 |
-| C | 32 / 4 | Bayesian MNL + panel MXL | 2.527 | 2.231 | −11.7% | 244 |
-| D | 20 / 5 | MNL + panel MXL | 2.666 | 2.304 | −13.5% | 58 |
-| E | 18 / 1 | MNL | 0.01019 | 0.00875 | −14.2% | 1 |
-| F | 36 / 3 | 2 MNL + 2 panel MXL | 6.066 | 5.907 | −2.6% | 418 |
-| G | 18 / 1 | panel MXL | 5.891 | 5.549 | −5.8% | 59 |
-| H | 36 / 3 | MNL + panel MXL | 2.041 | 1.849 | −9.4% | 391 |
-| I | 24 / 2 | MNL | 0.6139 | 0.5561 | −9.4% | 2 |
-| J | 60 / 10 | MNL | 0.06169 | 0.06119 | −0.8% | 23 |
-| K | 32 / 4 | MNL | 0.2641 | 0.2607 | −1.3% | 13 |
-| L | 32 / 2 | panel MXL | 5.536 | 5.777 | +4.4% | 27 |
-| M | 36 / 1 | MNL (33 parameters) | 0.7544 | 0.7375 | −2.2% | 63 |
-| N | 36 / 4 | MNL | 0.395655 | 0.395733 | +0.02% | 6 |
-| O | 36 / 3 | MNL | 0.1321 | 0.1286 | −2.7% | 16 |
+| A | 48 / 4 | Bayesian MNL | 0.1433 | 0.1385 | −3.3% | 65 |
+| B | 48 / 4 | Bayesian MNL | 0.09366 | 0.08615 | −8.0% | 193 |
+| C | 32 / 4 | Bayesian MNL + panel MXL | 2.550 | 2.183 | −14.4% | 162 |
+| D | 20 / 5 | MNL + panel MXL | 2.657 | 2.254 | −15.2% | 130 |
+| E | 18 / 1 | MNL | 0.01019 | 0.00849 | −16.8% | 11 |
+| F | 36 / 3 | 2 MNL + 2 panel MXL | 6.099 | 5.766 | −5.5% | 142 |
+| G | 18 / 1 | panel MXL | 5.875 | 5.589 | −4.9% | 28 |
+| H | 36 / 3 | MNL + panel MXL | 2.018 | 1.794 | −11.1% | 204 |
+| I | 24 / 2 | MNL | 0.6139 | 0.5561 | −9.4% | 11 |
+| J | 60 / 10 | MNL | 0.06169 | 0.06102 | −1.1% | 104 |
+| K | 32 / 4 | MNL | 0.2641 | 0.2596 | −1.7% | 47 |
+| L | 32 / 2 | panel MXL | 5.683 | 5.538 | −2.6% | 48 |
+| M | 36 / 1 | MNL (33 parameters) | 0.7544 | 0.7332 | −2.8% | 136 |
+| N | 36 / 4 | MNL | 0.395655 | 0.395178 | −0.12% | 20 |
+| O | 36 / 3 | MNL | 0.1321 | 0.1266 | −4.2% | 26 |
 
-The new design has a lower criterion in 13 of 15 cases. The median reduction is 3.35% and the largest is 14.17%. The criterion rises by 0.02% for N and 4.36% for L. The Seconds column records DCE-design generation time on the original desktop, with a range of 1–418 seconds and a median of 44 seconds. Six archived designs (A, B, E, G, I, M) violate one or more translated level-frequency bounds. Of the nine that meet the row and frequency rules, seven improved, with a median reduction of 2.62% across all nine.
+The new design has a lower criterion in all 15 cases. The median reduction is 4.9% and the largest is 16.8%. Generation took 11–204 seconds with a median of 65 seconds, on one thread of a desktop computer that ran up to five searches at a time. Six archived designs (A, B, E, G, I, M) violate one or more translated level-frequency bounds; the new designs meet all of them. Of the nine that meet the row and frequency rules all improved, with a median reduction of 4.2%.
 
-An independent rerun from the [public 0.2.0 source](https://github.com/czaj/DCE-design/tree/8ea83116ca33f500f402218c0b5c22165ae4ac0f) reproduced all 15 pairs of criterion values. A fresh evaluation at seed 73 favoured the same 13 new designs. The original study files are held by the project teams.
+Version 0.3.0 gave lower values in 13 of the 15 cases, with a median reduction of 3.4%. Its design N was 0.02% and its design L 4.4% worse than Ngene's, for two reasons that the search of version 0.4.0 removes. It spent its time on new random starts instead of developing the best ones, and it searched for panel models on the multinomial logit at the prior means, which in design L hardly follows the panel criterion.
 
-For the two designs with only a panel model, the comparison depends on simulated respondents. Across four samples of 2,000 respondents, the new design G improved on the saved design by 0.6% to 5.8% and design L was worse by 1.4% to 4.4%.
+The criterion of the six designs with a panel model depends on simulated respondents. We evaluated them again on further samples of 8,000 respondents each. The mean reductions are 14.5% (C), 15.5% (D), 5.3% (F), 4.8% (G), 10.9% (H) and 1.8% (L, standard error 0.5 over ten samples; the new design is better in nine of them). With the 2,000 respondents of version 0.3.0 the noise is about as large as the difference for L, and in its default sample Ngene's design L came out 1% better.
 
 Archived Ngene output sheets also permitted a direct check of the reported D-errors. Nine MNL values matched the toolbox to six decimal places on identical cards and priors. Four of these designs also had identical block assignments and a panel mixed logit output. On those four, the toolbox's panel D-errors (importance sampling, 512 draws per sequence, 2,000 respondents, seed 1) ranged from 5.71% below to 5.04% above the archived Ngene values. Plain prior sampling in MATLAB with the original scripts' small draw counts gave substantially different numbers from the native output.
 
@@ -193,7 +194,7 @@ We reran three fixed-prior MNL studies (J, K and O above) on the same Intel Core
 | K | 0.274326 | 30 min 47 s | 0.417 s | 0.260009 | 5.22% |
 | O | 0.130702 | 55 min 02 s | 2.514 s | 0.127911 | 2.14% |
 
-Time to target runs from the start of computation to the first design at or below the target, using Ngene's six displayed decimal places. DCE-design times are medians over seeds 1, 2 and 3. The full default calls, including final evaluation and blocking, took 54, 33 and 36 seconds respectively (medians). For the one-hour comparison, DCE-design continued with independent starts and kept the best design found within 3,600 seconds. An independent MNL calculation reproduced the scores of all nine first qualifying designs from MATLAB and all three of its one-hour designs.
+Time to target runs from the start of computation to the first design at or below the target, using Ngene's six displayed decimal places. DCE-design times are medians over seeds 1, 2 and 3. The full default calls, including final evaluation and blocking, took 54, 33 and 36 seconds respectively (medians). For the one-hour comparison, DCE-design continued with independent starts and kept the best design found within 3,600 seconds. An independent MNL calculation reproduced the scores of all nine first qualifying designs from MATLAB and all three of its one-hour designs. A default call of version 0.4.0 gives lower D-errors than these one-hour runs: 0.061022 (J), 0.259643 (K) and 0.126569 (O), in 104, 47 and 26 seconds.
 
 ## Two designs from a project-specific Python search
 

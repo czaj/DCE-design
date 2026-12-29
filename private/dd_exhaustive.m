@@ -65,7 +65,7 @@ for c0 = 1:chunk:nValid
     fc = zeros(numel(ii), 1);
     for m = act
         Mm = C.model(m);
-        It = zeros(Mm.Pt, Mm.Pt, numel(ii), DR(m).R);
+        It = 0;
         for t = 1:S
             It = It + pool.I{m}(:, :, combos(ii, t), :);
         end

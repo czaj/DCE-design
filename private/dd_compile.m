@@ -762,6 +762,7 @@ Mm.zeroPriorLn = zeroPrior(isLn);
 Mm.eff = true(Mm.Pt, 1);
 Mm.exMode = 'nuisance';
 Mm.Peff = Mm.Pt;
+Mm.lap = [];          % filled by dd_searchmodel for the Laplace surrogate of a panel model
 % Size of the regressor behind every parameter: its largest absolute value
 % over the levels (for a lognormal coefficient times the mean of the
 % coefficient, through which its parameters move the utility). With it

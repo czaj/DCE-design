@@ -254,17 +254,25 @@ end
 % ---- search -----------------------------------------------------------------------
 if ~isempty(result.search) && isfield(result.search, 'startObjectives')
     s = result.search;
-    best = min(s.startObjectives);
-    near = nnz(s.startObjectives <= best * 1.01);
+    % the starts that were developed further say how reliable the result is; the others stopped at their first local optimum
+    ends = s.startObjectives;
+    what = 'starts';
+    if isfield(s, 'startKicks') && nnz(s.startKicks) >= 2
+        ends = ends(s.startKicks > 0);
+        what = 'best starts, which were developed further,';
+    end
+    best = min(ends);
+    near = nnz(ends <= best * 1.01);
+    nEnds = numel(ends);
     if isfield(s, 'method')
         adv = add(adv, 'search', 'info', sprintf('Search method: %s (%s).', methodName(s.method), s.methodReason));
     end
     if s.starts >= 3 && near < 2
-        adv = add(adv, 'search', 'suggestion', sprintf(['Only the best of %d starts came within 1%% of the best objective (range %.4g to %.4g). ' ...
-            'More starts (''Restarts'') may still find a better design.'], s.starts, best, max(s.startObjectives)));
+        adv = add(adv, 'search', 'suggestion', sprintf(['Of the %d %s only one came within 1%% of the best objective ' ...
+            '(range %.4g to %.4g). More rounds (''Kicks'') or starts (''Restarts'') may still find a better design.'], nEnds, what, best, max(ends)));
     elseif s.starts >= 3
-        adv = add(adv, 'search', 'info', sprintf(['%d of %d starts ended within 1%% of the best objective (range %.4g to %.4g), so more starts are ' ...
-            'unlikely to change the result much.'], near, s.starts, best, max(s.startObjectives)));
+        adv = add(adv, 'search', 'info', sprintf(['%d of the %d %s ended within 1%% of the best objective ' ...
+            '(range %.4g to %.4g), so a longer search is unlikely to change the result much.'], near, nEnds, what, best, max(ends)));
     end
     if s.timedOut
         adv = add(adv, 'search', 'warning', 'The time limit stopped the search; the design is the best found until then.');

@@ -5,12 +5,12 @@ function o = dd_options(spec, varargin)
 
 o = struct( ...
     'Seed', 1, ...                 % one seed fixes starts and draws
-    'Restarts', [], ...            % independent random starts ([] = 12; 4 for costly problems: Bayesian priors, rp models, 25+ parameters, rows x columns >= 600)
-    'Kicks', [], ...               % perturb-and-reoptimise rounds per start ([] = 3; 1 for costly problems)
+    'Restarts', [], ...            % random starts ([] = 12; 4 for costly problems: Bayesian priors, rp models, 25+ parameters, rows x columns >= 600)
+    'Kicks', [], ...               % perturb-and-reoptimise rounds that the best start gets ([] = 240; 60 with a panel model; 24 with Bayesian priors or rp models)
     'Method', 'auto', ...          % 'auto', 'swap', 'rowexchange', 'both' or 'exhaustive' (see README: how the search works)
     'CandidateMax', 3000, ...      % candidate tasks for row exchange (all feasible tasks if there are no more)
     'ExhaustiveMax', 2e6, ...      % largest number of designs that Method 'exhaustive' will evaluate
-    'KickSize', 4, ...             % random swaps per perturbation
+    'KickSize', 2, ...             % random swaps per perturbation
     'MaxPasses', 200, ...          % passes of the local search
     'Tol', 1e-9, ...               % relative improvement that counts
     'MaxTime', Inf, ...            % seconds; when reached, the best design so far is returned
@@ -18,19 +18,20 @@ o = struct( ...
     'BayesDraws', 128, ...         % prior draws during the search
     'EvalBayesDraws', 2048, ...    % prior draws for the reported values
     'ScreenDraws', 8, ...          % prior draws on which moves are ranked before full evaluation
-    'ScreenTop', 4, ...            % moves per step that are evaluated on all prior draws
-    'FullCheck', false, ...        % finish with a pass that evaluates every move on all prior draws
+    'ScreenTop', 4, ...            % a quarter of the moves of a column that are evaluated in full
+    'FullCheck', false, ...        % evaluate all moves on all prior draws before a search stops
     'RandomDraws', 128, ...        % random-coefficient draws during the search
     'EvalRandomDraws', 1000, ...   % random-coefficient draws for the reported values
     'DrawType', 'sobol', ...       % 'sobol' or 'halton'
-    'PanelSurrogate', 'mnl', ...   % how rppanel models enter the first search stage: 'mnl' or 'rp'
-    'PanelPolish', 3, ...          % passes of the second stage on the panel criterion itself (0 = none)
+    'PanelSurrogate', 'laplace', ... % how rppanel models enter the first search stage: 'laplace', 'mnl' or 'rp'
+    'LaplaceDraws', 32, ...        % coefficient draws of the Laplace surrogate
+    'PanelPolish', [], ...          % passes of a stage on the simulated panel criterion itself ([] = 0; 3 unless PanelSurrogate is 'laplace')
     'PanelIntegration', 'importance', ... % panel information: 'importance' (draws around the mode of each choice sequence) or 'prior' (the same draws for all sequences)
     'PanelDraws', 32, ...          % draws per choice sequence during the search (importance sampling)
     'EvalPanelDraws', 128, ...     % draws per choice sequence for the reported values
     'PanelExactMax', 5000, ...     % enumerate choice sequences up to this many per respondent
-    'PanelRespondents', 500, ...   % simulated respondents during the search, when sequences are not enumerated
-    'EvalPanelRespondents', 2000, ... % simulated respondents for the reported values
+    'PanelRespondents', 500, ...   % simulated respondents of the PanelPolish stage, when sequences are not enumerated
+    'EvalPanelRespondents', 8000, ... % simulated respondents for the reported values
     'PanelBayesDraws', 16, ...     % prior draws used for panel evaluations
     'Normalize', [], ...           % scale each model by its own best value ([] = when several models)
     'Candidates', 3, ...           % best distinct designs that are blocked and fully evaluated
@@ -62,7 +63,7 @@ if ~isempty(o.Restarts) && (~isnumeric(o.Restarts) || ~isscalar(o.Restarts) || o
 end
 intPos = {'KickSize', 'MaxPasses', 'BayesDraws', 'EvalBayesDraws', 'RandomDraws', ...
     'EvalRandomDraws', 'PanelExactMax', 'PanelBayesDraws', 'Candidates', 'BlockRestarts', ...
-    'ScreenDraws', 'ScreenTop', 'PanelDraws', 'EvalPanelDraws'};
+    'ScreenDraws', 'ScreenTop', 'PanelDraws', 'EvalPanelDraws', 'LaplaceDraws'};
 for i = 1:numel(intPos)
     v = o.(intPos{i});
     if ~isnumeric(v) || ~isscalar(v) || v < 1 || v ~= round(v)
@@ -72,7 +73,7 @@ end
 if ~isempty(o.Kicks) && (~isnumeric(o.Kicks) || ~isscalar(o.Kicks) || o.Kicks < 0 || o.Kicks ~= round(o.Kicks))
     dd_err('options:value', 'Option Kicks must be a non-negative integer.');
 end
-if ~isnumeric(o.PanelPolish) || ~isscalar(o.PanelPolish) || o.PanelPolish < 0 || o.PanelPolish ~= round(o.PanelPolish)
+if ~isempty(o.PanelPolish) && (~isnumeric(o.PanelPolish) || ~isscalar(o.PanelPolish) || o.PanelPolish < 0 || o.PanelPolish ~= round(o.PanelPolish))
     dd_err('options:value', 'Option PanelPolish must be a non-negative integer.');
 end
 if ~isnumeric(o.PanelRespondents) || ~isscalar(o.PanelRespondents) || o.PanelRespondents < 0 || ...
@@ -107,8 +108,8 @@ if o.PanelDraws < 16 || o.EvalPanelDraws < 16
     dd_err('options:value', 'Options PanelDraws and EvalPanelDraws must be at least 16.');
 end
 o.PanelSurrogate = lower(char(o.PanelSurrogate));
-if ~any(strcmp(o.PanelSurrogate, {'mnl', 'rp'}))
-    dd_err('options:value', 'Option PanelSurrogate must be ''mnl'' or ''rp''.');
+if ~any(strcmp(o.PanelSurrogate, {'laplace', 'mnl', 'rp'}))
+    dd_err('options:value', 'Option PanelSurrogate must be ''laplace'', ''mnl'' or ''rp''.');
 end
 if ~(isnumeric(o.MaxTime) && isscalar(o.MaxTime) && o.MaxTime > 0)
     dd_err('options:value', 'Option MaxTime must be a positive number of seconds.');

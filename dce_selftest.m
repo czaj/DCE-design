@@ -378,6 +378,37 @@ rBs = dce_design(spB, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'BayesDraws', 64,
 rBf = dce_design(spB, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'BayesDraws', 64, 'EvalBayesDraws', 256, 'FullCheck', true);
 T = add(T, 'search', 'Bayesian search: screening loses nothing against the full check', rBs.models.Derror <= rBf.models.Derror * 1.003, ...
     sprintf('%.5f vs %.5f', rBs.models.Derror, rBf.models.Derror));
+% the bound that prunes moves, and the local optimum it leads to
+w1 = zeros(1, 0);
+Dr1 = dd_initial(Cs, rs);
+Ia = sum(dd_rowinfo(Cs.model(1), dd_X(Cs.model(1), Dl), DRs), 3);
+Ib = sum(dd_rowinfo(Cs.model(1), dd_X(Cs.model(1), Dr1), DRs), 3);
+for cr = 'da'
+    Gt = dd_critgrad(Ia, Cs.model(1), cr);
+    slope = sum(Gt .* (Ib - Ia), 'all');
+    num = (dd_crit(Ia + 1e-6 * (Ib - Ia), Cs.model(1), cr) - dd_crit(Ia - 1e-6 * (Ib - Ia), Cs.model(1), cr)) / 2e-6;
+    w1 = [w1, abs(num / slope - 1), dd_crit(Ib, Cs.model(1), cr) - dd_crit(Ia, Cs.model(1), cr) - slope]; %#ok<AGROW>
+end
+T = add(T, 'search', 'Gradient of the D-error and A-error: equals the numerical derivative and bounds the criterion from below', ...
+    all(w1([1 3]) < 1e-5) && all(w1([2 4]) >= 0), sprintf('%.1e ', w1));
+better = 0;
+for k = 1:Cs.K
+    for a = 1:Cs.S - 1
+        for b = a + 1:Cs.S
+            De = Dl;
+            De([a b], k) = Dl([b a], k);
+            if De(a, k) ~= Dl(a, k) && all(dd_rowok(Cs, De([a b], :))) && ~any(dd_dups(Cs, De))
+                fe = dd_crit(sum(dd_rowinfo(Cs.model(1), dd_X(Cs.model(1), De), DRs), 3), Cs.model(1), 'd');
+                better = better + (fe < fl * (1 - 1e-8));
+            end
+        end
+    end
+end
+T = add(T, 'search', 'Local search ends at a local optimum: none of all exchanges within columns lowers the D-error', better == 0, sprintf('%d better', better));
+rK0 = dce_design(specS, 'Verbose', 0, 'Restarts', 3, 'Kicks', 0);
+rK1 = dce_design(specS, 'Verbose', 0, 'Restarts', 3, 'Kicks', 40);
+T = add(T, 'search', 'Perturbing the best starts never gives a worse design than the starts themselves', ...
+    rK1.models.Derror <= rK0.models.Derror * (1 + 1e-9), sprintf('%.5f -> %.5f', rK0.models.Derror, rK1.models.Derror));
 % two models, normalised
 spT = specH;
 m2 = spT.model;
@@ -415,8 +446,8 @@ pm1 = struct('name', 'MNL', 'type', 'mnl', 'utility', Up, 'priors', struct('b_x'
 pm2 = struct('name', 'MXL', 'type', 'rppanel', 'utility', Up, 'priors', struct('b_x', [0.4 0.8], 'b_q', 0.5, 'b_c', -0.8, 'asc', -1), ...
     'random', struct('b_q', 'normal(0.5)', 'b_c', 'normal(0.4)', 'asc', 'normal(1)'));
 spP.models = {pm1, pm2};
-rP0 = dce_design(spP, 'Verbose', 0, 'Restarts', 2, 'Kicks', 0, 'RandomDraws', 64, 'EvalRandomDraws', 200, 'PanelPolish', 0);
-rP = dce_design(spP, 'Verbose', 0, 'Restarts', 2, 'Kicks', 0, 'RandomDraws', 64, 'EvalRandomDraws', 200, 'PanelPolish', 3);
+rP0 = dce_design(spP, 'Verbose', 0, 'Restarts', 2, 'Kicks', 0, 'RandomDraws', 64, 'EvalRandomDraws', 200, 'PanelPolish', 0, 'PanelSurrogate', 'mnl');
+rP = dce_design(spP, 'Verbose', 0, 'Restarts', 2, 'Kicks', 0, 'RandomDraws', 64, 'EvalRandomDraws', 200, 'PanelPolish', 3, 'PanelSurrogate', 'mnl');
 ps = rP.search.panelStage;
 cntBlock = @(r) cell2mat(arrayfun(@(b) reshape(sort(r.design{r.blocks == b, 3:end}), 1, []), (1:2)', 'UniformOutput', false));
 T = add(T, 'search', 'Panel stage: criterion evaluated per block and not worse than after the surrogate stage', ...
@@ -430,6 +461,38 @@ rPd = dce_evaluate(spP1, rP.design, 'Verbose', 0, 'EvalPanelRespondents', 500);
 T = add(T, 'search', 'Panel criterion for a respondent who answers every row (Ngene''s convention) is a different number', ...
     abs(rPd.models(2).Derror / rP.models(2).Derror - 1) > 0.005 && strcmp(rPd.models(2).method, '500 simulated respondents'), ...
     sprintf('%.4f vs %.4f by block', rPd.models(2).Derror, rP.models(2).Derror));
+% Laplace approximation of the panel information
+spL = spP;
+spL.models = spP.models(2);
+Cl = dd_compile(spL);
+ol = dd_options(struct(), 'LaplaceDraws', 256);
+Cls = dd_searchmodel(Cl, ol);
+[DRl, Cls] = dd_draws(Cls, 1, 1, 1, 'sobol', 0);
+DRx = dd_draws(Cl, 1, 1, 1, 'sobol', 500, 64);
+yl = repelem([1; 2], Cl.S / 2);
+rl = RandStream('mrg32k3a', 'Seed', 11);
+fl2 = zeros(15, 2);
+for i = 1:15
+    Di = dd_initial(Cl, rl);
+    fl2(i, 1) = dd_crit(dd_designinfo(Cl, 1, Di, yl, DRx, ol), Cl.model, 'd');
+    Ml = Cls.model;
+    Il = dd_lapdesign(Ml, dd_X(Ml, Di), DRl, {find(yl == 1), find(yl == 2)});
+    Ml.lap = [];
+    fl2(i, 2) = dd_crit(Il, Ml, 'd');
+end
+cl = corrcoef(log(fl2));
+T = add(T, 'information', 'Laplace approximation of the panel information orders random designs like the exact criterion', cl(1, 2) > 0.9, ...
+    sprintf('correlation %.3f, ratio of the D-errors %.2f', cl(1, 2), mean(fl2(:, 2) ./ fl2(:, 1))));
+Ia = sum(dd_rowinfo(Cls.model, dd_X(Cls.model, Di), DRl), 3);
+Ib = sum(dd_rowinfo(Cls.model, dd_X(Cls.model, dd_initial(Cl, rl)), DRl), 3);
+Gl = dd_critgrad(Ia, Cls.model, 'd');
+slope = sum(Gl .* reshape(Ib - Ia, size(Gl)), 'all');
+num = (dd_crit(Ia + 1e-6 * (Ib - Ia), Cls.model, 'd') - dd_crit(Ia - 1e-6 * (Ib - Ia), Cls.model, 'd')) / 2e-6;
+T = add(T, 'information', 'Gradient of the D-error under the Laplace approximation equals the numerical derivative', abs(num / slope - 1) < 1e-5, sprintf('%.1e', abs(num / slope - 1)));
+rPl = dce_design(spP, 'Verbose', 0, 'Restarts', 2, 'Kicks', 0);
+T = add(T, 'search', 'Panel model searched with the Laplace approximation: at least as good as the multinomial-logit surrogate with stage 2', ...
+    rPl.search.evaluatedScore <= sum([rP.models.criterion] ./ rPl.search.evaluationReference .* rPl.weights) * 1.005 && ~isempty(rPl.search.laplaceStage), ...
+    sprintf('panel D-error %.4f vs %.4f', rPl.models(2).Derror, rP.models(2).Derror));
 
 % status quo with fixed levels, a constant, and an excluded constant
 spQ = struct();
@@ -498,7 +561,7 @@ spLc.model.random = struct('b_x', 'normal(0.4)', 'b_c', '-lognormal(0.4)');
 rLc = dce_design(spLc, 'Verbose', 0, 'Restarts', 2, 'Kicks', 0, 'PanelPolish', 0);
 T = add(T, 'search', 'Panel model with a lognormal cost coefficient -exp(-3 + 0.4 z): surrogate search and maxProb use exp(-3), its median', ...
     rLc.models.identified && rLc.checks.constraintsOK, sprintf('panel D-error %.4f', rLc.models.Derror));
-Cs = dd_searchmodel(dd_compile(spLc), dd_options(struct()));
+Cs = dd_searchmodel(dd_compile(spLc), dd_options(struct(), 'PanelSurrogate', 'mnl'));
 XLc = dd_X(Cs.model(1), dd_tolevels(Cs, [0 40 2 10; 0 10 2 40; 2 20 0 30; 1 10 2 30; 1 40 0 10]));
 I = sum(dd_rowinfo(Cs.model(1), XLc, dd_draws(Cs, 1, 1, 1, 'sobol', 0)), 3);
 coef = @(th) [th(1); -exp(th(2)); th(3)];
@@ -555,7 +618,7 @@ okN = numel(s2.models) == 2 && isequal(s2.weights, [2 0.5]) && strcmp(s2.models{
     strcmp(s2.models{2}.type, 'rppanel') && isequal(s2.frequency.x.exact, [8 8 8]) && isequal(s2.frequency.cost.min, [6 6 6]) && ...
     s2.blocks == 2 && isequal(s2.constants, false) && strcmp(s2.panelUnit, 'design') && ...
     strcmp(s2.reject{1}, '((a.x == 1 | a.x == 2)) & ~(a.cost ~= 10)') && abs(s2.models{2}.priors.c2 + 0.03) < 1e-12 && ...
-    strcmp(s2.models{2}.random.c2, 'uniform(0.02)') && s2.search.EvalPanelRespondents == 2000 && s2.search.BayesDraws == 256;
+    strcmp(s2.models{2}.random.c2, 'uniform(0.02)') && s2.search.EvalPanelRespondents == 8000 && s2.search.BayesDraws == 256;
 T = add(T, 'ngene', 'Composite script: weights, statistics, priors, frequencies, constraints, constants', okN, sprintf('%d notes', numel(n2)));
 C2 = dd_compile(s2);
 T = add(T, 'ngene', 'Composite script compiles', C2.M == 2 && C2.model(2).Pr == 4 && C2.model(1).isBayes && all(~C2.model(1).eff(strcmp(C2.model(1).thBase, 'c0'))), '');

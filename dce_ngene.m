@@ -478,7 +478,7 @@ end
 ip = find(strcmp(names, 'rep'), 1);
 if ~isempty(ip)
     % fewer than 1000 simulated respondents make the panel criterion too noisy to optimise
-    spec.search.EvalPanelRespondents = max(2000, str2double(P(ip).value));
+    spec.search.EvalPanelRespondents = max(8000, str2double(P(ip).value));
 end
 if any(strcmp({E.type}, 'rppanel'))
     if emulate

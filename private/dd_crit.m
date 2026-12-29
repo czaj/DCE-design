@@ -10,6 +10,9 @@ function [f, fr] = dd_crit(It, Mm, crit)
 %   parameters (Omega is the block of the full inverse) or as known constants
 %   (their rows and columns are dropped from I).
 
+if ~isempty(Mm.lap)
+    It = dd_lapinfo(It, Mm);        % surrogate of a panel model: It is the sum of multinomial-logit informations
+end
 sz = size(It);
 n = size(It, 3);
 R = size(It, 4);

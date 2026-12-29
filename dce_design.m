@@ -30,7 +30,7 @@ function result = dce_design(spec, varargin)
 %   spec.search). The main ones:
 %     'Seed'            1     one seed fixes the starts and all draws
 %     'Restarts'        12    independent random starts (4 for costly problems)
-%     'Kicks'           3     perturb-and-reoptimise rounds per start (1)
+%     'Kicks'           240   perturb-and-reoptimise rounds of the best start (60)
 %     'Method'          'auto' 'swap' (exchanges within columns), 'rowexchange'
 %                             (whole tasks from the feasible candidates), 'both',
 %                             or 'exhaustive' (every design; small problems).
@@ -43,7 +43,7 @@ function result = dce_design(spec, varargin)
 %                             'PanelBayesDraws')
 %     'Parallel'        'auto' use an open parallel pool; true opens one
 %     'Start'           []    starting design (level values) or an earlier result
-%     'PanelSurrogate'  'mnl' how panel mixed logit models enter the search
+%     'PanelSurrogate'  'laplace' how panel mixed logit models enter the search
 %     'Normalize'       []    several models: scale each by its own optimum
 %     'Verbose'         1     0 silent, 1 summary, 2 progress
 %   See dd_options (private) or README.md for the full list.
@@ -137,15 +137,25 @@ end
 
 % ---- search -------------------------------------------------------------------
 Cs = dd_searchmodel(C, o);
-DR = dd_draws(Cs, o.BayesDraws, o.RandomDraws, o.Seed, o.DrawType, 0);
+[DR, Cs] = dd_draws(Cs, o.BayesDraws, o.RandomDraws, o.Seed, o.DrawType, 0);
 act = find(C.w > 0)';
 % default effort: cheap problems get more starts
 costly = any([DR(act).R] > 1) || any(strcmp({Cs.model(act).type}, 'rp')) || max([Cs.model(act).Pt]) >= 25 || C.S * C.K >= 600;
 if isempty(o.Restarts)
     if costly, o.Restarts = 4; else, o.Restarts = 12; end
 end
+if isempty(o.PanelPolish)
+    if strcmp(o.PanelSurrogate, 'laplace'), o.PanelPolish = 0; else, o.PanelPolish = 3; end
+end
 if isempty(o.Kicks)
-    if costly, o.Kicks = 1; else, o.Kicks = 3; end
+    noLap = act(arrayfun(@(m) isempty(Cs.model(m).lap), act));
+    if any([DR(noLap).R] > 1) || any(strcmp({Cs.model(act).type}, 'rp'))
+        o.Kicks = 24;                   % Bayesian priors, cross-sectional mixed logit: every round is costly
+    elseif numel(noLap) < numel(act)
+        o.Kicks = 60;                   % panel mixed logit (Laplace approximation)
+    else
+        o.Kicks = 240;
+    end
 end
 % search method: exchanges within columns always work; whole tasks can be
 % replaced only where the level frequencies are not fixed exactly
@@ -186,8 +196,12 @@ panel = ~isempty(panelIdx);
 oV = o;
 if panel
     oV.Seed = o.Seed + 7331;
+    oV.EvalPanelRespondents = min(o.EvalPanelRespondents, 2000);
 end
 scale = ones(1, C.M);
+oRef = o;                         % shorter searches for the reference values
+oRef.Kicks = ceil(o.Kicks / 6);
+oRef.Checkpoint = '';
 if normalize
     % each model is scaled by the best value found for it alone
     say(2, 'Reference optimum of each model:\n');
@@ -198,7 +212,7 @@ if normalize
         if strcmp(method, 'exhaustive')
             [Dm, ref(m)] = dd_exhaustive(Cm, DR, o, pool);
         else
-            cm = dd_search(Cm, DR, o, D0, max(2, ceil(o.Restarts / 3)), pool);
+            cm = dd_search(Cm, DR, oRef, D0, max(2, ceil(o.Restarts / 3)), pool);
             ref(m) = cm(1).f;
             Dm = cm(1).D;
         end
@@ -217,7 +231,7 @@ if normalize
 elseif numel(act) > 1 && ~isempty(panelIdx) && ~strcmp(method, 'exhaustive')
     % raw weights refer to the panel criterion; rescale its surrogate so that
     % the weighted sum in the search has the same balance
-    c0 = dd_search(Cs, DR, o, D0, max(1, ceil(o.Restarts / 4)), pool);
+    c0 = dd_search(Cs, DR, oRef, D0, max(1, ceil(o.Restarts / 4)), pool);
     [Dk, yk] = blockDesign(C, c0(1).D, o);
     mk = dd_measures(C, Dk, yk, o);
     for m = panelIdx
@@ -245,7 +259,7 @@ nDistinct = numel(cand);
 nc = min(o.Candidates, numel(cand));
 cand = cand(1:nc);
 candMethod = repmat({method}, 1, nc);
-if panel && strcmp(method, 'both') && strcmp(o.Method, 'auto')
+if panel && strcmp(method, 'both') && strcmp(o.Method, 'auto') && ~strcmp(o.PanelSurrogate, 'laplace')
     % A panel model is searched through a surrogate, and in some problems the
     % surrogate gains more from the freedom of row exchange than the panel
     % criterion does. So the search is also run with exchanges within columns
@@ -287,8 +301,48 @@ for i = 1:nc
     res{i} = struct('D', D, 'y', y, 'bout', bout, 'meas', meas);
     crit(i, :) = [meas.models.criterion];
 end
+scored = crit;
+lapStage = [];
+if panel && strcmp(o.PanelSurrogate, 'laplace')
+    % The simulation noise of the panel criterion (one to two percent with
+    % 2000 respondents) is larger than the differences among good designs.
+    % The Laplace approximation has none, and with many draws of its own,
+    % which the search has not seen, it orders them more reliably. Where a
+    % respondent answers one block, the designs are first improved on it by
+    % exchanges within blocks, every block with its own tasks.
+    oL = o;
+    oL.LaplaceDraws = 8 * o.LaplaceDraws;
+    oL.Seed = o.Seed + 7331;
+    CL = dd_searchmodel(C, oL);
+    [DRL, CL] = dd_draws(CL, o.BayesDraws, o.RandomDraws, oL.Seed, o.DrawType, 0);
+    lc = zeros(nc, C.M);
+    for i = 1:nc
+        lc(i, panelIdx) = laplaceCriterion(C, CL, DRL, res{i}.D, res{i}.y, panelIdx);
+    end
+    toPanel = ones(1, C.M);                 % units of the panel criterion
+    toPanel(panelIdx) = exp(mean(log(crit(:, panelIdx) ./ lc(:, panelIdx)), 1));
+    toPanel(~isfinite(toPanel)) = 1;
+    lapStage = struct('moves', zeros(1, nc), 'before', [], 'after', []);
+    if strcmp(C.panelUnit, 'block') && C.B > 1 && o.Block
+        lapStage.before = lc .* toPanel;
+        for i = 1:nc
+            [Dp, ps] = dd_panelpolish(C, res{i}.D, res{i}.y, o, scale(:) ./ toPanel(:), CL, DRL);
+            lapStage.moves(i) = ps.moves;
+            if ps.moves > 0
+                res{i}.D = Dp;
+                res{i}.meas = dd_measures(C, Dp, res{i}.y, oV);
+                crit(i, :) = [res{i}.meas.models.criterion];
+                lc(i, panelIdx) = laplaceCriterion(C, CL, DRL, Dp, res{i}.y, panelIdx);
+            end
+        end
+        lapStage.after = lc .* toPanel;
+        say(2, 'Exchanges within blocks (Laplace approximation): %s\n', mat2str(lapStage.moves));
+    end
+    scored = crit;
+    scored(:, panelIdx) = lc(:, panelIdx) .* toPanel(panelIdx);
+end
 for i = 1:nc
-    score(i) = sum(C.w(act)' .* crit(i, act) ./ scale(act));
+    score(i) = sum(C.w(act)' .* scored(i, act) ./ scale(act));
 end
 [~, best] = min(score);
 D = res{best}.D;
@@ -296,6 +350,9 @@ y = res{best}.y;
 bout = res{best}.bout;
 meas = res{best}.meas;
 measV = meas;
+if ~isempty(lapStage) && lapStage.moves(best) > 0
+    [~, ~, bout] = blockDesign(C, D, o, y);              % the exchanges change the information of the blocks
+end
 if panel
     meas = dd_measures(C, D, y, o);       % the reported values: not the sample the design was chosen on
 end
@@ -335,6 +392,7 @@ sr.seconds = toc(t0);
 sr.starts = numel(slog);
 sr.evaluations = sum([slog.evaluations]);
 sr.startObjectives = [slog.objective];
+sr.startKicks = [slog.kicks];
 sr.timedOut = any([slog.timedOut]);
 sr.distinctOptima = nDistinct;
 sr.method = method;
@@ -360,13 +418,21 @@ sr.candidates = table((1:nc)', candMethod(:), [cand(1:nc).f]', score, crit, (1:n
 sr.chosenMethod = candMethod{best};
 sr.panelSurrogate = '';
 sr.panelStage = polish;
+sr.laplaceStage = lapStage;
 if panel
     sr.panelSurrogate = o.PanelSurrogate;
     unitTxt = 'one block';
     if strcmp(C.panelUnit, 'design') || C.B < 2
         unitTxt = 'every row';
     end
-    if isempty(polish)
+    if ~isempty(lapStage) && isempty(polish)
+        txt = '';
+        if ~isempty(lapStage.before)
+            txt = sprintf(' They were then improved by exchanges within blocks (%d in the chosen design).', lapStage.moves(best));
+        end
+        result.notes{end + 1} = sprintf(['Panel mixed logit (a respondent answers %s): the search used a Laplace approximation of the panel information, ' ...
+            'and the best of %d designs was chosen on it, with more draws.%s The reported values use the panel model itself.'], unitTxt, nc, txt);
+    elseif isempty(polish)
         result.notes{end + 1} = sprintf(['Panel mixed logit (a respondent answers %s): the search used the %s surrogate; the reported ' ...
             'values and the choice among the %d best designs use the panel model itself.'], unitTxt, upper(o.PanelSurrogate), nc);
     else
@@ -442,6 +508,22 @@ bout = struct('Psi', b.Psi, 'PsiBound', b.PsiBound, 'absentLevels', height(b.abs
 if ~isempty(b.info)
     bout.informationShare = b.info.share;
     bout.leaveOneBlockOut = b.info.LOBOratio;
+end
+end
+
+function f = laplaceCriterion(C, CL, DRL, D, y, panelIdx)
+% Criterion of the panel models under the Laplace approximation, block by block.
+if strcmp(C.panelUnit, 'block') && ~isempty(y)
+    groups = arrayfun(@(b) find(y == b), unique(y(:))', 'UniformOutput', false);
+else
+    groups = {(1:size(D, 1))'};
+end
+f = zeros(1, numel(panelIdx));
+for i = 1:numel(panelIdx)
+    Mm = CL.model(panelIdx(i));
+    I = dd_lapdesign(Mm, dd_X(Mm, D), DRL(panelIdx(i)), groups);
+    Mm.lap = [];
+    f(i) = dd_crit(I, Mm, C.criterion);
 end
 end
 

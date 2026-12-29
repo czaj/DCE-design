@@ -9,8 +9,12 @@ function [D, obj, st] = dd_rowexchange(C, D, DR, o, rs, cand)
 %   level frequencies, so it only has room to work where they are not fixed.
 %   Passes repeat until one makes no replacement (at most o.MaxPasses).
 %
-%   With many prior draws the candidates are first ranked on the draws stored
-%   in cand, and the best are evaluated on all draws.
+%   As in dd_localsearch, the gradient of the objective bounds what every
+%   candidate can achieve, and only candidates that could improve the design
+%   are evaluated (for a median over prior draws and the Laplace surrogate the
+%   gradient ranks them, and the best 16*o.ScreenTop are evaluated). With many
+%   prior draws those are first ranked on the draws stored in cand, and the
+%   best are evaluated on all draws.
 
 S = C.S;
 K = C.K;
@@ -51,6 +55,12 @@ st = struct('passes', 0, 'evaluations', 0, 'moves', 0, 'timedOut', false);
 nCand = size(cand.D, 1);
 screen = ~all(cand.full(act));
 nTop = 2 * o.ScreenTop;
+exact = true;
+for m = act
+    exact = exact && isempty(C.model(m).lap) && ~strcmp(C.model(m).stat, 'median');
+end
+gC = [];                 % first-order change of the objective: adding each candidate,
+gO = zeros(S, 1);        % and taking away each row
 
 for pass = 1:o.MaxPasses
     improved = false;
@@ -71,6 +81,20 @@ for pass = 1:o.MaxPasses
                 ok = ok & ~ismember(candM{i}, hOther);
             end
         end
+        if isempty(gC) && isfinite(obj)
+            [gC, gO] = gradients();
+        end
+        if ~isempty(gC)
+            d = gC - gO(s);
+            if exact && ~screen
+                ok = ok & d < -obj * o.Tol;
+            elseif nnz(ok) > 16 * o.ScreenTop
+                d(~ok) = Inf;
+                [~, od] = mink(d, 16 * o.ScreenTop);
+                ok = false(nCand, 1);
+                ok(od) = true;
+            end
+        end
         idx = find(ok);
         if isempty(idx)
             continue
@@ -85,20 +109,48 @@ for pass = 1:o.MaxPasses
             [~, os] = sort(fs);
             idx = idx(os(1:nTop));
         end
-        f = zeros(numel(idx), 1);
-        In = cell(1, M);
-        for m = act
-            if cand.full(m)
-                In{m} = cand.I{m}(:, :, idx, :);
-            else
-                In{m} = dd_rowinfo(C.model(m), cand.X{m}(:, :, idx), DR(m));
-            end
-            f = f + w(m) * dd_crit(It{m} - Is{m}(:, :, s, :) + In{m}, C.model(m), crit);
+        % the replacements on all prior draws; where the bound is exact, the most
+        % promising first, until none of the others can be better
+        lb = [];
+        if ~isempty(gC) && exact && ~screen
+            [lb, od] = sort(obj + gC(idx) - gO(s));
+            idx = idx(od);
         end
-        st.evaluations = st.evaluations + numel(idx);
-        [fb, ib] = min(f);
+        fb = Inf;
+        c1 = 0;
+        nb = 16;
+        while c1 < numel(idx)
+            c0 = c1 + 1;
+            if ~isempty(lb)
+                if lb(c0) >= fb
+                    break
+                end
+                c1 = min(numel(idx), c1 + nb);
+                nb = 4 * nb;
+            else
+                c1 = numel(idx);
+            end
+            ii = idx(c0:c1);
+            f = zeros(numel(ii), 1);
+            Ii = cell(1, M);
+            for m = act
+                if cand.full(m)
+                    Ii{m} = cand.I{m}(:, :, ii, :);
+                else
+                    Ii{m} = dd_rowinfo(C.model(m), cand.X{m}(:, :, ii), DR(m));
+                end
+                f = f + w(m) * dd_crit(It{m} - Is{m}(:, :, s, :) + Ii{m}, C.model(m), crit);
+            end
+            st.evaluations = st.evaluations + numel(ii);
+            [fi, ii1] = min(f);
+            if fi < fb
+                fb = fi;
+                ib = ii1;
+                c = ii(ii1);
+                In = Ii;
+            end
+        end
         if fb < obj * (1 - o.Tol) || (~isfinite(obj) && isfinite(fb))
-            c = idx(ib);
             for k = 1:K
                 cnt{k}(D(s, k)) = cnt{k}(D(s, k)) - 1;
                 cnt{k}(cand.D(c, k)) = cnt{k}(cand.D(c, k)) + 1;
@@ -114,6 +166,7 @@ for pass = 1:o.MaxPasses
             obj = sum(w(act) .* fm(act));
             improved = true;
             st.moves = st.moves + 1;
+            gC = [];
         end
     end
     st.passes = pass;
@@ -121,6 +174,7 @@ for pass = 1:o.MaxPasses
         It{m} = sum(Is{m}, 3);
         fm(m) = dd_crit(It{m}, C.model(m), crit);
     end
+    gC = [];
     obj = sum(w(act) .* fm(act));
     if ~improved
         break
@@ -130,4 +184,22 @@ for pass = 1:o.MaxPasses
         break
     end
 end
+
+    function [a, b] = gradients()
+        a = zeros(nCand, 1);
+        b = zeros(S, 1);
+        for mm = act
+            Gm = dd_critgrad(It{mm}, C.model(mm), crit);
+            if isempty(Gm)
+                a = [];
+                return
+            end
+            p = size(Gm, 1);
+            R = size(Gm, 3);
+            b = b + w(mm) * reshape(sum(pagemtimes(reshape(Gm, 1, p * p, R), reshape(Is{mm}, p * p, S, R)), 3), S, 1);
+            rr = cand.rsub{mm};
+            Rc = numel(rr);
+            a = a + w(mm) * R / Rc * reshape(sum(pagemtimes(reshape(Gm(:, :, rr), 1, p * p, Rc), reshape(cand.I{mm}, p * p, nCand, Rc)), 3), nCand, 1);
+        end
+    end
 end

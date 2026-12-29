@@ -15,7 +15,16 @@ for m = 1:C.M
     if ~strcmp(Mm.type, 'rppanel')
         continue
     end
-    if strcmp(o.PanelSurrogate, 'rp')
+    if strcmp(o.PanelSurrogate, 'laplace')
+        Mm.type = 'mnl';                 % task informations are those of a multinomial logit, at draws of the coefficients
+        units = 1;
+        if strcmp(C.panelUnit, 'block') && C.B > 1
+            units = C.B;
+        end
+        c = [1 1 1/sqrt(3) 1/sqrt(6)];
+        Mm.lap = struct('units', units, 'c', reshape(c(Mm.rdist(Mm.ridx)), [], 1), 't', [], 'nOut', 1, ...
+            'nIn', o.LaplaceDraws, 'nOutMax', o.PanelBayesDraws);
+    elseif strcmp(o.PanelSurrogate, 'rp')
         Mm.type = 'rp';
     else
         Mm.type = 'mnl';

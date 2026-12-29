@@ -1,4 +1,4 @@
-function [D, st] = dd_panelpolish(C, D, y, o, scale)
+function [D, st] = dd_panelpolish(C, D, y, o, scale, Cs, DRs)
 %DD_PANELPOLISH Improve a blocked design on the objective with the panel model itself. Internal.
 %   The search of dd_localsearch needs models that add up over choice tasks,
 %   so a panel mixed logit enters it through a surrogate. This stage works on
@@ -11,11 +11,16 @@ function [D, st] = dd_panelpolish(C, D, y, o, scale)
 %   A move is applied as soon as it lowers the objective; passes repeat until
 %   none does, o.PanelPolish passes have run, or o.MaxTime is reached.
 %
-%   Panel models are evaluated at their prior means in this stage. With
+%   With Cs and DRs (from dd_searchmodel and dd_draws, surrogate 'laplace') the
+%   panel information is the Laplace approximation, block by block, which is
+%   fast and has no simulation noise. scale(m) then also turns the approximate
+%   criterion of model m into the units of the panel criterion.
+%
+%   Otherwise panel models are evaluated at their prior means in this stage. With
 %   scale, the model criteria use the same references as candidate selection.
 %   Where a block has too many choice sequences to list, they are simulated:
 %   moves are screened on o.PanelRespondents respondents and those that lower
-%   the objective are confirmed on o.EvalPanelRespondents others before they
+%   the objective are confirmed on up to four times as many others before they
 %   are applied (st.confirmed). st.before and st.after are the criteria of the
 %   models on the sample that decides (the confirming one, if there is one).
 
@@ -29,8 +34,14 @@ for m = act
         Cp.model(m).stat = 'fixed';
     end
 end
-DR = dd_draws(Cp, o.BayesDraws, o.RandomDraws, o.Seed, o.DrawType, o.PanelRespondents, ...
-    o.PanelDraws * strcmp(o.PanelIntegration, 'importance'));
+lap = nargin > 5 && ~isempty(Cs);
+if lap
+    Cp = Cs;
+    DR = DRs;
+else
+    DR = dd_draws(Cp, o.BayesDraws, o.RandomDraws, o.Seed, o.DrawType, o.PanelRespondents, ...
+        o.PanelDraws * strcmp(o.PanelIntegration, 'importance'));
+end
 S = size(D, 1);
 K = C.K;
 blocks = unique(y(:))';
@@ -54,32 +65,32 @@ It = cell(1, M);
 f = zeros(M, 1);
 for m = act
     Mm = Cp.model(m);
-    isPanel(m) = strcmp(Mm.type, 'rppanel');
+    isPanel(m) = strcmp(C.model(m).type, 'rppanel');
     X{m} = dd_X(Mm, D);
     if isPanel(m)
-        Ig{m} = zeros(Mm.Pt, Mm.Pt, numel(grpRows));
         for g = 1:numel(grpRows)
-            Ig{m}(:, :, g) = dd_panelinfo(Mm, X{m}(:, :, grpRows{g}), DR(m), 1, o.PanelExactMax);
+            Ig{m}(:, :, g, :) = groupInfo(m, X{m}(:, :, grpRows{g}));
         end
         It{m} = sum(Ig{m}, 3);
     else
         Is{m} = dd_rowinfo(Mm, X{m}, DR(m));
         It{m} = sum(Is{m}, 3);
     end
-    f(m) = dd_crit(It{m}, Mm, crit);
+    f(m) = critOf(m, It{m});
 end
 obj = sum(w(act) .* f(act) ./ scale(act));
 
 % Where the choice sequences of a block are simulated, a move that lowers the
 % objective on the o.PanelRespondents respondents of the search is confirmed
-% on a larger sample (o.EvalPanelRespondents other respondents) before it is
+% on a larger sample of other respondents before it is
 % applied: with few respondents the search would otherwise fit their sample.
 Jalt = size(X{act(1)}, 1);
-confirm = any(isPanel) && o.EvalPanelRespondents > o.PanelRespondents && ...
+nConfirm = min(o.EvalPanelRespondents, 4 * o.PanelRespondents);
+confirm = ~lap && any(isPanel) && nConfirm > o.PanelRespondents && ...
     any(cellfun(@(g) Jalt^numel(g) > o.PanelExactMax, grpRows));
 fc = f;
 if confirm
-    DRc = dd_draws(Cp, o.BayesDraws, o.RandomDraws, o.Seed + 4409, o.DrawType, o.EvalPanelRespondents, ...
+    DRc = dd_draws(Cp, o.BayesDraws, o.RandomDraws, o.Seed + 4409, o.DrawType, nConfirm, ...
         o.PanelDraws * strcmp(o.PanelIntegration, 'importance'));
     Igc = cell(1, M);
     Itc = cell(1, M);
@@ -101,7 +112,11 @@ end
 rs = RandStream('mrg32k3a', 'Seed', o.Seed);
 rs.Substream = 9001;
 
-for pass = 1:o.PanelPolish
+maxPass = o.PanelPolish;
+if lap
+    maxPass = o.MaxPasses;
+end
+for pass = 1:maxPass
     improved = false;
     for b = randperm(rs, numel(blocks))
         rb = rowsOf{b};
@@ -138,13 +153,13 @@ for pass = 1:o.PanelPolish
                         g = grpOf(s1);
                         Xg = X{m};
                         Xg(:, :, [s1 s2]) = Xn{m};
-                        new{m} = dd_panelinfo(Mm, Xg(:, :, grpRows{g}), DR(m), 1, o.PanelExactMax);
-                        Itn{m} = It{m} - Ig{m}(:, :, g) + new{m};
+                        new{m} = groupInfo(m, Xg(:, :, grpRows{g}));
+                        Itn{m} = It{m} - Ig{m}(:, :, g, :) + new{m};
                     else
                         new{m} = dd_rowinfo(Mm, Xn{m}, DR(m));
                         Itn{m} = It{m} - Is{m}(:, :, s1, :) - Is{m}(:, :, s2, :) + sum(new{m}, 3);
                     end
-                    fn(m) = dd_crit(Itn{m}, Mm, crit);
+                    fn(m) = critOf(m, Itn{m});
                 end
                 st.evaluations = st.evaluations + 1;
                 objn = sum(w(act) .* fn(act) ./ scale(act));
@@ -181,7 +196,7 @@ for pass = 1:o.PanelPolish
                     end
                     X{m}(:, :, [s1 s2]) = Xn{m};
                     if isPanel(m)
-                        Ig{m}(:, :, grpOf(s1)) = new{m};
+                        Ig{m}(:, :, grpOf(s1), :) = new{m};
                         if confirm
                             Igc{m}(:, :, grpOf(s1)) = newc{m};
                             Itc{m} = Itcn{m};
@@ -213,4 +228,19 @@ for pass = 1:o.PanelPolish
     end
 end
 st.after = fc';
+
+    function I = groupInfo(m, Xg)
+        % information of the respondents who answer the tasks Xg
+        if lap
+            I = dd_lapdesign(Cp.model(m), Xg, DR(m), {1:size(Xg, 3)});
+        else
+            I = dd_panelinfo(Cp.model(m), Xg, DR(m), 1, o.PanelExactMax);
+        end
+    end
+
+    function v = critOf(m, I)
+        Mc = Cp.model(m);
+        Mc.lap = [];                 % I already is the information of means and spreads
+        v = dd_crit(I, Mc, crit);
+    end
 end

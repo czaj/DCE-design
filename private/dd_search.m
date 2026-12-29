@@ -1,9 +1,19 @@
 function [cand, log, nLeftOut] = dd_search(C, DR, o, D0, nRestarts, pool)
 %DD_SEARCH Multi-start search. Internal.
-%   Each start: a random feasible design (start 1 uses D0 when given), a local
-%   optimisation, then o.Kicks rounds of perturbation and re-optimisation.
-%   Start r draws from substream r of one generator, so the result does not
-%   depend on whether the starts run in parallel.
+%   1. Each start: a random feasible design (start 1 uses D0 when given) and a
+%      local optimisation.
+%   2. The best starts go on: the design is perturbed by a few random
+%      exchanges, optimised again, and kept if it is better (iterated local
+%      search). The four best designs get a quarter of o.Kicks such rounds, the
+%      two that are then best another quarter, and the best of all the rest; each
+%      stage ends early when half of its rounds in a row bring nothing.
+%      Local optima are many and the good ones lie close to each other, so the
+%      same time spent on new random starts gains much less.
+%   3. The o.Candidates best designs are optimised once more, now with a look
+%      at every move that could still improve them (see dd_localsearch).
+%   Every start, and every start in every stage of 2, draws from its own
+%   substream of one generator, so the result does not depend on whether they
+%   run in parallel.
 %
 %   The local optimisation follows o.method:
 %     'swap'         exchanges within columns and level changes (dd_localsearch)
@@ -63,27 +73,8 @@ parfor (r = 1:nRestarts, nW)
         notBuilt{r} = err;
         continue
     end
-    [D, f, s] = optimise(C, D, DR, o, rs, pool);
-    kicks = 0;
-    for q = 1:o.Kicks
-        if posixtime(datetime('now')) > o.deadline
-            s.timedOut = true;          % the remaining kicks are dropped
-            break
-        end
-        D2 = dd_kick(C, D, rs, o.KickSize);
-        [D2, f2, s2] = optimise(C, D2, DR, o, rs, pool);
-        s.evaluations = s.evaluations + s2.evaluations;
-        s.passes = s.passes + s2.passes;
-        s.moves = s.moves + s2.moves;
-        s.rowMoves = s.rowMoves + s2.rowMoves;
-        s.timedOut = s.timedOut || s2.timedOut;
-        kicks = kicks + 1;
-        if f2 < f * (1 - o.Tol)
-            D = D2;
-            f = f2;
-        end
-    end
-    s.kicks = kicks;
+    [D, f, s] = optimise(C, D, DR, o, rs, pool, {}, true);
+    s.kicks = 0;
     s.seconds = toc(tStart);
     s.objective = f;
     Dall{r} = D;
@@ -101,21 +92,48 @@ if nLeftOut == nRestarts
     end
     rethrow(notBuilt{1});
 end
-log = [st{:}];
-[fs, ord] = sort(fall);
-cand = struct('D', {}, 'f', {});
-seen = {};
-for i = 1:nRestarts
-    if ~isfinite(fs(i))
+% ---- iterated local search from the best starts
+stage = diff(round(o.Kicks * [0 0.25 0.5 1]));
+for q = 1:3
+    if stage(q) == 0
         continue
     end
-    Dsorted = sortrows(Dall{ord(i)});
-    if any(cellfun(@(q) isequal(q, Dsorted), seen))
-        continue
+    go = distinctBest(Dall, fall, 2^(3 - q));
+    Dq = Dall(go);
+    fq = fall(go);
+    sq = st(go);
+    parfor (i = 1:numel(go), nW)
+        rs = RandStream('mrg32k3a', 'Seed', o.Seed); %#ok<PFBNS>
+        rs.Substream = 1e6 * q + go(i);
+        [Dq{i}, fq(i), sq{i}] = kickRounds(C, Dq{i}, fq(i), sq{i}, DR, o, rs, pool, stage(q));
     end
-    seen{end + 1} = Dsorted; %#ok<AGROW>
-    cand(end + 1) = struct('D', Dall{ord(i)}, 'f', fs(i)); %#ok<AGROW>
+    Dall(go) = Dq;
+    fall(go) = fq;
+    st(go) = sq;
+    if ~isempty(ck)
+        for i = 1:numel(go)
+            saveCheckpoint(ck, go(i), Dq{i}, fq(i));
+        end
+    end
 end
+% ---- the best designs, with a look at every move that could still improve them
+go = distinctBest(Dall, fall, o.Candidates);
+Dq = Dall(go);
+fq = fall(go);
+sq = st(go);
+parfor (i = 1:numel(go), nW)
+    rs = RandStream('mrg32k3a', 'Seed', o.Seed); %#ok<PFBNS>
+    rs.Substream = 4e6 + go(i);
+    [Dq{i}, fq(i), s] = optimise(C, Dq{i}, DR, o, rs, pool, {}, false);
+    sq{i} = addUp(sq{i}, s);
+    sq{i}.objective = fq(i);
+end
+Dall(go) = Dq;
+fall(go) = fq;
+st(go) = sq;
+log = [st{:}];
+ord = distinctBest(Dall, fall, nRestarts);
+cand = struct('D', Dall(ord)', 'f', num2cell(fall(ord))');
 if isempty(cand)
     dd_err('search:notIdentified', ['No start produced a design that identifies all parameters. ' ...
         'Check for parameters without variation across alternatives (for example a main effect of a scenario variable), ' ...
@@ -142,13 +160,57 @@ catch err
 end
 end
 
-function [D, f, s] = optimise(C, D, DR, o, rs, pool)
+function ord = distinctBest(Dall, fall, n)
+% The (at most) n starts with the best distinct designs, best first.
+[fs, all] = sort(fall);
+seen = {};
+ord = zeros(0, 1);
+for i = 1:numel(all)
+    if ~isfinite(fs(i)) || numel(ord) == n
+        break
+    end
+    Dsorted = sortrows(Dall{all(i)});
+    if ~any(cellfun(@(q) isequal(q, Dsorted), seen))
+        seen{end + 1} = Dsorted; %#ok<AGROW>
+        ord(end + 1, 1) = all(i); %#ok<AGROW>
+    end
+end
+end
+
+function [D, f, s] = kickRounds(C, D, f, s, DR, o, rs, pool, n)
+% At most n rounds of perturbation and re-optimisation; the better design is
+% kept. Half of the rounds (at least 15) in a row without a gain end them.
+tStart = tic;
+cache = {};
+idle = 0;
+for q = 1:n
+    if posixtime(datetime('now')) > o.deadline
+        s.timedOut = true;          % the remaining rounds are dropped
+        break
+    end
+    [D2, f2, s2, cache] = optimise(C, dd_kick(C, D, rs, o.KickSize), DR, o, rs, pool, cache, true);
+    s = addUp(s, s2);
+    s.kicks = s.kicks + 1;
+    idle = idle + 1;
+    if f2 < f * (1 - o.Tol)
+        D = D2;
+        f = f2;
+        idle = 0;
+    elseif idle >= max(15, n / 2)
+        break
+    end
+end
+s.seconds = s.seconds + toc(tStart);
+s.objective = f;
+end
+
+function [D, f, s, cache] = optimise(C, D, DR, o, rs, pool, cache, quick)
 s = struct('passes', 0, 'evaluations', 0, 'moves', 0, 'timedOut', false, 'rowMoves', 0);
 useSwap = ~strcmp(o.method, 'rowexchange');
 useRow = ~isempty(pool) && ~strcmp(o.method, 'swap');
 f = Inf;
 if useSwap
-    [D, f, a] = dd_localsearch(C, D, DR, o, rs);
+    [D, f, a, cache] = dd_localsearch(C, D, DR, o, rs, cache, quick);
     s = accumulate(s, a, false);
 end
 if useRow
@@ -158,13 +220,21 @@ if useRow
         if b.moves == 0 || ~useSwap || s.timedOut
             break
         end
-        [D, f, a] = dd_localsearch(C, D, DR, o, rs);
+        [D, f, a, cache] = dd_localsearch(C, D, DR, o, rs, cache, quick);
         s = accumulate(s, a, false);
         if a.moves == 0 || s.timedOut
             break
         end
     end
 end
+end
+
+function s = addUp(s, s2)
+s.evaluations = s.evaluations + s2.evaluations;
+s.passes = s.passes + s2.passes;
+s.moves = s.moves + s2.moves;
+s.rowMoves = s.rowMoves + s2.rowMoves;
+s.timedOut = s.timedOut || s2.timedOut;
 end
 
 function s = accumulate(s, a, isRow)
