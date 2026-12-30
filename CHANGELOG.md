@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.0 (unreleased)
+## 0.4.0 (2026-12-30)
 
 Results that change for the same specification and seed: **`dce_design` finds other,
 as a rule better designs**. The D-errors reported for a given design are the same as in
