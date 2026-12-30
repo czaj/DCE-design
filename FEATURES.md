@@ -1,6 +1,6 @@
 # Features: this toolbox, Ngene and other design software
 
-Version 0.4.0, 2026-12-30. Ngene is software of ChoiceMetrics; this toolbox is independent of it and of the other packages named here. Sources: the Ngene 1.4 manual and Ngene Online syntax reference; the documentation of idefix 1.1.0, spdesign 0.0.8, cbcTools 0.7.1, the SAS `%ChoicEff` / `%MktBlock` macros, Stata `dcreate`, JMP Choice Design, Sawtooth CBC, choicedesign (Python) and DCEDesignSA; and the papers listed at the end.
+Version 0.5.0, 2026-12-31. Ngene is software of ChoiceMetrics; this toolbox is independent of it and of the other packages named here. Sources: the Ngene 1.4 manual and Ngene Online syntax reference; the documentation of idefix 1.1.0, spdesign 0.0.8, cbcTools 0.7.1, the SAS `%ChoicEff` / `%MktBlock` macros, Stata `dcreate`, JMP Choice Design, Sawtooth CBC, choicedesign (Python) and DCEDesignSA; and the papers listed at the end.
 
 ## Compared with Ngene 1.4
 
@@ -28,6 +28,9 @@ Version 0.4.0, 2026-12-30. Ngene is software of ChoiceMetrics; this toolbox is i
 | **Full factorial** | `;fact`, all rows or a random fraction, with `;reject` / `;require`; cannot be blocked | `dce_full`: all tasks or all feasible distinct tasks, or a random fraction; blocked and evaluated |
 | **Orthogonal designs** | `;orth = sim`, `seq`, `seq2`, `ood`; orthogonal blocking column | `dce_orthogonal`: simultaneous and sequential, arrays of strength 2 with mixed levels found by search (Xu 2002), rows raised to the first size with an array, blocks as a column of the array where possible. No optimal orthogonal-in-the-differences designs (`ood`). |
 | **Advice** | warnings on syntax and on level balance | `dce_advise`: size of the problem and time of an exhaustive search, rows and blocks against level balance, observations per parameter, priors, constraints, weakest parameter and sample size, agreement of starts, lower bound on the D-error and the design's efficiency against it |
+| **Checks of the specification** | syntax | every coefficient read back in one sentence (level, base level, prior, effect over the range of the attribute); warnings for a prior in an implausible unit, a positive cost coefficient and coefficients that no design can tell apart, with their names; errors that name the field for values of the wrong type |
+| **Simulation** | not in the manual | `dce_simulate`: simulated respondents answer the design, the multinomial logit is estimated; bias, standard errors, power and the spread of the willingness to pay for a given number of respondents, also for true coefficients other than the priors |
+| **Sample size** | S-estimates per parameter | S-estimates per parameter and the respondents they mean for the blocked design (`result.sampleSize`) |
 | **Not in this toolbox** | pivot designs, covariates and segments (`;fisher`), availability and partial-profile designs through candidate files, optimal orthogonal-in-the-differences designs, continuous levels (Nelder-Mead), fold-over | — |
 | **Reproducibility** | draw seeds and algorithm-specific stopping rules | a seed fixes the starts and draws for the selected draw method; store the exact call and versions, and use fixed effort for replay |
 | **Automation** | GUI only | functions and a command-line entry (`dce_cli`: JSON in, JSON out) |
@@ -50,16 +53,35 @@ Ngene scripts are read by `dce_ngene`. It keeps the script's content and the bas
 | Zhang, Mandal & Stufken (2017) | approximations of the panel information matrix (importance sampling, Laplace, joint sampling) and how they rank designs | the idea of searching on a Laplace approximation; the default panel surrogate |
 | Bliemer, Rose & Chorus (2017) | dominance from prior signs; row-based search handles task constraints | the dominance rule (tested on their four designs) |
 
+## The other tools at the end of 2026
+
+Checked on 2026-12-30 from the pages named; what a page does not mention is reported as missing, which can be wrong.
+
+| Tool | Version | Has, and this toolbox does not | Lacks, and this toolbox has |
+|---|---|---|---|
+| Ngene Online | browser version of 2025 (manual of 2025-07-29); Ngene 1.4 for the desktop gets no further updates | S-error and WTP (C-error) as objectives and weighted sums of criteria; random regret; error components; pivot designs; segments with optimised shares; covariates; Gaussian quadrature and MLHS draws; choice-task mock-ups; a link to SurveyEngine | lognormal and triangular coefficients; the panel criterion by block (the manual says that blocking is ignored in panel models); a lower bound on the D-error; simulation; a command line |
+| idefix (R) | 1.1.0 (2025-03-13) | individually adaptive designs during the survey (SeqMOD, SeqCEA, SeqKL); a survey application; an option for overlapping attributes | designs for mixed logit models, constraints by expression, dominance, blocking by balance |
+| spdesign (R) | 0.0.8 (2026-10-30) | C-error and S-error as the objective | models other than the multinomial logit, several models, dominance |
+| cbcTools (R) | 0.7.1 (2025-10-20) | power by simulation with plots; priors with correlated random parameters; designs made respondent by respondent | an information matrix for mixed logit models, A-error, a bound |
+| JMP | 19.2 | partial profiles as an option; a multivariate normal prior with covariances; a documented route from pilot to main design | mixed logit, constraints by expression |
+| Sawtooth Lighthouse Studio | 9.17.4 (December 2026) | many questionnaire versions; partial profiles; adaptive CBC; thresholds for standard errors of simulated answers | priors and efficient designs |
+| choicedesign (Python) | 1.1.0 (2026-05-20) | C-error | mixed logit, several models |
+
+Sources: choice-metrics.com (features, pricing, manual of Ngene Online, forum), CRAN pages and vignettes of idefix, spdesign and cbcTools, the JMP 19.2 help on choice designs, the Sawtooth Lighthouse Studio and Discover help, pypi.org/project/choicedesign.
+
 ## Possible extensions
 
 In rough order of usefulness for the designs made here:
 
-1. Panel models: exchanges between blocks in the block-by-block stage (now only within blocks, to keep the blocks' level balance); a second-order control variate for uniform and triangular coefficients (now first order; normal and lognormal coefficients have the exact one); less simulation noise in the reported panel D-error.
-2. Speed for models with many parameters: exact evaluation of a move through the matrix determinant lemma (a move changes the information by a matrix of low rank). GPU evaluation of the batches.
-3. C-error (WTP) and S-estimate as objectives.
-4. Dominance checks that involve a status-quo alternative; partial profiles and overlap constraints.
-5. Optimal orthogonal-in-the-differences designs; orthogonal arrays from a catalogue for sizes where the search does not find one.
-6. Error components; pivot designs; covariates and segments.
+1. A runtime without MATLAB: the same specification, self-test and task set (`tests/ai_tasks`) for a free language, or a compiled program; most AI agents in the cloud have no MATLAB.
+2. C-error (WTP) and the number of respondents (S-estimate) as objectives, and weighted sums of criteria; the WTP is reported by `dce_simulate` only.
+3. Update after a pilot: priors with covariances taken from the estimation output, the old cards as the start; designs that hold over a grid of shifted priors.
+4. Speed of the inner loop for small problems (a compiled kernel or fewer interpreted calls per move), and exact evaluation of a move through the matrix determinant lemma for models with many parameters.
+5. Panel models: exchanges between blocks in the block-by-block stage (now only within blocks, to keep the blocks' level balance); a second-order control variate for uniform and triangular coefficients (now first order; normal and lognormal coefficients have the exact one).
+6. Partial profiles and overlap constraints; export of cards to survey tools.
+7. A tighter lower bound on the D-error (with level balance, for Bayesian priors and for more than 5000 feasible tasks).
+8. Optimal orthogonal-in-the-differences designs; orthogonal arrays from a catalogue for sizes where the search does not find one.
+9. Error components; pivot designs; covariates and segments.
 
 ## References
 

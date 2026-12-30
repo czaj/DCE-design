@@ -108,7 +108,7 @@ if strcmp(o.Schedule, 'halving')
         parfor (i = 1:numel(go), nW)
             rs = RandStream('mrg32k3a', 'Seed', o.Seed); %#ok<PFBNS>
             rs.Substream = 1e6 * q + go(i);
-            [Dq{i}, fq(i), sq{i}] = kickRounds(C, Dq{i}, fq(i), sq{i}, DR, o, rs, pool, stage(q), 0, max(15, stage(q) / 2), false);
+            [Dq{i}, fq(i), sq{i}] = kickRounds(C, Dq{i}, fq(i), sq{i}, DR, o, rs, pool, stage(q), 0, max(15, stage(q) / 2));
         end
         Dall(go) = Dq;
         fall(go) = fq;
@@ -128,8 +128,8 @@ elseif o.Kicks > 0
     %    have very likely found the same, best design: the search stops;
     %  - every third batch the worst chain is dropped, down to two, so that the
     %    end is reached by two independent chains and not by one;
-    %  - a chain that has not improved for idleMax rounds rests; its
-    %    perturbations had grown from o.KickSize exchanges to o.KickSize + 2;
+    %  - a chain that has not improved for idleMax rounds rests (larger
+    %    perturbations for such chains were tried and gave worse designs);
     %  - when the rounds are used up and the best chain was still improving, the
     %    search goes on (at most o.Extend times half of the rounds again).
     % The total number of rounds is that of the 'halving' schedule, 2 * o.Kicks.
@@ -154,7 +154,7 @@ elseif o.Kicks > 0
         parfor (i = 1:numel(active), nW)
             rs = RandStream('mrg32k3a', 'Seed', o.Seed); %#ok<PFBNS>
             rs.Substream = 1e6 * rnd + active(i);
-            [Dq{i}, fq(i), sq{i}, iq(i)] = kickRounds(C, Dq{i}, fq(i), sq{i}, DR, o, rs, pool, batch, iq(i), idleMax, o.KickGrow);
+            [Dq{i}, fq(i), sq{i}, iq(i)] = kickRounds(C, Dq{i}, fq(i), sq{i}, DR, o, rs, pool, batch, iq(i), idleMax);
         end
         Dall(active) = Dq;
         fall(active) = fq;
@@ -249,11 +249,10 @@ for i = 1:numel(all)
 end
 end
 
-function [D, f, s, idle] = kickRounds(C, D, f, s, DR, o, rs, pool, n, idle, idleMax, grow)
+function [D, f, s, idle] = kickRounds(C, D, f, s, DR, o, rs, pool, n, idle, idleMax)
 % At most n rounds of perturbation and re-optimisation; the better design is
 % kept. idle counts the rounds since the last gain (carried from batch to
-% batch); idleMax of them in a row end the rounds. With grow, the perturbation
-% has one exchange more after every third of idleMax rounds without a gain.
+% batch); idleMax of them in a row end the rounds.
 tStart = tic;
 cache = {};
 for q = 1:n
@@ -261,11 +260,7 @@ for q = 1:n
         s.timedOut = true;          % the remaining rounds are dropped
         break
     end
-    ks = o.KickSize;
-    if grow
-        ks = ks + min(2, floor(3 * idle / idleMax));
-    end
-    [D2, f2, s2, cache] = optimise(C, dd_kick(C, D, rs, ks), DR, o, rs, pool, cache, true);
+    [D2, f2, s2, cache] = optimise(C, dd_kick(C, D, rs, o.KickSize), DR, o, rs, pool, cache, true);
     s = addUp(s, s2);
     s.kicks = s.kicks + 1;
     idle = idle + 1;

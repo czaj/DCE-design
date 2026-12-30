@@ -1,5 +1,67 @@
 # Changelog
 
+## 0.5.0 (not released; branch review-fable, 2026-12-31)
+
+Results that change for the same specification and seed:
+
+- **`dce_design` shares the rounds of the search differently** (`Schedule = 'adaptive'`,
+  the new default) and so finds other designs. SCHEDULE_SENTENCE
+  `'Schedule', 'halving'` gives the search, and the designs, of version 0.4.0.
+- **Panel D-errors of designs whose blocks have few choice sequences** (all sequences
+  listed, for example 4 binary or 6 three-way choices per respondent) are computed with
+  more draws per sequence, up to 2048 per set instead of 64. With 16 sequences per block
+  the value of version 0.4.0 moved by up to 1.2% with the order of the rows inside the
+  blocks and by 0.4% with the seed, around the value that 20,000 plain draws give
+  (0.33949); it now moves by 0.2% and 0.03% (0.33942). Other D-errors are unchanged.
+- **`altLevels` for an attribute with one level in `attributes`** are used. They were
+  ignored without a word: the attribute stayed a constant in every alternative.
+- **A status quo named in a `dominance` list** is compared with the designed
+  alternatives: a task in which a programme is no better on any attribute is excluded.
+  Such a list had no effect on alternatives without designed columns.
+
+New:
+
+- **`dce_check` reads every coefficient back in one sentence** (level, base level, prior,
+  and by how much the prior moves utility over the range of the attribute; field
+  `reading`), and the advice warns about a prior that moves utility by more than 6 over
+  its range (units), a positive prior of a cost-like coefficient (sign), constants that
+  are kept out of the criterion, and coefficients that no design can tell apart. The
+  last are named with the combination of regressors that is the same in every
+  alternative, and `dce_design` stops with that message before it searches.
+- **`dce_cli(spec, '', 'Check', true)`**: the same as JSON (`mode`, `models.reading`,
+  `warnings`), without a search and without files. `DCE_RESULT` of a design run has
+  `warnings`, `sampleSize` and, for panel models, `simulationSE`.
+- **`result.sampleSize`**: respondents for a t-ratio of 1.96 on every parameter with a
+  non-zero prior (replications of the design times the blocks), with the weakest
+  parameter; also a line of the report.
+- **`dce_simulate`** and `dce_cli(..., 'Simulate', true)`: simulated respondents answer
+  the design and a multinomial logit is estimated on their choices: bias, standard
+  errors, power and coverage for a number of respondents, the distribution of the
+  willingness to pay (`'Cost'`), true coefficients other than the priors (`'Truth'`),
+  and the simulated choices as data (`'Data'`), also drawn from a mixed logit.
+- **Simulation error of a panel D-error**: `models(m).panelIntegration.se`, the standard
+  error of the D-error at the prior means relative to its value, in the report, in
+  `DCE_RESULT` and, above 1%, in the advice. It is on the safe side: with 2000 and 8000
+  simulated respondents it was 1.5% and 0.7% where the spread over seeds was 1.1% and 0.4%.
+- **Advice** counts the tasks in which a designed alternative is no better than a fixed
+  one (status quo) on any attribute, and names the `dominance` list that excludes them.
+- **`tests/ai_tasks`**: 26 requests as a researcher writes them, each with a gold
+  specification, and a checker for what an AI agent delivers.
+- `result.search.schedule`: batches, rounds, whether two chains agreed. Options
+  `Schedule` and `Extend`.
+
+Fixed:
+
+- Values of the wrong type in a specification (`"blocks": "3"`, `"fixed": {"sq": 0}`,
+  `"unique": "false"`, `"dominance": [1, 2]` and others) are `dce:spec:*` errors that
+  name the field. They were MATLAB errors without an identifier, or were read as
+  something else (`"weights": "1"` as 49, a numeric dominance list as "no dominance
+  check").
+- An attribute may have the name of a MATLAB keyword (`end`).
+- `dce:search:infeasible` without any constraint says that the levels give too few
+  distinct tasks; it said "excluded by: )".
+- The AI guide (`AGENTS.md`) describes the route from a description of the study to the
+  cards and lists the mistakes that pass without an error.
 ## 0.4.0 (2026-12-30)
 
 Results that change for the same specification and seed: **`dce_design` finds other,

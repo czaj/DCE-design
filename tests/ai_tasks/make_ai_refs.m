@@ -32,6 +32,9 @@ for i = 1:numel(tasks)
             gold = t.gold;
         end
         switch ex.kind
+            case 'unidentified'
+                note = 'no reference: the request cannot be estimated as stated'; %#ok<NASGU>
+                save(out, 'note');
             case 'infeasible'
                 try
                     dce_design(gold, 'Verbose', 0);

@@ -1,8 +1,8 @@
 # Design specification
 
-A specification is a MATLAB struct or a JSON file with the same fields. `dce_check(spec)` validates it and prints how it is read; `dce_design(spec)` searches for the design; `dce_evaluate(spec, design)` evaluates an existing one. An Ngene script can be used instead (see [Ngene scripts](#ngene-scripts)).
+A specification is a MATLAB struct or a JSON file with the same fields. `dce_check(spec)` validates it and prints how it is read (`dce_cli(file, '', 'Check', true)` gives the same as JSON); `dce_design(spec)` searches for the design; `dce_evaluate(spec, design)` evaluates an existing one. An Ngene script can be used instead (see [Ngene scripts](#ngene-scripts)).
 
-Unknown fields are errors, so a typo cannot be ignored silently.
+Unknown fields are errors, so a typo cannot be ignored silently. So are values of the wrong type (text where a number is expected, a list where a struct is): the message names the field.
 
 ## Minimal example
 
@@ -67,7 +67,7 @@ The same as JSON:
 | `rows` | yes | Number of choice tasks in the design. Not needed for `type = 'full'`; a lower bound for orthogonal designs. |
 | `blocks` | no | Number of blocks; each respondent answers one. Default 1. |
 | `attributes` | yes | `name -> vector of levels` (numbers). An attribute with one level is a constant. A level of a range such as `0.1:0.1:0.5` is read as the decimal it stands for (0.3, not 0.30000000000000004), so that constraints on it hold. |
-| `altLevels` | no | `alternative -> attribute -> levels`, when an alternative uses other levels than `attributes`. For a dummy or effects coded attribute they must be among the levels in `attributes` (the coefficients belong to those). |
+| `altLevels` | no | `alternative -> attribute -> levels`, when an alternative uses other levels than `attributes`. For a dummy or effects coded attribute they must be among the levels in `attributes` (the coefficients belong to those). An attribute with one level in `attributes` varies in the alternatives that `altLevels` gives levels of their own. |
 | `fixed` | no | `alternative -> attribute -> value`: the attribute is constant in that alternative (status quo, opt-out). |
 | `scenario` | no | Attributes that describe the choice context: one design column shared by all alternatives. |
 | `base` | no | `attribute -> level`: base level for dummy and effects coding. Default: the **first** level listed. |
@@ -80,7 +80,7 @@ The same as JSON:
 | `excludeMode` | no | `'nuisance'` (default): excluded parameters are estimated, the criterion uses the covariance block of the others. `'known'`: they are treated as known, so they have no standard error, and the standard errors and sample sizes of the others are smaller than when they are estimated. |
 | `reject` | no | Expressions; a task is infeasible if any is true. |
 | `require` | no | Expressions; a task is infeasible unless all are true. |
-| `dominance` | no | `'auto'` (default), `true`, `false`, or a list of alternatives. See [Dominance](#dominance-identical-alternatives-repeated-tasks). |
+| `dominance` | no | `'auto'` (default), `true`, `false`, or a list of alternatives, which may include a status quo. See [Dominance](#dominance-identical-alternatives-repeated-tasks). |
 | `maxProb` | no | Reject tasks in which one alternative's choice probability exceeds this. The probability is that of the first model, computed as a multinomial logit at the prior means of its coefficients. For a mixed logit this is as a rule more extreme than the reported `maxProbability`, which averages over the random coefficients; the wider the spreads, the larger the difference. |
 | `balance` | no | `'strict'` (default): every level of a column appears equally often (as equally as the number of rows allows). `'none'`: no restriction. |
 | `frequency` | no | `attribute -> struct` with `exact`, or `min` and/or `max` (one number, or one per level): overrides `balance` for that attribute. A struct under the name of an alternative, `"price": {"altB": {"exact": [4, 6, 8]}}`, holds for that alternative only. |
@@ -126,7 +126,7 @@ A utility is a sum of terms `parameter[.coding] * attribute * attribute ...`.
 
 A parameter without a prior gets 0, and the result says so. A design optimised with zero priors treats the attribute as irrelevant to choice; a dominance check cannot rank its levels. (Not so for a lognormal random coefficient: its prior is the mean of the underlying normal, and 0 stands for a coefficient of ± 1.)
 
-`dce_check` prints the table coefficient / level / base / prior. Read it once for every new specification: a prior attached to the wrong level is the most common error in design work.
+`dce_check` prints the table coefficient / level / base / prior and, below it, one sentence per coefficient (the field `reading` of its output): what the coefficient multiplies, against which base level, its prior and by how much the prior moves utility between the lowest and the highest value of the attribute. Read it once for every new specification: a prior attached to the wrong level or given in the wrong unit is the most common error in design work. A prior that moves utility by more than 6 over the range of its attribute and a positive prior of a coefficient with a cost-like name (cost, price, fee, tax, ...) are warnings. A prior is per unit of the attribute as its levels are written in the specification.
 
 ### Random coefficients (`rp`, `rppanel`)
 
@@ -174,7 +174,7 @@ Constraints and level frequencies are both hard. If they cannot be met together,
 
 ### Dominance, identical alternatives, repeated tasks
 
-With `dominance = 'auto'`, alternatives with the same utility structure and the same attributes are compared: a task is excluded if one of them is at least as good on every attribute and better on one, or if two are identical. An attribute that is fixed (in `fixed`, or by having one level) counts like the others: two alternatives with different fixed levels are never identical, and one is dominated only if it is no better on that attribute either. With a list of alternatives (labelled ones, say), an attribute may also vary in one and be fixed in the other, or be there in only one of the two. An attribute that an alternative does not have adds nothing to its utility: it counts as the level 0, or the base level with dummy coding. So a bus that is slower and dearer than the car is dominated whatever its waiting time (negative prior), while the car is not dominated by a faster and cheaper bus that has one. Alternatives without any attribute that varies in the design, such as a status quo with fixed levels, are not compared with the others; use `reject` for that. The ranking of levels comes from the prior means of the first model (main effects only). An attribute with zero priors cannot be ranked; tasks that differ on it are never treated as dominated. To state only a direction, use a small prior with the right sign.
+With `dominance = 'auto'`, alternatives with the same utility structure and the same attributes are compared: a task is excluded if one of them is at least as good on every attribute and better on one, or if two are identical. An attribute that is fixed (in `fixed`, or by having one level) counts like the others: two alternatives with different fixed levels are never identical, and one is dominated only if it is no better on that attribute either. With a list of alternatives (labelled ones, say), an attribute may also vary in one and be fixed in the other, or be there in only one of the two. An attribute that an alternative does not have adds nothing to its utility: it counts as the level 0, or the base level with dummy coding. So a bus that is slower and dearer than the car is dominated whatever its waiting time (negative prior), while the car is not dominated by a faster and cheaper bus that has one. Alternatives without any attribute that varies in the design, such as a status quo with fixed levels, are not compared with the others unless they are named in a list: `"dominance": ["a", "b", "sq"]` also excludes a task in which a programme is no better than the status quo on any attribute and worse on one (as a rule it only costs more). The constant of the status quo is not part of that comparison. Without the list, the advice counts such tasks in the finished design. The ranking of levels comes from the prior means of the first model (main effects only). An attribute with zero priors cannot be ranked; tasks that differ on it are never treated as dominated. To state only a direction, use a small prior with the right sign.
 
 ## Search methods
 
@@ -211,16 +211,17 @@ All three types return the same result structure as an efficient design, evaluat
 
 | Field | Content |
 |---|---|
-| `design` | table: `Task`, `Block`, one variable per design column (`alt_attribute`), level values, sorted by block |
+| `design` | table: `Task`, `Block`, one variable per design column (`alt_attribute`), level values, sorted by block (`dce_evaluate` keeps the rows in the order given and numbers the blocks 1 to B in the order of their labels) |
 | `columns`, `levels`, `blocks` | column names, level indices, block of each row |
 | `objective` | weighted sum of the raw model criteria, for both generation and evaluation |
 | `search.evaluatedScore`, `search.evaluationReference` | search score on reporting draws and its per-model scales (efficient designs) |
-| `models(m)` | `Derror`, `Aerror` (over the prior draws), `DerrorFixed` (at the prior means), `bayes` (mean, median, quantiles, share of draws not identified), `parameters`, `prior`, `information`, `avc`, `se`, `tRatio`, `Sestimate` (all for one replication of the design), `method` |
+| `models(m)` | `Derror`, `Aerror` (over the prior draws), `DerrorFixed` (at the prior means), `bayes` (mean, median, quantiles, share of draws not identified), `parameters`, `prior`, `information`, `avc`, `se`, `tRatio`, `Sestimate` (all for one replication of the design), `method`; for a panel model `panelIntegration`, whose `se` is the simulation error of the D-error at the prior means, relative to it (one standard error, on the safe side) |
 | `probabilities`, `meanShare`, `utilityBalance` | predicted choice shares at the prior means of model 1 |
 | `levelCounts`, `correlations` | per design column |
 | `checks` | `constraintsOK`, `violations` (task, rule), `duplicateTasks`, `frequenciesOK`, `identified` |
+| `sampleSize` | per model: `replications` of the design for a t-ratio of 1.96 on every parameter of the criterion with a non-zero prior, `respondents` (replications times blocks; not multiplied for a panel model with `panelUnit = 'design'`), `tasksPerRespondent` and the `weakest` parameter. It holds only if the priors are right; `dce_simulate` checks it by simulation |
 | `blocking` | block balance Psi, absent levels, extremes, leave-one-block-out D-error |
-| `search` | options, the method used and why, starts, time, objective of every start, candidates considered; for full and orthogonal designs how the design was constructed |
+| `search` | options, the method used and why, starts, time, objective of every start, candidates considered, `schedule` (how the rounds were shared: batches, rounds, and `agreed`, true when two chains ended at the same objective); for full and orthogonal designs how the design was constructed |
 | `advice` | remarks on the specification and the design, each with a topic, a level (`info`, `suggestion`, `warning`) and a text (see `dce_advise`) |
 | `notes` | assumptions and warnings |
 | `spec`, `specHash`, `seed`, `toolbox` | design specification and provenance; retain any starting file, command-line overrides and the draw method |

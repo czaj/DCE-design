@@ -12,7 +12,6 @@ o = struct( ...
     'ExhaustiveMax', 2e6, ...      % largest number of designs that Method 'exhaustive' will evaluate
     'KickSize', 2, ...             % random swaps per perturbation
     'Schedule', 'adaptive', ...    % how the rounds are shared among the best starts: 'adaptive', or 'halving' (version 0.4.0)
-    'KickGrow', true, ...          % 'adaptive': a chain that stops improving gets larger perturbations (up to KickSize + 2)
     'Extend', 2, ...               % 'adaptive': times the search may go on (by Kicks rounds) while the best chain still improves
     'MaxPasses', 200, ...          % passes of the local search
     'Tol', 1e-9, ...               % relative improvement that counts
@@ -99,10 +98,6 @@ o.Schedule = lower(char(o.Schedule));
 if ~any(strcmp(o.Schedule, {'adaptive', 'halving'}))
     dd_err('options:value', 'Option Schedule must be ''adaptive'' or ''halving''.');
 end
-if ~((islogical(o.KickGrow) || isnumeric(o.KickGrow)) && isscalar(o.KickGrow))
-    dd_err('options:value', 'Option KickGrow must be true or false.');
-end
-o.KickGrow = logical(o.KickGrow);
 if ~isnumeric(o.Extend) || ~isscalar(o.Extend) || o.Extend < 0 || o.Extend ~= round(o.Extend)
     dd_err('options:value', 'Option Extend must be a non-negative integer.');
 end

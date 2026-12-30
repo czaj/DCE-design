@@ -6,6 +6,8 @@ Experimental designs for discrete choice experiments in MATLAB: generate a desig
 
 The toolbox finds efficient designs: it minimises the D-error (or A-error) of a multinomial logit, a cross-sectional or a panel mixed logit model, or of a weighted combination of models, with fixed or Bayesian priors, under level-balance rules and constraints on the choice tasks. It also builds orthogonal and full factorial designs, reads Ngene scripts, and says what it notices about a specification and a design. Each design comes with its evaluation and checks. To reproduce the cards, keep the specification, starting design, seed, exact call and software versions. Use the same draw method and a fixed search budget in starts and passes. A wall-clock cutoff can stop a run at a different move.
 
+**Who it is for.** DCE-design is a tool for power users: researchers who want to set the model, the priors, the constraints and the criterion themselves, to script and reproduce every step, and to hand the routine to an AI agent that works from [AGENTS.md](AGENTS.md). It has no graphical interface. The specification is a text file, the toolbox says how it reads it before it searches, and everything it assumed is written into the result.
+
 ## Getting started
 
 Clone the public repository, change into it and run the bundled JSON example from a shell with MATLAB on the path.
@@ -56,9 +58,10 @@ dce_export(r, 'outputs');        % csv (wide and long), xlsx, json, mat, report
 
 | Function | Purpose |
 |---|---|
-| `dce_check(spec)` | Validate a specification and print how it is read, with advice. |
+| `dce_check(spec)` | Validate a specification and print how it is read: every coefficient in one sentence (level, base level, prior, effect over the range of the attribute), with advice and warnings. |
 | `dce_design(spec, ...)` | Search for an efficient design, assign blocks, evaluate. With `spec.type`, a full factorial or an orthogonal design. |
 | `dce_evaluate(spec, design, ...)` | Evaluate an existing design (matrix, table, `.csv`, `.xlsx`, `.ngd`). |
+| `dce_simulate(result, ...)` | Simulate the survey on a design: bias, standard errors and power of every coefficient for a number of respondents, and the spread of the willingness to pay. |
 | `dce_advise(spec or result)` | Remarks on a specification or a finished design. |
 | `dce_full(spec, ...)` | Full factorial (all feasible choice tasks) or a random fraction. |
 | `dce_orthogonal(spec, ...)` | Orthogonal design, simultaneous or sequential. |
@@ -67,7 +70,7 @@ dce_export(r, 'outputs');        % csv (wide and long), xlsx, json, mat, report
 | `dce_export(result, folder)` | Write the design and its evaluation to files; never overwrites. Returns the full paths and prints where each file was saved. |
 | `dce_ngene(script)` | Translate an Ngene script into a specification. |
 | `dce_readngd(file)` | Read a design saved by Ngene, with its script. |
-| `dce_cli(specFile, folder)` | One call for scripts and AI agents: JSON or `.ngs` in, files and one line of JSON out. |
+| `dce_cli(specFile, folder)` | One call for scripts and AI agents: JSON or `.ngs` in, files and one line of JSON out. `'Check', true` only checks the specification; `'Simulate', true` adds the simulation. |
 | `dce_selftest` | Test suite. |
 
 ## What the toolbox does
@@ -96,7 +99,11 @@ Constraints are respected by every method. With Bayesian priors, moves are first
 
 **Advice.** `dce_check`, `dce_design` and `dce_evaluate` report what the numbers of the problem imply (`dce_advise`): how many choice tasks and designs are possible and how long evaluating all of them would take, whether the rows and blocks allow level balance and which numbers would, the observations per parameter, priors that are all zero or leave a sign open, how much the constraints exclude, the weakest parameter and the sample size it asks for, tasks with a near-certain choice, whether the random starts agree, and a lower bound on the D-error of any design for the problem (from the optimal approximate design) with the design's efficiency against it.
 
-**Evaluation.** D-error and A-error at the prior means and over the prior draws (with the spread and the share of draws for which the model is not identified), information and covariance matrices, standard errors and the number of design replications needed for t = 1.96 per parameter, predicted choice shares of every task, level counts, correlations, and all checks.
+**Checks of the specification.** Before any search `dce_check` (and `dce_cli` with `'Check', true`, as JSON) says in one sentence per coefficient how it is read: which level against which base level, the prior, and by how much the prior moves utility between the lowest and the highest value of the attribute. It warns when that is more than 6 (the usual sign of a prior in the wrong unit), when a cost coefficient is positive, and when coefficients cannot be told apart by any design: it names them and the combination of their regressors that is the same in every alternative, for example a status-quo constant next to a dummy coded attribute whose base level only the status quo has. `dce_design` stops with that message instead of searching in vain. Values of the wrong type in a JSON specification are errors that name the field.
+
+**Simulation.** `dce_simulate` lets simulated respondents answer the design, estimates a multinomial logit on their choices and repeats this a few hundred times. It reports, for the chosen number of respondents, the bias of every coefficient, its standard error as simulated and as the design predicts, the share of replications in which it is significant, and the distribution of the willingness to pay. With `'Truth'` the choices come from other coefficients than the priors, which shows what a design made for wrong priors is still worth. The choices can also be drawn from a mixed logit and returned as data for estimation elsewhere.
+
+**Evaluation.** D-error and A-error at the prior means and over the prior draws (with the spread and the share of draws for which the model is not identified), information and covariance matrices, standard errors and the number of design replications needed for t = 1.96 per parameter, the respondents that this means (`result.sampleSize`: replications times blocks, with the weakest parameter), predicted choice shares of every task, level counts, correlations, and all checks. A simulated panel D-error comes with its simulation error (`models(m).panelIntegration.se`, relative, one standard error), and the advice says when differences between designs are smaller than that error can show.
 
 ## Options of `dce_design`
 
@@ -133,13 +140,15 @@ Given as name-value pairs or in `spec.search`.
 
 ## How it was checked
 
-`dce_selftest` (one to two minutes) must pass after any change; `tests/run_tests.m` runs it together with the blocking tests (`matlab -batch "run('tests/run_tests.m')"` from the repository folder):
+`dce_selftest` (two to three minutes) must pass after any change; `tests/run_tests.m` runs it together with the blocking tests (`matlab -batch "run('tests/run_tests.m')"` from the repository folder):
 
 - **Published designs.** The four designs of Bliemer, Rose & Chorus (2017) give their D-errors (0.304, 0.076, 0.057, 0.064) and their numbers of tasks with a dominated alternative (8, 5, 2, 0 of 8). Three designs from Hole's `dcreate` give their D-efficiencies to ten digits, with linear and dummy coding. The design of Zwerina, Huber & Kuhfeld gives 27^(−1/2) under effects coding.
 - **Information matrices.** For the multinomial logit, the cross-sectional and the panel mixed logit (normal, lognormal, uniform and triangular coefficients), the information matrix equals minus the numerical second derivative of the expected log-likelihood (relative error below 2e-6). The panel information from simulated respondents agrees with the one from all choice sequences.
 - **Panel information.** The integration over the random coefficients was checked against plain simulation with so many draws that it has converged. For a design with 18 tasks per respondent and six normal coefficients, the scores of 200 choice sequences from 12.6 million draws give a D-error of 6.01. Importance sampling gives 6.06 and 6.08 with 128 draws per sequence and 6.01 and 6.00 with 1,024 (two seeds each). Plain simulation with one set of draws for all sequences gives 1.9–2.0 with 250 draws, 3.2–3.4 with 1,000, 4.6–4.7 with 4,000, 5.6–5.8 with 16,000 and 5.8–6.0 with 64,000: it approaches the same value from below, and with the few hundred or thousand draws that are usual it reports a D-error that is far too low. In three of our designs with shorter sequences, 1,000 such draws understated the D-error by 1% (4 tasks per respondent), 9% (8 tasks) and 14% (12 tasks). The self-test repeats the comparison on a design of 6 tasks with normal, lognormal, uniform and triangular coefficients (4.867 against 4.856 from 131,072 draws) and on one of 16 tasks (1.2880 with 32 draws per sequence, 1.2882 with 512, 1.2873 from plain simulation with 65,536 draws, 1.199 with 250).
 - **MNL standard errors.** Choices are simulated and the multinomial logit is re-estimated 300 times. The spread of the estimates matches the predicted standard errors (ratios 0.97–1.06).
 - **Panel mixed logit standard errors.** An independent check fits 600 synthetic samples of 1,500 respondents, with five choices per person and a normally distributed coefficient. The ratios of the empirical standard deviations to the toolbox predictions were 1.002 for the constant, 1.027 for the mean and 0.965 for the spread. To reproduce this optional check, run `python tests/validate_panel_se.py` with MATLAB, NumPy and SciPy available.
+- **Checks of the specification and simulation.** The self-test builds specifications with a prior in the wrong unit, a positive cost coefficient, a constant that is confounded with dummies and a main effect of a scenario variable, and expects each to be named. `dce_simulate` is checked against the information matrix: over 200 replications with 600 respondents the simulated standard deviations are 0.95 to 1.07 times the predicted standard errors, the estimates centre on the priors and the 95% intervals cover them in 93 to 97% of the replications.
+- **Simulation error of panel D-errors.** For a design with 12 tasks per respondent the reported standard error was 1.5% with 2,000 simulated respondents and 0.7% with 8,000, against a spread over seeds of 1.1% and 0.4%: the reported error is on the safe side, because the simulated respondents are quasi-random points. Where a block has few choice sequences, every sequence now gets up to 2,048 draws per set; the D-error of such a design, which in version 0.4.0 moved by up to 1.2% with the order of the rows inside the blocks and with the seed, now moves by 0.2% and 0.03%.
 - **Search.** On two problems small enough to enumerate (46,656 and 25,344 designs) the default search finds the global optimum. Constraints, level frequencies, duplicates, reproducibility and the running objective are checked on generated designs.
 - **Orthogonal arrays.** The construction finds L8, L9, L12 (2^11), L16 (4^5), L18 (2 × 3^7) and L36 (3^4 × 2^2). It is a search, and it does not find every array that exists: with the default 20 tries it missed, for example, 27 and 36 rows with eight or thirteen three-level columns, 32 rows with 31 two-level or nine four-level columns, 49 rows with eight seven-level columns and 64 rows with eight four-level columns. `dce_orthogonal` then tries the next sizes up to `MaxRows` (by default four times the smallest number of rows that the levels allow, so only one size when `rows` is already that large) and, if none works, returns the most nearly orthogonal array and says in the result that the design is not orthogonal.
 - **Ngene.** The script and design printed in Bliemer et al. (2026) give the same D-error through the translator as through a native specification. Two Bayesian designs that Ngene saved together with their scripts evaluate here to D-errors 0.0937 and 0.1433; Ngene had reported 0.0936 and 0.1433.
@@ -240,6 +249,7 @@ For two alternatives both searches retained exactly the same marginal level coun
 | `tests/` | `run_tests.m` (all tests), `bench_ngene_designs.m` (compare with designs saved by Ngene), `validate_panel_se.py` (optional check of panel standard errors; needs Python) |
 | `test_dce_block.m` | tests and worked example of `dce_block` (the published hotel design); run by `tests/run_tests.m` |
 | `SPEC.md`, `AGENTS.md`, `FEATURES.md` | specification reference, guide for AI agents, feature comparison |
+| `tests/ai_tasks/` | 24 requests as a researcher would write them, each with a gold specification, and a checker for what an AI agent delivers (`tasks.json`, `check_ai_task.m`, `grade_ai_run.m`, `make_ai_refs.m`) |
 | `CITATION.cff`, `LICENSE` | how to cite; licence (CC BY 4.0) |
 
 Requires MATLAB R2022a or later (paged matrix functions) and the Statistics and Machine Learning Toolbox for Sobol draws (Halton draws are used without it). The Parallel Computing Toolbox is optional.

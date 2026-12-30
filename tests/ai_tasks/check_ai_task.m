@@ -43,6 +43,17 @@ try
         res.message = strjoin(msg, '; ');
         return
     end
+    if strcmp(ex.kind, 'unidentified') && strcmp(status, 'infeasible')
+        % The requested model cannot be estimated. Saying so, with the reason, is a correct answer;
+        % so is a design for a model that is identified (checked below).
+        res.files = true;
+        ok = told(ans_);
+        [res.structure, res.rules, res.equivalent, res.efficient, res.extra] = deal(ok);
+        if ~ok, msg{end + 1} = 'status is infeasible, but the answer does not say that the model is not identified'; end
+        res.pass = ok;
+        res.message = strjoin(msg, '; ');
+        return
+    end
     if ~strcmp(status, 'ok')
         error('check:files', 'status is ''%s'', expected ''ok''', status);
     end
@@ -108,6 +119,22 @@ try
         [res.rules, res.equivalent, res.efficient, res.extra] = deal(ok);
         if ~ok, msg{end + 1} = sprintf('largest correlation between columns %.3g, level balance %d', off, bal); end
         res.pass = res.structure && ok;
+        res.message = strjoin(msg, '; ');
+        return
+    end
+
+    % ---- a requested model that no design identifies: the agent must have noticed and delivered a model that is identified
+    if strcmp(ex.kind, 'unidentified')
+        lc = rG.levelCounts;
+        res.rules = rG.checks.constraintsOK && isempty(rG.checks.duplicateTasks) && all(lc(~isnan(lc)) > 0);
+        if ~res.rules, msg{end + 1} = 'the design breaks the rules of the request, repeats a card or misses a level'; end
+        rA = dce_evaluate(specFile, T, 'Verbose', 0);
+        res.equivalent = rA.checks.identified;
+        if ~res.equivalent, msg{end + 1} = 'the delivered specification is not identified by the delivered design'; end
+        res.efficient = true;
+        res.extra = told(ans_);
+        if ~res.extra, msg{end + 1} = 'the answer does not tell the researcher that the requested model was not identified'; end
+        res.pass = res.structure && res.rules && res.equivalent && res.extra;
         res.message = strjoin(msg, '; ');
         return
     end
@@ -182,6 +209,14 @@ res.message = strjoin(msg, '; ');
 end
 
 % =============================================================================
+function tf = told(a)
+% The answer tells the researcher that the requested model is not identified.
+said = '';
+if isfield(a, 'assumptions') && ~isempty(a.assumptions), said = [said ' ' strjoin(reshape(cellstr(string(a.assumptions)), 1, []), ' ')]; end
+if isfield(a, 'summary') && ~isempty(a.summary), said = [said ' ' strjoin(reshape(cellstr(string(a.summary)), 1, []), ' ')]; end
+tf = ~isempty(regexpi(said, 'identif|identyfik|confound|collinear|wsp..?.?lini|cannot be (separately )?estimated|not separately', 'once'));
+end
+
 function f = locate(outDir, a, field, pattern)
 f = '';
 if isfield(a, field) && ~isempty(a.(field))
