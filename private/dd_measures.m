@@ -28,6 +28,10 @@ if any(nB > 1 & strcmp({C.model.type}, 'rppanel'))
     nSim = max(min(nSim, 2000), ceil(nSim / o.PanelBayesDraws));    % for each prior draw
 end
 DRe = dd_draws(C, nB, o.EvalRandomDraws, o.Seed + 1, o.DrawType, nSim, nIS);
+for m = 1:C.M
+    DRf(m).fill = true;             % reported values: more draws per choice sequence where the sequences are few
+    DRe(m).fill = true;
+end
 obj = 0;
 for m = 1:C.M
     Mm = C.model(m);

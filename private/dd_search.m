@@ -1,4 +1,4 @@
-function [cand, log, nLeftOut] = dd_search(C, DR, o, D0, nRestarts, pool)
+function [cand, log, nLeftOut, info] = dd_search(C, DR, o, D0, nRestarts, pool)
 %DD_SEARCH Multi-start search. Internal.
 %   1. Each start: a random feasible design (start 1 uses D0 when given) and a
 %      local optimisation.
@@ -87,32 +87,104 @@ end
 nLeftOut = nnz(~cellfun(@isempty, notBuilt));
 if nLeftOut == nRestarts
     if nRestarts < o.Restarts      % a reference search with one or two starts: try as many as the main search does
-        [cand, log, nLeftOut] = dd_search(C, DR, o, D0, o.Restarts, pool);
+        [cand, log, nLeftOut, info] = dd_search(C, DR, o, D0, o.Restarts, pool);
         return
     end
     rethrow(notBuilt{1});
 end
 % ---- iterated local search from the best starts
-stage = diff(round(o.Kicks * [0 0.25 0.5 1]));
-for q = 1:3
-    if stage(q) == 0
-        continue
+info = struct('schedule', o.Schedule, 'rounds', 0, 'kickRounds', 0, 'agreed', false, 'extended', 0, 'chains', 0);
+if strcmp(o.Schedule, 'halving')
+    % the schedule of version 0.4.0: 4, 2 and 1 chains with a quarter, a quarter and a half of the rounds
+    stage = diff(round(o.Kicks * [0 0.25 0.5 1]));
+    for q = 1:3
+        if stage(q) == 0
+            continue
+        end
+        go = distinctBest(Dall, fall, 2^(3 - q));
+        Dq = Dall(go);
+        fq = fall(go);
+        sq = st(go);
+        parfor (i = 1:numel(go), nW)
+            rs = RandStream('mrg32k3a', 'Seed', o.Seed); %#ok<PFBNS>
+            rs.Substream = 1e6 * q + go(i);
+            [Dq{i}, fq(i), sq{i}] = kickRounds(C, Dq{i}, fq(i), sq{i}, DR, o, rs, pool, stage(q), 0, max(15, stage(q) / 2), false);
+        end
+        Dall(go) = Dq;
+        fall(go) = fq;
+        st(go) = sq;
+        info.rounds = info.rounds + 1;
+        if ~isempty(ck)
+            for i = 1:numel(go)
+                saveCheckpoint(ck, go(i), Dq{i}, fq(i));
+            end
+        end
     end
-    go = distinctBest(Dall, fall, 2^(3 - q));
-    Dq = Dall(go);
-    fq = fall(go);
-    sq = st(go);
-    parfor (i = 1:numel(go), nW)
-        rs = RandStream('mrg32k3a', 'Seed', o.Seed); %#ok<PFBNS>
-        rs.Substream = 1e6 * q + go(i);
-        [Dq{i}, fq(i), sq{i}] = kickRounds(C, Dq{i}, fq(i), sq{i}, DR, o, rs, pool, stage(q));
-    end
-    Dall(go) = Dq;
-    fall(go) = fq;
-    st(go) = sq;
-    if ~isempty(ck)
-        for i = 1:numel(go)
-            saveCheckpoint(ck, go(i), Dq{i}, fq(i));
+    info.kickRounds = sum(cellfun(@(s) s.kicks, st(~cellfun(@isempty, st))));
+elseif o.Kicks > 0
+    % Chains of perturb-and-reoptimise rounds from the best starts, in batches.
+    % After every batch the chains are compared:
+    %  - two chains that have reached the same objective and no longer improve
+    %    have very likely found the same, best design: the search stops;
+    %  - every third batch the worst chain is dropped, down to two, so that the
+    %    end is reached by two independent chains and not by one;
+    %  - a chain that has not improved for idleMax rounds rests; its
+    %    perturbations had grown from o.KickSize exchanges to o.KickSize + 2;
+    %  - when the rounds are used up and the best chain was still improving, the
+    %    search goes on (at most o.Extend times half of the rounds again).
+    % The total number of rounds is that of the 'halving' schedule, 2 * o.Kicks.
+    go = distinctBest(Dall, fall, 4);
+    info.chains = numel(go);
+    batch = max(4, ceil(o.Kicks / 12));
+    idleMax = 3 * batch;
+    budget = 2 * o.Kicks;
+    idle = zeros(nRestarts, 1);
+    while ~isempty(go)
+        active = go(idle(go) < idleMax);
+        if isempty(active)
+            break
+        end
+        info.rounds = info.rounds + 1;
+        Dq = Dall(active);
+        fq = fall(active);
+        sq = st(active);
+        iq = idle(active);
+        k0 = cellfun(@(s) s.kicks, sq);
+        rnd = info.rounds;
+        parfor (i = 1:numel(active), nW)
+            rs = RandStream('mrg32k3a', 'Seed', o.Seed); %#ok<PFBNS>
+            rs.Substream = 1e6 * rnd + active(i);
+            [Dq{i}, fq(i), sq{i}, iq(i)] = kickRounds(C, Dq{i}, fq(i), sq{i}, DR, o, rs, pool, batch, iq(i), idleMax, o.KickGrow);
+        end
+        Dall(active) = Dq;
+        fall(active) = fq;
+        st(active) = sq;
+        idle(active) = iq;
+        info.kickRounds = info.kickRounds + sum(cellfun(@(s) s.kicks, sq) - k0);
+        if ~isempty(ck)
+            for i = 1:numel(active)
+                saveCheckpoint(ck, active(i), Dq{i}, fq(i));
+            end
+        end
+        if any(cellfun(@(s) s.timedOut, sq))
+            break
+        end
+        [fs, ord] = sort(fall(go));
+        go = go(ord);
+        if numel(go) >= 2 && fs(2) - fs(1) <= 1e-9 * abs(fs(1)) && all(idle(go(1:2)) >= batch)
+            info.agreed = true;
+            break
+        end
+        if mod(info.rounds, 3) == 0 && numel(go) > 2
+            go(end) = [];
+        end
+        if info.kickRounds >= budget
+            if info.extended < o.Extend && idle(go(1)) < idleMax
+                info.extended = info.extended + 1;
+                budget = budget + o.Kicks;
+            else
+                break
+            end
         end
     end
 end
@@ -177,18 +249,23 @@ for i = 1:numel(all)
 end
 end
 
-function [D, f, s] = kickRounds(C, D, f, s, DR, o, rs, pool, n)
+function [D, f, s, idle] = kickRounds(C, D, f, s, DR, o, rs, pool, n, idle, idleMax, grow)
 % At most n rounds of perturbation and re-optimisation; the better design is
-% kept. Half of the rounds (at least 15) in a row without a gain end them.
+% kept. idle counts the rounds since the last gain (carried from batch to
+% batch); idleMax of them in a row end the rounds. With grow, the perturbation
+% has one exchange more after every third of idleMax rounds without a gain.
 tStart = tic;
 cache = {};
-idle = 0;
 for q = 1:n
     if posixtime(datetime('now')) > o.deadline
         s.timedOut = true;          % the remaining rounds are dropped
         break
     end
-    [D2, f2, s2, cache] = optimise(C, dd_kick(C, D, rs, o.KickSize), DR, o, rs, pool, cache, true);
+    ks = o.KickSize;
+    if grow
+        ks = ks + min(2, floor(3 * idle / idleMax));
+    end
+    [D2, f2, s2, cache] = optimise(C, dd_kick(C, D, rs, ks), DR, o, rs, pool, cache, true);
     s = addUp(s, s2);
     s.kicks = s.kicks + 1;
     idle = idle + 1;
@@ -196,14 +273,13 @@ for q = 1:n
         D = D2;
         f = f2;
         idle = 0;
-    elseif idle >= max(15, n / 2)
+    elseif idle >= idleMax
         break
     end
 end
 s.seconds = s.seconds + toc(tStart);
 s.objective = f;
 end
-
 function [D, f, s, cache] = optimise(C, D, DR, o, rs, pool, cache, quick)
 s = struct('passes', 0, 'evaluations', 0, 'moves', 0, 'timedOut', false, 'rowMoves', 0);
 useSwap = ~strcmp(o.method, 'rowexchange');

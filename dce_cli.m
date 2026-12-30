@@ -20,6 +20,18 @@ function summary = dce_cli(specFile, outFolder, varargin)
 %
 %   DCE_CLI(specFile, outFolder, 'Evaluate', designFile) evaluates an existing
 %   design (.csv, .xlsx or .ngd) instead of searching.
+%
+%   DCE_CLI(..., 'Simulate', true) also simulates the survey with dce_simulate
+%   (options 'Respondents', 'Replications', 'Cost') and puts the result under
+%   simulation: for every coefficient the bias, standard error and power, and
+%   with 'Cost' the willingness to pay.
+%
+%   DCE_CLI(specFile, '', 'Check', true) only checks the specification (see
+%   dce_check) and writes nothing. DCE_RESULT then holds how the specification
+%   is read: the design columns, for every model the coefficients with their
+%   level, base level and prior and one sentence on each (reading), the notes,
+%   the advice and, under warnings, the advice that points to a likely error.
+%   Run it before the search and show the reading to the researcher.
 %   Other name-value options are passed to dce_design / dce_evaluate, and
 %   'Name' and 'Overwrite' to dce_export. 'Verbose' is 0 unless given: 1 also
 %   prints the report, 2 also a line after each stage of the search (useful
@@ -32,6 +44,9 @@ try
         error('dce:options:pairs', 'Options must be name-value pairs.');
     end
     evalFile = '';
+    simulate = false;
+    simArgs = {};
+    checkOnly = false;
     exportArgs = {};
     given = struct('name', '', 'overwrite', false);
     keep = true(1, numel(varargin));
@@ -42,6 +57,23 @@ try
                 if isempty(evalFile)
                     error('dce:options:value', 'Option Evaluate needs the name of a design file; it is empty.');
                 end
+                keep([i i + 1]) = false;
+            case 'check'
+                checkOnly = varargin{i + 1};
+                if ~((islogical(checkOnly) || isnumeric(checkOnly)) && isscalar(checkOnly))
+                    error('dce:options:value', 'Option Check must be true or false.');
+                end
+                checkOnly = logical(checkOnly);
+                keep([i i + 1]) = false;
+            case 'simulate'
+                simulate = varargin{i + 1};
+                if ~((islogical(simulate) || isnumeric(simulate)) && isscalar(simulate))
+                    error('dce:options:value', 'Option Simulate must be true or false.');
+                end
+                simulate = logical(simulate);
+                keep([i i + 1]) = false;
+            case {'respondents', 'replications', 'cost'}
+                simArgs = [simArgs varargin(i:i + 1)]; %#ok<AGROW>
                 keep([i i + 1]) = false;
             case {'name', 'overwrite'}
                 exportArgs = [exportArgs varargin(i:i + 1)]; %#ok<AGROW>
@@ -54,6 +86,14 @@ try
         error('dce:options:value', 'Option Overwrite must be true or false.');
     end
     spec = dd_readspec(specFile);
+    if checkOnly
+        summary = checkSummary(spec);
+        fprintf('DCE_RESULT %s\n', dd_asciijson(summary));
+        if nargout == 0
+            clear summary
+        end
+        return
+    end
     if ~given.overwrite
         % dce_export does not replace files: look for them now, not after the search
         stem = char(given.name);
@@ -74,11 +114,15 @@ try
     summary = struct('ok', true, 'name', r.name, 'rows', r.rows, 'blocks', max(r.blocks), ...
         'criterion', r.criterion, 'objective', r.objective, ...
         'models', {arrayfun(@(m) struct('name', m.name, 'type', m.type, 'Derror', m.Derror, 'DerrorAtPriorMeans', m.DerrorFixed, ...
-        'Aerror', m.Aerror, 'identified', m.identified), r.models)}, ...
+        'Aerror', m.Aerror, 'identified', m.identified, 'simulationSE', simSE(m)), r.models)}, ...
         'constraintsOK', r.checks.constraintsOK, 'duplicateTasks', numel(r.checks.duplicateTasks), ...
         'frequenciesOK', r.checks.frequenciesOK, 'seed', r.seed, 'specHash', r.specHash, ...
         'notes', {r.notes}, 'files', files);
     summary.advice = arrayfun(@(a) sprintf('%s (%s): %s', a.topic, a.level, a.text), r.advice, 'UniformOutput', false);
+    summary.warnings = arrayfun(@(a) a.text, r.advice(strcmp({r.advice.level}, 'warning')), 'UniformOutput', false);
+    if isfield(r, 'sampleSize') && ~isempty(r.sampleSize)
+        summary.sampleSize = r.sampleSize;
+    end
     if ~isempty(r.search) && isfield(r.search, 'starts')
         summary.seconds = r.search.seconds;
         summary.evaluatedScore = r.search.evaluatedScore;
@@ -87,6 +131,11 @@ try
         summary.method = r.search.method;
     elseif ~isempty(r.search) && isfield(r.search, 'construction')
         summary.construction = r.search.construction;
+    end
+    if simulate
+        sim = dce_simulate(r, simArgs{:}, 'Verbose', 0);
+        summary.simulation = struct('model', sim.model, 'respondents', sim.respondents, 'replications', sim.replications, ...
+            'converged', sim.converged, 'parameters', table2struct(sim.parameters), 'wtp', table2struct(sim.wtp), 'notes', {sim.notes});
     end
     if ~isempty(r.blocking)
         summary.blockBalancePsi = r.blocking.Psi;
@@ -100,5 +149,29 @@ catch err
 end
 if nargout == 0
     clear summary
+end
+end
+
+function s = checkSummary(spec)
+% What dce_check finds, as one struct for the DCE_RESULT line.
+info = dce_check(spec);
+s = struct('ok', true, 'mode', 'check', 'name', info.name, 'rows', info.rows, 'blocks', info.blocks, ...
+    'alternatives', {info.alternatives}, 'columns', table2struct(info.columns), 'fixed', {info.fixed}, 'models', {{}}, ...
+    'reject', {info.reject}, 'require', {info.require}, 'dominancePairs', {info.dominancePairs}, ...
+    'feasibleShare', info.feasibleShare, 'specHash', info.specHash, 'notes', {info.notes});
+for m = 1:numel(info.models)
+    mm = info.models{m};
+    s.models{m} = struct('name', mm.name, 'type', mm.type, 'stat', mm.stat, 'weight', mm.weight, ...
+        'coefficients', table2struct(mm.coefficients), 'reading', {mm.reading});
+end
+s.advice = arrayfun(@(a) sprintf('%s (%s): %s', a.topic, a.level, a.text), info.advice, 'UniformOutput', false);
+s.warnings = arrayfun(@(a) a.text, info.advice(strcmp({info.advice.level}, 'warning')), 'UniformOutput', false);
+end
+
+function v = simSE(m)
+% Relative standard error of a simulated panel D-error ([] for models without one).
+v = [];
+if isfield(m, 'panelIntegration') && ~isempty(m.panelIntegration) && isfield(m.panelIntegration, 'se') && isfinite(m.panelIntegration.se)
+    v = m.panelIntegration.se;
 end
 end

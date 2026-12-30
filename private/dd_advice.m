@@ -167,6 +167,47 @@ for m = 1:C.M
         adv = add(adv, 'priors', 'info', sprintf(['Model %s: the Bayesian priors put more than 10%% probability on the opposite sign for %s. ' ...
             'The design then hedges between both directions for these coefficients, at some cost if the sign is in fact known.'], Mm.name, strjoin(txt, ', ')));
     end
+    % ---- size and sign of the priors against the levels they multiply
+    b = dd_beta0(Mm);
+    [lo, hi, names] = dd_regrange(C, Mm);
+    eff = abs(b(:)) .* (hi(:) - lo(:));
+    tooBig = find(eff > 6);
+    if ~isempty(tooBig)
+        txt = arrayfun(@(p) sprintf('%s (prior %.4g x range %.4g to %.4g = %.1f)', Mm.parNames{p}, b(p), lo(p), hi(p), eff(p)), tooBig, 'UniformOutput', false);
+        adv = add(adv, 'priors', 'warning', sprintf(['Model %s: the prior of %s moves utility by more than 6 between the lowest and the highest value ' ...
+            'of its attribute, which alone makes the choice all but certain (odds above 400 to 1). Check the units: is the prior per unit of the ' ...
+            'attribute as it is coded here (per 1, not per 10 or 100; per zloty, not per thousand)?'], Mm.name, strjoin(txt, ', ')));
+    end
+    nz = eff(b ~= 0 & (hi(:) - lo(:)) > 0);
+    if ~isempty(nz) && max(nz) < 0.05
+        adv = add(adv, 'priors', 'suggestion', sprintf(['Model %s: no prior moves utility by more than %.2g over the whole range of its attribute, so all ' ...
+            'alternatives are almost equally likely and the design is close to one for zero priors. If the coefficients are expected to be ' ...
+            'larger, check their units (per unit of the attribute as coded here).'], Mm.name, max(nz)));
+    end
+    costly = {'cost', 'costs', 'price', 'prices', 'fee', 'fees', 'tax', 'taxes', 'fare', 'fares', 'rent', 'bill', 'payment', 'toll', ...
+        'koszt', 'koszty', 'cena', 'ceny', 'oplata', 'oplaty', 'podatek', 'czynsz', 'bid'};
+    wrongSign = {};
+    for p = 1:Mm.P
+        isLinear = strcmp(Mm.reg(cellfun(@(ix) any(ix == p), {Mm.reg.idx})).coding, 'linear');
+        tok = regexp(lower(names{p}), '[a-z]+', 'match');
+        if isLinear && ~isempty(intersect(tok, costly)) && b(p) > 0 && hi(p) > lo(p)
+            wrongSign{end + 1} = sprintf('%s (%.4g)', Mm.parNames{p}, b(p)); %#ok<AGROW>
+        end
+    end
+    if ~isempty(wrongSign)
+        adv = add(adv, 'priors', 'warning', sprintf(['Model %s: the prior of %s is positive, so a higher cost would make an alternative more attractive. ' ...
+            'A cost coefficient is normally negative; if this is a sign error, the dominance check and the design are wrong with it.'], ...
+            Mm.name, strjoin(wrongSign, ', ')));
+    end
+end
+% ---- coefficients that no design can tell apart
+idn = dd_identify(C);
+for i = 1:numel(idn)
+    adv = add(adv, 'parameters', 'warning', idn{i});
+end
+if ~C.constantsIn && ~isempty(C.constantNames)
+    adv = add(adv, 'parameters', 'info', sprintf(['The constants (%s) are estimated but do not count in the criterion (spec.constants = false). ' ...
+        'The design then pays no attention to how precisely they are estimated; this is Ngene''s default, not this toolbox''s.'], strjoin(C.constantNames, ', ')));
 end
 
 % ---- constraints -----------------------------------------------------------------
@@ -227,6 +268,35 @@ for m = 1:numel(result.models)
                 each, r.parameters{iw}));
         end
     end
+    if isfield(r, 'panelIntegration') && ~isempty(r.panelIntegration) && isfield(r.panelIntegration, 'se') && r.panelIntegration.se > 0.01
+        pg = r.panelIntegration;
+        adv = add(adv, 'parameters', ternary(pg.se > 0.03, 'warning', 'suggestion'), sprintf(['Model %s: the reported panel D-error is simulated and has a standard error of ' ...
+            'about %.1f%% of its value. A difference between two designs of less than about %.0f%% says nothing at these settings. Four times as many ' ...
+            'EvalPanelRespondents (or EvalPanelDraws, where all choice sequences are listed) halve the error%s.'], r.name, 100 * pg.se, ceil(300 * pg.se), ...
+            ternary(pg.se > 0.03, '; with spreads this wide the criterion itself is unstable, and the multinomial logit or narrower spreads give a firmer basis for the design', '')));
+    end
+end
+% ---- designed alternatives that are no better than a fixed one (status quo) on any attribute
+fixedAlt = find(~any(C.colIndex > 0, 2))';
+if ~isempty(fixedAlt) && any(any(C.colIndex > 0, 2)) && ~iscell(getfield0(C.spec, 'dominance')) && ~isequal(getfield0(C.spec, 'dominance'), false)
+    try
+        s2 = C.spec;
+        s2.rows = size(result.levels, 1);
+        s2.balance = 'none';
+        if isfield(s2, 'frequency'), s2 = rmfield(s2, 'frequency'); end
+        s2.dominance = C.altNames;
+        if max(result.blocks) > 1, s2.blocks = max(result.blocks); elseif isfield(s2, 'blocks'), s2 = rmfield(s2, 'blocks'); end
+        C2 = dd_compile(s2, true, accumarray(result.blocks(:), 1));
+        [ok2, why2] = dd_rowok(C2, result.levels);
+        nDom = nnz(~ok2 & why2 == 3 & dd_rowok(C, result.levels));
+        if nDom > 0
+            adv = add(adv, 'constraints', 'suggestion', sprintf(['In %d of the %d tasks an alternative is no better than %s on any attribute by the signs of ' ...
+                'the priors (as a rule it only costs more), so it tells nothing about trade-offs. spec.dominance = {%s} excludes such tasks; ' ...
+                'the constant of %s is not part of that comparison.'], nDom, size(result.levels, 1), strjoin(C.altNames(fixedAlt), ' or '), ...
+                strjoin(cellfun(@(a) ['''' a ''''], C.altNames, 'UniformOutput', false), ', '), strjoin(C.altNames(fixedAlt), ', ')));
+        end
+    catch
+    end
 end
 P = result.probabilities;
 dom = mean(result.maxProbability > 0.9);
@@ -286,6 +356,14 @@ end
 % =============================================================================
 function adv = add(adv, topic, level, text)
 adv(end + 1) = struct('topic', topic, 'level', level, 'text', text);
+end
+
+function v = getfield0(s, name)
+% Field of a struct, [] when it is not there.
+v = [];
+if isfield(s, name)
+    v = s.(name);
+end
 end
 
 function v = ternary(c, a, b)

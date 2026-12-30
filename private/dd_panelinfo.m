@@ -45,7 +45,16 @@ else
 end
 
 if isfield(d, 'zIS') && ~isempty(d.zIS)
-    [I, dg] = dd_panelis(Mm, X, d.B(:, r), d.Sg(:, r), Y, exact, d.zIS, d.nIS, 0.8);
+    nIS = d.nIS;
+    if exact && isfield(d, 'fill') && isequal(d.fill, true)
+        % Few sequences: their simulation errors do not average out, and draws are cheap.
+        % Every sequence gets as many of the points as there are for it (at most 2048 per set).
+        nIS = min(2048, max(nIS, 2 * floor(size(d.zIS, 2) / n / 2)));
+    end
+    [I, dg, Sc] = dd_panelis(Mm, X, d.B(:, r), d.Sg(:, r), Y, exact, d.zIS, nIS, 0.8);
+    dg.S = Sc;
+    dg.exact = exact;
+    dg.draws = nIS;
     return
 end
 

@@ -23,7 +23,7 @@ C.version = dd_version();
 C.name = char(getf(spec, 'name', 'design'));
 C.notes = {};
 if isfield(spec, 'notes') && ~isempty(spec.notes)
-    C.notes = reshape(cellstr(spec.notes), 1, []);
+    C.notes = toCellstr(spec.notes, 'spec.notes');
 end
 
 % ---- alternatives ----------------------------------------------------------
@@ -81,6 +81,9 @@ if isfield(spec, 'altLevels') && ~isempty(spec.altLevels)
     fa = fieldnames(spec.altLevels)';
     for i = 1:numel(fa)
         mustBeAlt(fa{i}, alts, 'spec.altLevels');
+        if ~isstruct(spec.altLevels.(fa{i})) || ~isscalar(spec.altLevels.(fa{i}))
+            dd_err('spec:altLevels', 'spec.altLevels.%s must be a struct: attribute -> levels, e.g. {"cost": [20, 40, 80]}.', fa{i});
+        end
         fb = fieldnames(spec.altLevels.(fa{i}))';
         for q = 1:numel(fb)
             mustBeAttr(fb{q}, attrNames, ['spec.altLevels.' fa{i}]);
@@ -108,6 +111,9 @@ if isfield(spec, 'fixed') && ~isempty(spec.fixed)
     fa = fieldnames(spec.fixed)';
     for i = 1:numel(fa)
         mustBeAlt(fa{i}, alts, 'spec.fixed');
+        if ~isstruct(spec.fixed.(fa{i})) || ~isscalar(spec.fixed.(fa{i}))
+            dd_err('spec:fixed', 'spec.fixed.%s must be a struct: attribute -> value, e.g. {"quality": 0, "cost": 0}.', fa{i});
+        end
         fb = fieldnames(spec.fixed.(fa{i}))';
         for q = 1:numel(fb)
             mustBeAttr(fb{q}, attrNames, ['spec.fixed.' fa{i}]);
@@ -130,7 +136,8 @@ for i = 1:numel(attrNames)
             dd_err('spec:scenario', 'Scenario variable ''%s'' needs at least two levels.', a);
         end
         for j = 1:J
-            if ~(isfield(FX, alts{j}) && isfield(FX.(alts{j}), a))
+            own = isfield(AL, alts{j}) && isfield(AL.(alts{j}), a);      % altLevels gives this alternative levels of its own
+            if ~(isfield(FX, alts{j}) && isfield(FX.(alts{j}), a)) && ~own
                 FX.(alts{j}).(a) = G.(a);
             end
         end
@@ -143,6 +150,9 @@ for i = 1:numel(attrNames)
     BASE.(attrNames{i}) = G.(attrNames{i})(1);
 end
 if isfield(spec, 'base') && ~isempty(spec.base)
+    if ~isstruct(spec.base) || ~isscalar(spec.base)
+        dd_err('spec:base', 'spec.base must be a struct: attribute -> base level, e.g. {"quality": 2}.');
+    end
     fb = fieldnames(spec.base)';
     for q = 1:numel(fb)
         mustBeAttr(fb{q}, attrNames, 'spec.base');
@@ -300,20 +310,23 @@ end
 C.M = M;
 
 % ---- criterion, weights, excluded parameters ------------------------------------
-crit = lower(char(getf(spec, 'criterion', 'd')));
+crit = lower(textOf(spec, 'criterion', 'd'));
 if ~any(strcmp(crit, {'d', 'a'}))
     dd_err('spec:criterion', 'spec.criterion must be ''d'' (D-error) or ''a'' (A-error).');
 end
 C.criterion = crit;
 w = ones(M, 1);
 if isfield(spec, 'weights') && ~isempty(spec.weights)
+    if ~isnumeric(spec.weights)
+        dd_err('spec:weights', 'spec.weights must be numbers, one per model (%d).', M);
+    end
     w = double(spec.weights(:));
     if numel(w) ~= M || any(~isfinite(w)) || any(w < 0) || ~any(w > 0)
         dd_err('spec:weights', 'spec.weights must have one non-negative weight per model (%d).', M);
     end
 end
 C.w = w;
-exMode = lower(char(getf(spec, 'excludeMode', 'nuisance')));
+exMode = lower(textOf(spec, 'excludeMode', 'nuisance'));
 if ~any(strcmp(exMode, {'nuisance', 'known'}))
     dd_err('spec:excludeMode', 'spec.excludeMode must be ''nuisance'' or ''known''.');
 end
@@ -372,7 +385,7 @@ for m = 1:M
         % The information of a panel model does not add up over tasks: the
         % sequence of a respondent's T choices has J^T - 1 free probabilities.
         T = S;
-        if B > 1 && strcmpi(char(getf(spec, 'panelUnit', 'block')), 'block')
+        if B > 1 && strcmpi(textOf(spec, 'panelUnit', 'block'), 'block')
             T = floor(S / B) + ((1:B) <= mod(S, B));
             if nargin > 2 && ~isempty(blockSizes)
                 T = blockSizes(:)';
@@ -391,7 +404,7 @@ for m = 1:M
 end
 
 % ---- level frequency bounds ------------------------------------------------------
-bal = lower(char(getf(spec, 'balance', 'strict')));
+bal = lower(textOf(spec, 'balance', 'strict'));
 if ~any(strcmp(bal, {'strict', 'none'}))
     dd_err('spec:balance', 'spec.balance must be ''strict'' (default) or ''none''. Use spec.frequency for bounds per attribute.');
 end
@@ -486,13 +499,13 @@ if ~isempty(mp) && (~isnumeric(mp) || ~isscalar(mp) || mp <= 1 / J || mp > 1)
     dd_err('spec:maxProb', 'spec.maxProb must be a number in (1/J, 1].');
 end
 C.maxProb = double(mp);
-pu = lower(char(getf(spec, 'panelUnit', 'block')));
+pu = lower(textOf(spec, 'panelUnit', 'block'));
 if ~any(strcmp(pu, {'block', 'design'}))
     dd_err('spec:panelUnit', 'spec.panelUnit must be ''block'' (a respondent answers one block; default) or ''design'' (a respondent answers every row, as Ngene assumes).');
 end
 C.panelUnit = pu;
-C.unique = logical(getf(spec, 'unique', true));
-C.mirror = logical(getf(spec, 'mirror', true));
+C.unique = flagOf(spec, 'unique');
+C.mirror = flagOf(spec, 'mirror');
 C.mirrorPairs = mirrorPairs(C);
 
 rsH = RandStream('mt19937ar', 'Seed', 12345);
@@ -501,6 +514,9 @@ C.hashW = randi(rsH, 2^20, K, 1);
 % ---- labels ------------------------------------------------------------------------------
 C.labels = struct();
 if isfield(spec, 'labels') && ~isempty(spec.labels)
+    if ~isstruct(spec.labels) || ~isscalar(spec.labels)
+        dd_err('spec:labels', 'spec.labels must be a struct: attribute -> list of labels, one per level.');
+    end
     fb = fieldnames(spec.labels)';
     for q = 1:numel(fb)
         mustBeAttr(fb{q}, attrNames, 'spec.labels');
@@ -842,7 +858,7 @@ for i = 1:numel(parts)
             'terms are joined by +, and negative effects are written as negative priors.'], where, part);
     end
     for f = 2:numel(fac)
-        if ~isvarname(fac{f})
+        if isempty(regexp(fac{f}, '^[A-Za-z]\w*$', 'once'))
             dd_err('spec:utility', '%s: ''%s'' in term ''%s'' is not an attribute name.', where, fac{f}, part);
         end
         t.attrs{end + 1} = fac{f};
@@ -956,7 +972,10 @@ notes = {};
 J = ctx.J;
 explicit = {};
 if islogical(opt) || isnumeric(opt)
-    if isscalar(opt) && opt, mode = 'on'; else, mode = 'off'; end
+    if ~isscalar(opt)
+        dd_err('spec:dominance', 'spec.dominance must be ''auto'', true, false or a list of names of alternatives.');
+    end
+    if opt, mode = 'on'; else, mode = 'off'; end
 elseif ischar(opt) || (isstring(opt) && isscalar(opt))
     mode = lower(char(opt));
     if ~any(strcmp(mode, {'auto', 'on', 'off'}))
@@ -985,11 +1004,11 @@ end
 pairs = zeros(0, 2);
 for a = 1:J - 1
     for b = a + 1:J
-        if ~hasCol(a) || ~hasCol(b), continue; end
         if strcmp(mode, 'list')
-            take = any(strcmp(ctx.alts{a}, explicit)) && any(strcmp(ctx.alts{b}, explicit));
+            % named alternatives: also one whose levels are all fixed (a status quo) against a designed one
+            take = any(strcmp(ctx.alts{a}, explicit)) && any(strcmp(ctx.alts{b}, explicit)) && (hasCol(a) || hasCol(b));
         else
-            take = strcmp(sig{a}, sig{b}) && isequal(ctx.colIndex(a, :) > 0, ctx.colIndex(b, :) > 0);
+            take = hasCol(a) && hasCol(b) && strcmp(sig{a}, sig{b}) && isequal(ctx.colIndex(a, :) > 0, ctx.colIndex(b, :) > 0);
         end
         if take
             pairs(end + 1, :) = [a b]; %#ok<AGROW>
@@ -1174,6 +1193,9 @@ function n = reqInt(spec, name, minVal)
 if ~isfield(spec, name) || isempty(spec.(name))
     dd_err(['spec:' name], 'spec.%s is required.', name);
 end
+if ~isnumeric(spec.(name))
+    dd_err(['spec:' name], 'spec.%s must be a number (an integer >= %d), not text.', name, minVal);
+end
 n = double(spec.(name));
 if ~isscalar(n) || ~isfinite(n) || n ~= round(n) || n < minVal
     dd_err(['spec:' name], 'spec.%s must be an integer >= %d.', name, minVal);
@@ -1222,11 +1244,38 @@ end
 end
 
 function e = expandFreq(x, L, attr, what)
+if ~isnumeric(x)
+    dd_err('spec:frequency', 'spec.frequency.%s.%s must be one non-negative integer, or one per level (%d), not text.', attr, what, L);
+end
 e = double(x(:));
 if isscalar(e)
     e = e * ones(L, 1);
 end
 if numel(e) ~= L || any(e < 0) || any(e ~= round(e))
     dd_err('spec:frequency', 'spec.frequency.%s.%s must be one non-negative integer, or one per level (%d).', attr, what, L);
+end
+end
+
+function t = textOf(spec, name, default)
+% Text value of a field of the specification.
+t = default;
+if isfield(spec, name) && ~isempty(spec.(name))
+    t = spec.(name);
+    if ~(ischar(t) || (isstring(t) && isscalar(t)))
+        dd_err(['spec:' name], 'spec.%s must be text.', name);
+    end
+    t = char(t);
+end
+end
+
+function v = flagOf(spec, name)
+% true/false value of a field of the specification (default true).
+v = true;
+if isfield(spec, name) && ~isempty(spec.(name))
+    v = spec.(name);
+    if ~((islogical(v) || isnumeric(v)) && isscalar(v))
+        dd_err(['spec:' name], 'spec.%s must be true or false.', name);
+    end
+    v = logical(v);
 end
 end

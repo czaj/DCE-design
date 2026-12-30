@@ -198,7 +198,7 @@ I = (SA .* wy) * SB.';
 I = (I + I.') / 2;
 Sm = (SA + SB) / 2;
 Ip = (Sm .* wy) * Sm.';
-dg = struct('ess', essSum / (2 * n), 'noise', (trace(Ip) - trace(I)) / max(trace(I), realmin), 'pooled', Ip);
+dg = struct('ess', essSum / (2 * n), 'noise', (trace(Ip) - trace(I)) / max(trace(I), realmin), 'pooled', Ip, 'wy', wy);
 end
 
 function [b, dbz, dm, eta] = zmap(z, mur, sg, rd, rsg)

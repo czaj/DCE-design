@@ -26,14 +26,14 @@ end
 if isscalar(nBayes)
     nBayes = repmat(nBayes, 1, C.M);
 end
-DR = struct('R', {}, 'B', {}, 'Sg', {}, 'Beta', {}, 'dmu', {}, 'dsig', {}, 'eta', {}, 'etaSim', {}, 'uSim', {}, 'zIS', {}, 'nIS', {});
+DR = struct('R', {}, 'B', {}, 'Sg', {}, 'Beta', {}, 'dmu', {}, 'dsig', {}, 'eta', {}, 'etaSim', {}, 'uSim', {}, 'zIS', {}, 'nIS', {}, 'fill', {});
 for m = 1:C.M
     Mm = C.model(m);
     ib = find(Mm.bdist > 0);
     is = Mm.ridx(Mm.sdist(Mm.ridx) > 0);
     nd = numel(ib) + numel(is);
     d = struct('R', 1, 'B', Mm.b0, 'Sg', Mm.s0(Mm.ridx), 'Beta', {{}}, 'dmu', {{}}, 'dsig', {{}}, ...
-        'eta', [], 'etaSim', [], 'uSim', [], 'zIS', [], 'nIS', 0);
+        'eta', [], 'etaSim', [], 'uSim', [], 'zIS', [], 'nIS', 0, 'fill', false);
     if nd > 0 && ~strcmp(Mm.stat, 'fixed')
         R = nBayes(m);
         if ~isempty(Mm.lap)

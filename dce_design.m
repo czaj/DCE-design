@@ -91,6 +91,10 @@ if isfield(spec, 'type') && ~isempty(spec.type)
 end
 C = dd_compile(spec);
 o = dd_options(C.spec, varargin{:});
+idn = dd_identify(C);
+if ~isempty(idn)
+    dd_err('search:notIdentified', '%s', strjoin(idn, ' '));
+end
 say = @(lvl, varargin) printIf(o.Verbose >= lvl, varargin{:});
 
 % ---- starting design ---------------------------------------------------------
@@ -244,6 +248,7 @@ elseif numel(act) > 1 && ~isempty(panelIdx) && ~strcmp(method, 'exhaustive')
     say(2, 'Surrogate scale of the panel model(s): %s\n', mat2str(kappa(panelIdx)', 4));
 end
 exhaustive = [];
+sinfo = [];
 nLeftOut = 0;
 if strcmp(method, 'exhaustive')
     tx = tic;
@@ -253,7 +258,7 @@ if strcmp(method, 'exhaustive')
         'seconds', toc(tx), 'objective', fx);
     exhaustive = struct('sets', nTried, 'designs', nValid);
 else
-    [cand, slog, nLeftOut] = dd_search(Cs, DR, o, D0, [], pool);
+    [cand, slog, nLeftOut, sinfo] = dd_search(Cs, DR, o, D0, [], pool);
 end
 say(2, 'Search (%s): %d starts, %d distinct local optima, best search objective %.6g\n', method, numel(slog), numel(cand), cand(1).f);
 nDistinct = numel(cand);
@@ -435,6 +440,7 @@ sr.starts = numel(slog);
 sr.evaluations = sum([slog.evaluations]);
 sr.startObjectives = [slog.objective];
 sr.startKicks = [slog.kicks];
+sr.schedule = sinfo;
 sr.timedOut = any([slog.timedOut]);
 sr.distinctOptima = nDistinct;
 sr.method = method;

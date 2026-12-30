@@ -36,6 +36,24 @@ R.maxProbability = meas.maxProbability;
 R.levelCounts = meas.levelCounts;
 R.correlations = meas.correlations;
 R.checks = meas.checks;
+% respondents for a t-ratio of 1.96 on every parameter of the criterion that has a non-zero prior
+nb = max(y);
+R.sampleSize = struct('model', {}, 'replications', {}, 'respondents', {}, 'tasksPerRespondent', {}, 'weakest', {});
+for m = 1:numel(meas.models)
+    r = meas.models(m);
+    se = r.Sestimate;
+    se(~r.inCriterion) = NaN;
+    if ~any(isfinite(se))
+        continue
+    end
+    [w, iw] = max(se);
+    k = nb;
+    if strcmp(r.type, 'rppanel') && strcmp(C.panelUnit, 'design')
+        k = 1;                      % one replication is one respondent who answers every row
+    end
+    R.sampleSize(end + 1) = struct('model', r.name, 'replications', w, 'respondents', ceil(w * k - 1e-9), ...
+        'tasksPerRespondent', S / k, 'weakest', r.parameters{iw});
+end
 R.blocking = [];
 R.search = [];
 R.advice = [];

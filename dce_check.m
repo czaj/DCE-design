@@ -125,7 +125,8 @@ for m = 1:C.M
     inCrit = Mm.eff(1:n);
     info.models{m} = struct('name', Mm.name, 'type', Mm.type, 'stat', Mm.stat, 'weight', C.w(m), ...
         'coefficients', table(par, coding, attr, level, base, prior, random, inCrit, ...
-        'VariableNames', {'Coefficient', 'Coding', 'Attribute', 'Level', 'BaseLevel', 'Prior', 'Random', 'InCriterion'}));
+        'VariableNames', {'Coefficient', 'Coding', 'Attribute', 'Level', 'BaseLevel', 'Prior', 'Random', 'InCriterion'}), ...
+        'reading', {readCoefficients(C, Mm, prior, random)});
 end
 info.reject = C.rejectExpr(:);
 info.require = C.requireExpr(:);
@@ -155,6 +156,9 @@ if verbose
         mm = info.models{m};
         fprintf('Model %s (%s, weight %g, prior draws summarised by: %s):\n', mm.name, mm.type, mm.weight, mm.stat);
         disp(mm.coefficients);
+        fprintf('How model %s reads the priors (show this to the researcher):\n', mm.name);
+        fprintf('  %s\n', mm.reading{:});
+        fprintf('\n');
     end
     if ~isempty(info.reject), fprintf('Rejected when true:\n'); fprintf('  %s\n', info.reject{:}); end
     if ~isempty(info.require), fprintf('Required:\n'); fprintf('  %s\n', info.require{:}); end
@@ -169,5 +173,55 @@ if verbose
 end
 if nargout == 0
     clear info
+end
+end
+
+% =============================================================================
+function txt = readCoefficients(C, Mm, prior, random)
+% One sentence per coefficient: what it multiplies, against which base level,
+% its prior and what the prior does over the range of the attribute.
+[lo, hi] = dd_regrange(C, Mm);
+b = dd_beta0(Mm);
+txt = cell(Mm.P, 1);
+for p = 1:Mm.P
+    r = Mm.reg(cellfun(@(ix) any(ix == p), {Mm.reg.idx}));
+    tt = find(Mm.tPar == p);
+    alts = unique(C.altNames(Mm.tAlt(tt)), 'stable');
+    cols = Mm.tCol(tt, :);
+    cols = unique(cols(cols > 0));
+    attrs = unique(C.colAttr(cols), 'stable');
+    nm = Mm.parNames{p};
+    if strcmp(r.coding, 'dummy')
+        lvl = r.nb(p - r.idx(1) + 1);
+        s = sprintf('%s: %s = %g compared with %s = %g (the base level)', nm, r.attr, lvl, r.attr, C.base.(r.attr));
+        extra = setdiff(attrs, {r.attr}, 'stable');
+        if ~isempty(extra), s = sprintf('%s, multiplied by %s', s, strjoin(extra, ' x ')); end
+    elseif strcmp(r.coding, 'effects')
+        lvl = r.nb(p - r.idx(1) + 1);
+        s = sprintf(['%s: %s = %g compared with the average over the levels of %s (effects coding; the base level %g has minus the sum of the ' ...
+            'other coefficients)'], nm, r.attr, lvl, r.attr, C.base.(r.attr));
+    elseif isempty(attrs) && any(strcmp(r.name, C.constantNames))
+        s = sprintf('%s: constant of %s (relative to the other alternatives)', nm, strjoin(alts, ', '));
+    elseif isempty(attrs)
+        s = sprintf('%s: enters only through fixed levels of %s', nm, strjoin(alts, ', '));
+    else
+        s = sprintf('%s: utility per unit of %s (values %g to %g)', nm, strjoin(attrs, ' x '), lo(p), hi(p));
+    end
+    if Mm.rdist(p) == 2
+        s = sprintf('%s; lognormal: the coefficient is %sexp(m + s*z), prior m = %s gives a median coefficient of %.4g', s, ...
+            char(45 * (Mm.rsign(p) < 0)), prior{p}, b(p));
+    else
+        s = sprintf('%s; prior %s', s, prior{p});
+    end
+    if hi(p) > lo(p) && b(p) ~= 0 && strcmp(r.coding, 'linear') && ~isempty(attrs)
+        s = sprintf('%s; from the lowest to the highest value utility changes by %+.3g', s, b(p) * (hi(p) - lo(p)));
+    end
+    if ~isempty(random{p})
+        s = sprintf('%s; varies between respondents: %s', s, random{p});
+    end
+    if ~Mm.eff(p)
+        s = [s '; not in the criterion']; %#ok<AGROW>
+    end
+    txt{p} = [s '.'];
 end
 end

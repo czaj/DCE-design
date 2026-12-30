@@ -36,6 +36,10 @@ if nFull <= 2e5
         if C.unique && C.mirror && ~isempty(C.mirrorPairs)
             mirrorNote = ' (mirror images counted once)';
         end
+        if isempty(txt)
+            dd_err('search:infeasible', ['The levels give only %d distinct choice tasks%s, but the design needs %d rows. Add levels or attributes, ' ...
+                'reduce spec.rows, or allow repeated tasks with spec.unique = false.'], nFeasible, mirrorNote, C.S);
+        end
         dd_err('search:infeasible', ['Only %d distinct choice tasks satisfy the constraints%s, but the design needs %d rows ' ...
             '(random tasks are excluded by: %s). Relax the constraints (spec.reject, spec.require, spec.dominance), ' ...
             'add levels, reduce spec.rows, or allow repeated tasks with spec.unique = false.'], nFeasible, mirrorNote, C.S, txt);

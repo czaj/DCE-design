@@ -212,6 +212,9 @@ J.blocks = result.blocks(:)';
 J.probabilities = result.probabilities;
 J.levelCounts = result.levelCounts';
 J.checks = result.checks;
+if isfield(result, 'sampleSize')
+    J.sampleSize = result.sampleSize;
+end
 J.blocking = result.blocking;
 mm = result.models;
 for m = 1:numel(mm)
