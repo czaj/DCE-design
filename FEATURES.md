@@ -57,7 +57,7 @@ Ngene scripts are read by `dce_ngene`. It keeps the script's content and the bas
 
 Checked on 2026-12-30 from the pages named; what a page does not mention is reported as missing, which can be wrong.
 
-| Tool | Version | Has, and this toolbox does not | Lacks, and this toolbox has |
+| Tool | Version | Has, and this toolbox does not | Not documented in the sources checked, and this toolbox has |
 |---|---|---|---|
 | Ngene Online | browser version of 2025 (manual of 2025-07-29); Ngene 1.4 for the desktop gets no further updates | S-error and WTP (C-error) as objectives and weighted sums of criteria; random regret; error components; pivot designs; segments with optimised shares; covariates; Gaussian quadrature and MLHS draws; choice-task mock-ups; a link to SurveyEngine | lognormal and triangular coefficients; the panel criterion by block (the manual says that blocking is ignored in panel models); a lower bound on the D-error; simulation; a command line |
 | idefix (R) | 1.1.0 (2025-03-13) | individually adaptive designs during the survey (SeqMOD, SeqCEA, SeqKL); a survey application; an option for overlapping attributes | designs for mixed logit models, constraints by expression, dominance, blocking by balance |

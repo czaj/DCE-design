@@ -1366,6 +1366,19 @@ gs.model.priors = struct('b_x', 0.4, 'b_p', -0.3, 'b_s', 0.2);
 as = dce_check(gs);
 T = add(T, 'guard', 'The main effect of a scenario variable is reported as not identified by any design', ...
     any(contains({as.advice.text}, 'b_s has no variation between the alternatives')), '');
+gk = gs;
+gk.exclude = {'b_s'};
+gk.excludeMode = 'known';
+[~, stop] = dd_identify(dd_compile(gk));
+T = add(T, 'guard', 'A known scenario term cannot stop the search', isempty(stop), '');
+[~, stop] = dd_identify(dd_compile(gn), ones(8, numel(dd_compile(gn).L)));
+T = add(T, 'guard', 'A subset is never an impossibility certificate', isempty(stop), '');
+gBad = g; gBad.attributes.quality = [0 1 49]; gBad.base.quality = '1';
+T = add(T, 'guard', 'Text base is not converted into character codes', throws(@() dce_check(gBad), 'dce:spec:base'), '');
+gFull = g; gFull.type = 'full'; gFull = rmfield(gFull, 'rows');
+cgFull = dce_check(gFull);
+T = add(T, 'guard', 'Construction keeps requested block count and no invented row count', ...
+    isnan(cgFull.rows) && cgFull.blocks == 3 && strcmp(cgFull.specHash, dd_spechash(gFull)), '');
 % check mode of dce_cli
 fg = fullfile(tmp, 'guard.json');
 fid = fopen(fg, 'w'); fprintf(fid, '%s', jsonencode(gw)); fclose(fid);
@@ -1375,12 +1388,14 @@ lines = splitlines(strtrim(txt));
 jc = jsondecode(extractAfter(char(lines(end)), 'DCE_RESULT '));
 T = add(T, 'guard', 'dce_cli with Check: the reading and the warnings as JSON, no search and no files', ...
     jc.ok && strcmp(jc.mode, 'check') && numel(jc.models.reading) == 5 && numel(jc.warnings) >= 2 && numel(dir(tmp)) == before && isfield(sc, 'columns'), '');
+T = add(T, 'guard', 'Check excludes simulation options', ...
+    throws(@() dce_cli(fg, '', 'Check', true, 'Simulate', true), 'dce:options:value'), '');
 % respondents needed
 rg = dce_design(g, 'Verbose', 0, 'Restarts', 2, 'Kicks', 12);
 sg = rg.models.Sestimate;
 T = add(T, 'guard', 'result.sampleSize: replications of the design times the number of blocks, with the weakest parameter', ...
     rg.sampleSize.respondents == ceil(max(sg) * 3 - 1e-9) && rg.sampleSize.tasksPerRespondent == 8 && ...
-    strcmp(rg.sampleSize.weakest, rg.models.parameters{find(sg == max(sg), 1)}) && contains(dce_report(rg), sprintf('on every parameter with a non-zero prior: %d,', rg.sampleSize.respondents)), ...
+    strcmp(rg.sampleSize.weakest, rg.models.parameters{find(sg == max(sg), 1)}) && contains(dce_report(rg), sprintf('on criterion parameters with a non-zero prior: %d,', rg.sampleSize.respondents)), ...
     sprintf('%d respondents', rg.sampleSize.respondents));
 % simulation of the survey
 sm1 = dce_simulate(rg, 'Respondents', 600, 'Replications', 200, 'Cost', 'b_cost', 'Verbose', 0);
@@ -1403,6 +1418,18 @@ T = add(T, 'simulate', 'dce_simulate: an unknown cost coefficient and a Truth wi
 fid = fopen(fullfile(tmp, 'guard2.json'), 'w'); fprintf(fid, '%s', jsonencode(g)); fclose(fid);
 txt = evalc('ss = dce_cli(fullfile(tmp, ''guard2.json''), fullfile(tmp, ''sim''), ''Simulate'', true, ''Replications'', 40, ''Cost'', ''b_cost'', ''Restarts'', 1, ''Kicks'', 0);');
 T = add(T, 'simulate', 'dce_cli with Simulate: power and WTP in DCE_RESULT', contains(txt, '"simulation":{') && numel(ss.simulation.parameters) == 5 && numel(ss.simulation.wtp) == 3, '');
+gTruth = g;
+gTruth.model.utility.a = [ug ' + b_acc*quality'];
+T = add(T, 'simulate', 'Reject a different regressor under the same name', ...
+    throws(@() dce_simulate(rg, 'Truth', gTruth, 'Verbose', 0), 'dce:simulate:truth'), '');
+sep = struct('alternatives', {{'a','b'}}, 'rows', 2, 'dominance', false, 'balance', 'none');
+sep.attributes.x = [0 1 2];
+sep.model.utility = struct('a','bx*x','b','bx*x');
+% One respondent, both differences equal to one. Force two successes
+% with a large positive generating coefficient.
+sep.model.priors.bx = 20;
+sSep = dce_simulate(sep, [1 0; 2 1], 'Replications', 2, 'Respondents', 1, 'Seed', 1, 'Verbose', 0);
+T = add(T, 'simulate', 'Separated samples have no finite MLE', sSep.converged == 0 && isnan(sSep.parameters.Power), '');
 % the schedule of the search
 ra = dce_design(g, 'Verbose', 0, 'Restarts', 6, 'Kicks', 60, 'Schedule', 'adaptive');
 rb = dce_design(g, 'Verbose', 0, 'Restarts', 6, 'Kicks', 60, 'Schedule', 'adaptive');
@@ -1412,14 +1439,25 @@ T = add(T, 'search', 'Schedule ''adaptive'': reproducible, never worse than with
     isequal(ra.design, rb.design) && ra.objective <= r0.objective * (1 + 1e-12) && strcmp(ra.search.schedule.schedule, 'adaptive') && ...
     islogical(ra.search.schedule.agreed) && ra.search.schedule.kickRounds > 0, sprintf('agreed %d after %d rounds', ra.search.schedule.agreed, ra.search.schedule.kickRounds));
 T = add(T, 'search', 'Schedule ''halving'' is the default and is recorded', strcmp(rh.search.schedule.schedule, 'halving') && rh.objective <= r0.objective * (1 + 1e-12), '');
+rtiny = dce_design(g, 'Verbose', 0, 'Restarts', 4, 'Kicks', 1, 'Extend', 0, 'Schedule', 'adaptive');
+T = add(T, 'search', 'Adaptive respects small budgets', rtiny.search.schedule.kickRounds <= 2, '');
 % simulation error of panel D-errors
 pb = struct('alternatives', {{'a', 'b'}}, 'rows', 12, 'blocks', 3, 'dominance', false);
 pb.attributes = struct('x', [0 1 2], 'p', [1 2 3]);
 pb.model = struct('type', 'rppanel', 'utility', struct('a', 'bx*x + bp*p', 'b', 'bx*x + bp*p'), 'priors', struct('bx', 0.5, 'bp', -0.4), 'random', struct('bx', 'normal(0.4)'));
 rp = dce_design(pb, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0);
 Tp = rp.design;
+rl = dce_evaluate(pb, Tp, 'EvalPanelDraws', 8192, 'Verbose', 0);
+T = add(T, 'panel', 'Filling never reduces requested precision', ...
+    all(rl.models.panelIntegration.drawsPerSetByBlock == 4096), '');
+pbAll = pb; pbAll.panelUnit = 'design';
+rAll = dce_evaluate(pbAll, Tp, 'Verbose', 0);
+sAll = dce_simulate(rAll, 'Respondents', 20, 'Replications', 3, 'Data', true, 'Verbose', 0);
+T = add(T, 'simulate', 'Whole-panel respondent answers all tasks and original block labels remain', ...
+    height(sAll.data) == 20 * 12 * 2 && numel(unique(sAll.data.Block)) == 3 && ...
+    all(accumarray(sAll.data.Respondent, sAll.data.Chosen) == 12) && all(isnan(sAll.parameters.Coverage)), '');
 dv = arrayfun(@(k) getfield(getfield(dce_evaluate(pb, Tp(circshift(1:12, k), :), 'Verbose', 0), 'models'), 'Derror'), [0 5 7]); %#ok<GFLD>
-T = add(T, 'panel', 'Few choice sequences: the panel D-error does not depend on the order of the rows (more draws per sequence)', ...
+T = add(T, 'panel', 'Few choice sequences: relative range over three row orders below 0.4%', ...
     (max(dv) - min(dv)) / mean(dv) < 0.004 && rp.models.panelIntegration.se < 0.004, sprintf('range %.3f%%, se %.3f%%', 100 * (max(dv) - min(dv)) / mean(dv), 100 * rp.models.panelIntegration.se));
 if ~quick
     pw = g;
@@ -1431,8 +1469,8 @@ if ~quick
     rw = dce_design(pw, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'EvalPanelRespondents', 1000);
     dw = arrayfun(@(sd) getfield(getfield(dce_evaluate(pw, rw.design, 'Verbose', 0, 'Seed', sd, 'EvalPanelRespondents', 1000), 'models'), 'Derror'), 11:14); %#ok<GFLD>
     sew = rw.models.panelIntegration.se;
-    T = add(T, 'panel', 'Simulated respondents: the reported simulation error covers the spread over seeds, and a large one is remarked on', ...
-        isfinite(sew) && sew > 0.5 * std(dw) / mean(dw) && sew < 0.1 && any(contains({rw.advice.text}, 'is simulated and has a standard error')), ...
+    T = add(T, 'panel', 'Simulated respondents: noise diagnostic has the expected scale and triggers advice', ...
+        isfinite(sew) && sew > 0.5 * std(dw) / mean(dw) && sew < 0.1 && any(contains({rw.advice.text}, 'approximate relative simulation noise at the prior means')), ...
         sprintf('se %.2f%%, spread over 4 seeds %.2f%%', 100 * sew, 100 * std(dw) / mean(dw)));
 end
 % errors found in the review of version 0.4.0
@@ -1470,7 +1508,7 @@ worse = (Dd.a_quality == 0 & Dd.a_access == 0) | (Dd.b_quality == 0 & Dd.b_acces
 Vd = [0 0 20 1 1 30; 1 0 10 0 1 20; 2 1 30 1 0 10; 0 1 10 1 0 20; 2 0 40 0 1 10; 1 1 30 2 0 20; 0 0 10 2 1 40; 2 1 40 1 0 30; 1 0 20 0 1 10; 0 1 30 2 0 40; 2 0 20 1 1 30; 1 1 40 0 0 30];
 ev = dce_evaluate(g, Vd, 'Verbose', 0);
 T = add(T, 'dominance', 'A status quo in the dominance list: no programme that is no better on any attribute; without it the advice counts such tasks', ...
-    ~any(worse) && rdm.checks.constraintsOK && any(contains({ev.advice.text}, 'In 3 of the 12 tasks an alternative is no better than sq')), '');
+    ~any(worse) && rdm.checks.constraintsOK && any(contains({ev.advice.text}, 'In 3 of the 12 tasks a designed alternative and sq are identical or one of them is at least as good')), '');
 % the status quo is compared at the levels that the card shows, also where its utility is a constant only
 gq = gd;
 gq.fixed.sq.quality = 1;
@@ -1488,7 +1526,7 @@ go.model.priors = struct('b_q', [0.35 0.6], 'b_acc', 0.3, 'b_cost', -0.03, 'asc_
 ro = dce_design(go, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0);
 T = add(T, 'dominance', 'A status quo with a constant only is compared at its fixed levels; an opt-out without levels gets no remark', ...
     ~any(noBetter) && any(contains(rq.notes, 'its fixed level is valued with the coefficients of the other')) && ...
-    ~any(contains({ro.advice.text}, 'is no better than')), '');
+    ~any(contains({ro.advice.text}, 'is at least as good as')), '');
 clear cleanup
 
 % ---- report ------------------------------------------------------------------------

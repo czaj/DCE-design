@@ -52,7 +52,7 @@ for m = 1:numel(result.models)
             if strcmp(r.panelIntegration.integration, 'importance')
                 how = sprintf('%s; coefficients integrated by importance sampling for each sequence (%.0f%% effective draws)', how, 100 * r.panelIntegration.ess);
                 if isfield(r.panelIntegration, 'se') && isfinite(r.panelIntegration.se)
-                    how = sprintf('%s; simulation error of the D-error at the prior means: %.2g%% (one standard error)', how, 100 * r.panelIntegration.se);
+                    how = sprintf('%s; approximate simulation noise in D-error at the prior means: %.2g%% (diagnostic only)', how, 100 * r.panelIntegration.se);
                 end
             else
                 how = sprintf('%s; coefficients integrated with the same draws for all sequences', how);
@@ -83,7 +83,7 @@ for m = 1:numel(result.models)
     end
     if isfield(result, 'sampleSize') && ~isempty(result.sampleSize) && any(strcmp({result.sampleSize.model}, r.name))
         ss = result.sampleSize(find(strcmp({result.sampleSize.model}, r.name), 1));
-        L{end + 1} = add('  Respondents for t = 1.96 on every parameter with a non-zero prior: %d, each answering %g tasks (weakest: %s). Holds only if the priors are right.', ss.respondents, ss.tasksPerRespondent, ss.weakest);
+        L{end + 1} = add('  Respondents for t = 1.96 on criterion parameters with a non-zero prior: %d, each answering %g tasks (weakest: %s). Holds only if the priors are right.', ss.respondents, ss.tasksPerRespondent, ss.weakest);
     end
 end
 L{end + 1} = '';

@@ -86,7 +86,13 @@ try
         error('dce:options:value', 'Option Overwrite must be true or false.');
     end
     spec = dd_readspec(specFile);
+    if ~simulate && ~isempty(simArgs)
+        error('dce:options:value', 'Respondents, Replications and Cost require Simulate=true.');
+    end
     if checkOnly
+        if simulate || ~isempty(evalFile) || ~isempty(args) || ~isempty(exportArgs)
+            error('dce:options:value', 'Check must be used on its own.');
+        end
         summary = checkSummary(spec);
         fprintf('DCE_RESULT %s\n', dd_asciijson(summary));
         if nargout == 0
@@ -109,6 +115,9 @@ try
         r = dce_design(spec, 'Verbose', 0, args{:});
     else
         r = dce_evaluate(spec, evalFile, 'Verbose', 0, args{:});
+    end
+    if simulate
+        sim = dce_simulate(r, simArgs{:}, 'Verbose', 0);
     end
     files = dce_export(r, outFolder, exportArgs{:});
     summary = struct('ok', true, 'name', r.name, 'rows', r.rows, 'blocks', max(r.blocks), ...
@@ -133,9 +142,15 @@ try
         summary.construction = r.search.construction;
     end
     if simulate
-        sim = dce_simulate(r, simArgs{:}, 'Verbose', 0);
         summary.simulation = struct('model', sim.model, 'respondents', sim.respondents, 'replications', sim.replications, ...
             'converged', sim.converged, 'parameters', table2struct(sim.parameters), 'wtp', table2struct(sim.wtp), 'notes', {sim.notes});
+    end
+    if simulate
+        summary.simulation.successfulFits = sim.successfulFits;
+        summary.simulation.seed = sim.seed;
+    end
+    if simulate && isfield(sim, 'costNotNegative')
+        summary.simulation.costNotNegative = sim.costNotNegative;
     end
     if ~isempty(r.blocking)
         summary.blockBalancePsi = r.blocking.Psi;

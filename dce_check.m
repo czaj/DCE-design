@@ -144,9 +144,26 @@ else
     info.advice = dd_advice(C);
 end
 info.specHash = C.hash;
+if ownRows
+    info.specHash = dd_spechash(spec);
+    if ~rowsGiven, info.rows = NaN; end
+    info.blocks = 1;
+    if isfield(spec, 'blocks') && ~isempty(spec.blocks)
+        v = spec.blocks;
+        if ~(isnumeric(v) && isreal(v) && isscalar(v) && isfinite(v) && v >= 1 && v == floor(v))
+            dd_err('spec:blocks', 'The block count must be a positive integer.');
+        end
+        info.blocks = v;
+    end
+    info.notes{end + 1} = 'Rows and blocks are requests. Missing row counts and final sizes are determined at construction.';
+end
 
 if verbose
-    fprintf('\nSpecification "%s": %d rows, %d block(s), alternatives %s\n', C.name, C.S, C.B, strjoin(C.altNames, ', '));
+    if ownRows
+        fprintf('\nSpecification "%s": rows determined at construction, %d requested block(s), alternatives %s\n', C.name, info.blocks, strjoin(C.altNames, ', '));
+    else
+        fprintf('\nSpecification "%s": %d rows, %d block(s), alternatives %s\n', C.name, C.S, C.B, strjoin(C.altNames, ', '));
+    end
     fprintf('\nDesign columns (%d):\n', C.K);
     disp(info.columns);
     if ~isempty(fx)
@@ -208,8 +225,10 @@ for p = 1:Mm.P
         s = sprintf('%s: utility per unit of %s (values %g to %g)', nm, strjoin(attrs, ' x '), lo(p), hi(p));
     end
     if Mm.rdist(p) == 2
+        signText = '';
+        if Mm.rsign(p) < 0, signText = '-'; end
         s = sprintf('%s; lognormal: the coefficient is %sexp(m + s*z), prior m = %s gives a median coefficient of %.4g', s, ...
-            char(45 * (Mm.rsign(p) < 0)), prior{p}, b(p));
+            signText, prior{p}, b(p));
     else
         s = sprintf('%s; prior %s', s, prior{p});
     end

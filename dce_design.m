@@ -91,7 +91,7 @@ if isfield(spec, 'type') && ~isempty(spec.type)
 end
 C = dd_compile(spec);
 o = dd_options(C.spec, varargin{:});
-idn = dd_identify(C);
+[~, idn] = dd_identify(C);
 if ~isempty(idn)
     dd_err('search:notIdentified', '%s', strjoin(idn, ' '));
 end

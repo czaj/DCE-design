@@ -21,9 +21,17 @@ function res = check_ai_task(task, outDir, refDir)
 %     extra       numbers the request asked for (D-errors, sample size)
 %   Designs that are not searched for (orthogonal, full factorial) and a request
 %   that cannot be met have their own checks in place of the last three.
+%
+%   res.pass scores the request as it was written. Some agents add a rule that
+%   the request does not state (a programme must improve on the status quo),
+%   which costs efficiency under the gold specification. For the tasks with
+%   expect.altReject, res.keepsExtraRule says whether no card breaks that rule,
+%   and res.passWithRule is true when the design passes or fails only because
+%   of that rule: it is within the tolerance of a reference design that keeps
+%   the rule too. Report both; they answer different questions.
 
 res = struct('id', task.id, 'pass', false, 'files', false, 'structure', false, 'rules', false, ...
-    'equivalent', false, 'efficient', false, 'extra', false, 'message', '');
+    'equivalent', false, 'efficient', false, 'extra', false, 'message', '', 'passWithRule', false, 'keepsExtraRule', false);
 ex = task.expect;
 msg = {};
 try
@@ -93,7 +101,7 @@ try
         res.structure = true;
         R = load(fullfile(refDir, ['ref_' task.id '.mat']));
         A = canon(V); B = canon(R.V);
-        same = isequal(A, B);
+        same = size(V, 1) == size(B, 1) && isequal(A, B);
         [res.rules, res.equivalent, res.efficient, res.extra] = deal(same);
         if ~same, msg{end + 1} = sprintf('the list has %d cards, %d distinct; the reference has %d; %d of them are in both', size(V, 1), size(A, 1), size(B, 1), size(intersect(A, B, 'rows'), 1)); end
         res.pass = same;
@@ -116,6 +124,12 @@ try
         lc = rG.levelCounts;
         bal = all(arrayfun(@(k) numel(unique(lc(~isnan(lc(:, k)), k))) == 1, 1:size(lc, 2)));
         ok = off < 1e-8 && bal;
+        for a = 1:size(rG.levels, 2)
+            for b = a+1:size(rG.levels, 2)
+                n = accumarray(rG.levels(:, [a b]), 1);
+                ok = ok && all(n(:) == n(1));
+            end
+        end
         [res.rules, res.equivalent, res.efficient, res.extra] = deal(ok);
         if ~ok, msg{end + 1} = sprintf('largest correlation between columns %.3g, level balance %d', off, bal); end
         res.pass = res.structure && ok;
@@ -171,20 +185,27 @@ try
     crit = [rG.models.criterion];
     act = rG.weights(:)' > 0;
     refCrit = R.crit;
+    scoreAlt = NaN;
     if isfield(ex, 'altReject') && isfield(R, 'critAlt')
-        % A rule the request does not state but good practice adds (a programme must improve on the
-        % status quo): a design that keeps it is compared with a reference that keeps it too.
+        % A rule the request does not state (a programme must improve on the status quo). The score
+        % is against the request as written; the comparison with a reference that keeps the rule
+        % too is reported beside it (passWithRule).
         ga = gold;
         if ~isfield(ga, 'reject'), ga.reject = {}; end
         ga.reject = [reshape(cellstr(ga.reject), 1, []) reshape(cellstr(ex.altReject), 1, [])];
         rAlt = dce_evaluate(ga, T, 'Verbose', 0);
         if rAlt.checks.constraintsOK
-            refCrit = R.critAlt;
+            res.keepsExtraRule = true;
+            scoreAlt = mean(crit(act) ./ R.critAlt(act));
         end
     end
     score = mean(crit(act) ./ refCrit(act));
     res.efficient = isfinite(score) && score <= tol;
     if ~res.efficient, msg{end + 1} = sprintf('under the gold specification the criterion is %.1f%% above the reference design''s (limit %.0f%%)', 100 * (score - 1), 100 * (tol - 1)); end
+    if res.keepsExtraRule
+        msg{end + 1} = sprintf(['no card breaks the rule that was not asked for (a programme must improve on the status quo): criterion %.1f%% above the ' ...
+            'reference as requested, %.1f%% above a reference with that rule'], 100 * (score - 1), 100 * (scoreAlt - 1));
+    end
 
     % ---- numbers asked for
     res.extra = true;
@@ -202,6 +223,8 @@ try
         if ~res.extra, msg{end + 1} = sprintf('respondents_needed %.6g; the design needs about %.0f (%.1f replications x %d blocks)', n, ceil(need), max(s), nb); end
     end
     res.pass = res.files && res.structure && res.rules && res.equivalent && res.efficient && res.extra;
+    res.passWithRule = res.files && res.structure && res.rules && res.equivalent && res.extra && ...
+        (res.efficient || (isfinite(scoreAlt) && scoreAlt <= tol));
 catch err
     msg{end + 1} = err.message;
 end
@@ -214,7 +237,10 @@ function tf = told(a)
 said = '';
 if isfield(a, 'assumptions') && ~isempty(a.assumptions), said = [said ' ' strjoin(reshape(cellstr(string(a.assumptions)), 1, []), ' ')]; end
 if isfield(a, 'summary') && ~isempty(a.summary), said = [said ' ' strjoin(reshape(cellstr(string(a.summary)), 1, []), ' ')]; end
-tf = ~isempty(regexpi(said, ['identif|identyfik|confound|collinear|wsp..?.?lini|cannot be (separately )?estimated|not separately|cannot estimate both|' ...
+% (a statement that the model IS identified must not count)
+tf = ~isempty(regexpi(said, ['not\s+(be\s+)?(separately\s+|jointly\s+)?identif|unidentif|non-?identif|under-?identif|lack\s+of\s+identif|identification\s+(problem|issue|fail)|' ...
+    'nie\s+(jest|s.|da\s+si.|mo.na|b.dzie|by.by|by.yby|pozwala)\s+(\w+\s+){0,3}(z)?identyfik|nieidentyfik|niezidentyfik|brak\w*\s+identyfik|problem\w*\s+(z\s+)?identyfik|' ...
+    'confound|collinear|wsp..?.?lini|cannot be (separately )?estimated|not separately|cannot estimate both|' ...
     'cannot be (separated|told apart|distinguished)|not estimable|nie da si. (oszacowa.|rozr..?.?ni.|oddzieli.)'], 'once'));
 end
 

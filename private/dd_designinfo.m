@@ -44,6 +44,7 @@ It = zeros(Mm.Pt, Mm.Pt, 1, numel(rsub));
 used = {};
 parts = struct('S', {}, 'wy', {}, 'exact', {});
 ess = [];
+perSet = nan(1, numel(groups));
 noise = [];
 pooled = false;
 Ipool = zeros(Mm.Pt, Mm.Pt, numel(rsub));
@@ -57,6 +58,7 @@ for i = 1:numel(rsub)
             noise(end + 1) = dg.noise; %#ok<AGROW>
             Ipool(:, :, i) = Ipool(:, :, i) + dg.pooled;
             if i == 1 && isfield(dg, 'S')
+                perSet(g) = dg.draws;
                 parts(end + 1) = struct('S', dg.S, 'wy', dg.wy, 'exact', dg.exact); %#ok<AGROW>
             end
         end
@@ -71,6 +73,7 @@ end
 pdg = struct('integration', 'prior', 'tasks', max(cellfun(@numel, groups)), 'ess', NaN, 'noise', NaN, 'pooled', false, 'se', NaN);
 if ~isempty(ess)
     pdg.integration = 'importance';
+    pdg.drawsPerSetByBlock = perSet;
     pdg.ess = mean(ess);
     pdg.noise = max(noise);
     pdg.pooled = pooled;
@@ -88,10 +91,11 @@ end
 end
 
 function se = simulationError(I, Mm, parts)
-% Standard error of the D-error that comes from the simulation, relative to the
+% Heuristic noise diagnostic for fixed priors, relative to the
 % D-error (delta method). parts: for every block the scores of the choice
 % sequences from the two sets of draws (S, Pt-by-n-by-2), their weights and
 % whether all sequences are listed.
+%   Omitted: noise in sequence weights and dependence from reused points.
 %   Listed sequences: only the integral over the coefficients is simulated. The
 %   two sets of draws of a sequence differ by its simulation error, which
 %   enters the information through the cross product of the two scores.

@@ -14,9 +14,10 @@ function out = dce_simulate(spec, design, varargin)
 %
 %   Options (name-value):
 %     'Respondents'   N per replication. Default: the number the design needs
-%                     for t = 1.96 on every coefficient (result.sampleSize),
-%                     at least 100. A respondent answers one block; the
-%                     respondents are spread evenly over the blocks.
+%                     for an expected t of 1.96 on nonzero criterion terms
+%                     (maximum across reported models, bounded to 100..100000,
+%                     at least one per block). One block per respondent except
+%                     for rppanel with panelUnit='design'.
 %     'Replications'  R, default 300.
 %     'Model'         which model of the specification generates the choices
 %                     (name or number), default the first. A cross-sectional
@@ -45,11 +46,14 @@ function out = dce_simulate(spec, design, varargin)
 %                   replications in which the cost coefficient is not negative.
 %   out.respondents, out.replications, out.converged (share), out.notes.
 %
-%   The estimated model is always the multinomial logit with the utility
-%   functions of the generating model. For a mixed logit this shows whether
-%   signs, relative sizes and WTP are recovered by the simple model, whose
-%   coefficients are closer to zero than the means of the mixed logit; use
-%   out.data to estimate the mixed logit itself.
+%   The fitted model is MNL. Power, coverage and ratios use converged fits.
+%   With mixed choices, Truth is a reference point (median for lognormal).
+%   Rejection rates describe the fitted MNL; coverage, relative bias and
+%   predicted SE for the underlying mixed parameters are unavailable.
+%   Cost requires a linear marginal price. Ratios are per regressor unit.
+%   Effects coding and interactions require explicit contrasts and are
+%   outside this shortcut. These quantiles describe fitted ratios across
+%   surveys, not the distribution of individual WTP.
 %
 %   See also dce_design, dce_evaluate, dce_report.
 
@@ -100,24 +104,36 @@ if ~isempty(q.Truth)
     if isfield(ts, 'frequency'), ts = rmfield(ts, 'frequency'); end
     if B > 1, ts.blocks = B; elseif isfield(ts, 'blocks'), ts = rmfield(ts, 'blocks'); end
     Ct = dd_compile(ts, true, sizes);
-    if numel(Ct.model) < m || ~isequal(Ct.model(m).parNames, Mm.parNames) || ~isequal(Ct.colName, C.colName)
+    if numel(Ct.model) < m || ~isequal(Ct.model(m).parNames, Mm.parNames) || ~isequal(Ct.colName, C.colName) || ...
+            ~isequal(Ct.altNames, C.altNames) || ~isequal(Ct.LV, C.LV) || ~isequal(Ct.fixed, C.fixed) || ...
+            ~isequal(Ct.base, C.base) || ~strcmp(Ct.panelUnit, C.panelUnit) || ~strcmp(Ct.model(m).type, Mm.type) || ...
+            ~isequal(dd_X(Ct.model(m), D), dd_X(Mm, D))
         error('dce:simulate:truth', 'The specification in ''Truth'' must have the same alternatives, attributes and coefficients as the design''s (model %d: %s).', ...
             m, strjoin(Mm.parNames, ', '));
     end
     Mt = Ct.model(m);
 end
+if (strcmp(Mm.exMode, 'known') && any(~Mm.eff(1:Mm.P))) || ...
+        (strcmp(Mt.exMode, 'known') && any(~Mt.eff(1:Mt.P)))
+    error('dce:simulate:known', 'Fitting with known coefficients requires a constrained estimator.');
+end
+allRows = strcmp(Mt.type, 'rppanel') && strcmp(C.panelUnit, 'design');
+if allRows
+    blocks(:) = 1;
+    B = 1;
+end
 N = q.Respondents;
 if isempty(N)
-    N = 100;
+    N = max(100, B);
     if isfield(result, 'sampleSize') && ~isempty(result.sampleSize)
         N = max(N, min(max([result.sampleSize.respondents]), 1e5));
     end
 end
-if ~(isnumeric(N) && isscalar(N) && N >= B && N == round(N))
+if ~(isnumeric(N) && isscalar(N) && isreal(N) && isfinite(N) && N >= B && N == round(N))
     error('dce:simulate:respondents', 'Option Respondents must be a whole number of at least one respondent per block (%d).', B);
 end
 R = q.Replications;
-if ~(isnumeric(R) && isscalar(R) && R >= 2 && R == round(R))
+if ~(isnumeric(R) && isscalar(R) && isreal(R) && isfinite(R) && R >= 2 && R == round(R))
     error('dce:simulate:replications', 'Option Replications must be a whole number of at least 2.');
 end
 P = Mm.P;
@@ -132,9 +148,13 @@ mixed = ~strcmp(Mt.type, 'mnl');
 notes = {};
 if mixed
     notes{end + 1} = sprintf(['The choices come from the %s model %s (random coefficients drawn %s); the estimated model is the multinomial logit with ' ...
-        'the same utility functions. Its coefficients are closer to zero than the means of the mixed logit, so compare signs, ratios and WTP, ' ...
-        'not levels; out.data (option Data) lets you estimate the mixed logit itself.'], Mt.type, Mt.name, ...
+        'the same utility functions. Truth is then a reference point (the median for a lognormal coefficient), power is the rejection rate of the ' ...
+        'multinomial logit, and bias, coverage and predicted standard errors for the parameters of the mixed logit are not reported. out.data ' ...
+        '(option Data) lets you estimate the mixed logit itself.'], Mt.type, Mt.name, ...
         ternary(strcmp(Mt.type, 'rppanel'), 'once per respondent', 'for every choice'));
+end
+if isempty(q.Respondents) && isfield(result, 'sampleSize') && any([result.sampleSize.respondents] > 1e5)
+    notes{end + 1} = 'The automatic respondent count was capped at 100000. Set Respondents explicitly to increase it.';
 end
 ic = 0;
 if ~isempty(q.Cost)
@@ -145,6 +165,24 @@ if ~isempty(q.Cost)
 end
 isConst = cellfun(@(nm) any(strcmp(nm, C.constantNames)), Mm.parBase(:));
 
+if ic > 0
+    rc = Mm.reg(cellfun(@(ix) any(ix == ic), {Mm.reg.idx}));
+    tc = find(Mm.tPar == ic & Mm.tNF == 1);
+    if isConst(ic) || ~strcmp(rc.coding, 'linear') || isempty(tc) || any(Mm.tNF(Mm.tPar == ic) > 1) || ...
+            numel(unique(C.colAttr(Mm.tCol(tc, 1)))) ~= 1 || any(Mm.tConst(tc) ~= 1) || truth(ic) >= 0
+        error('dce:simulate:cost', ['Option Cost must name the linear coefficient of one cost attribute that is negative at the true values and is ' ...
+            'not part of an interaction; %s is not. A willingness to pay from another specification needs its own contrast.'], Mm.parNames{ic});
+    end
+    notes{end + 1} = ['WTP here is minus the ratio of a coefficient to the cost coefficient, per unit of its regressor (for a dummy coded level: against ' ...
+        'the base level). The quantiles describe the estimates across simulated surveys, not the distribution of individual WTP.'];
+    multi = any(arrayfun(@(j) numel(unique(Mm.tPar(Mm.tAlt == j))) < nnz(Mm.tAlt == j), 1:J));
+    if any(Mm.tNF > 1) || multi || any(strcmp({Mm.reg.coding}, 'effects'))
+        notes{end + 1} = ['The model has interactions, effects coding or a coefficient in several terms. The ratio of an effects coded level is relative ' ...
+            'to the mean of the levels; the ratio of a main effect is the WTP where the interacting variable is zero; the ratio of an interaction term ' ...
+            'is the change of that WTP. If the cost attribute itself enters an interaction with another coefficient, the cost coefficient is not the ' ...
+            'whole marginal utility of cost and the ratios are not WTP.'];
+    end
+end
 est = nan(P, R);
 se = nan(P, R);
 conv = false(1, R);
@@ -152,7 +190,7 @@ data = [];
 for r = 1:R
     [cnt, chosen] = simulate(Mt, X, blocks, nPer, rs, q.Data && r == 1);
     if q.Data && r == 1
-        data = longData(C, result, chosen, nPer);
+        data = longData(C, result, chosen, nPer, blocks);
     end
     [bh, V, ok] = mnl(Xt, cnt, nTask, truth);
     conv(r) = ok;
@@ -168,7 +206,7 @@ pred = nan(P, 1);
 if rcond(Hs) > 1e-14
     pred = sqrt(diag(inv(Hs)));
 end
-okc = conv & all(isfinite(est), 1);
+okc = conv & all(isfinite(est) & isfinite(se) & se > 0, 1);
 E = est(:, okc);
 SEs = se(:, okc);
 tr = E ./ SEs;
@@ -182,7 +220,14 @@ out.respondents = N;
 out.respondentsPerBlock = nPer';
 out.replications = R;
 out.converged = mean(okc);
-out.parameters = table(Mm.parNames(:), truth, mean(E, 2), 100 * (mean(E, 2) - truth) ./ abs(truth), std(E, 0, 2), mean(SEs, 2), pred, ...
+out.successfulFits = nnz(okc);
+out.seed = q.Seed;
+bias = 100 * (mean(E, 2) - truth) ./ abs(truth);
+bias(truth == 0) = NaN;
+if mixed, bias(:) = NaN; pred(:) = NaN; end
+sd = std(E, 0, 2);
+if nnz(okc) < 2, sd = nan(P, 1); end
+out.parameters = table(Mm.parNames(:), truth, mean(E, 2), bias, sd, mean(SEs, 2), pred, ...
     mean(abs(tr) > 1.96, 2), cover, 'VariableNames', {'Parameter', 'Truth', 'MeanEstimate', 'BiasPct', 'EmpiricalSD', 'MeanSE', 'PredictedSE', 'Power', 'Coverage'});
 out.wtp = table();
 if ic > 0
@@ -194,19 +239,19 @@ if ic > 0
         w = sort(W(i, isfinite(W(i, :))));
         q05(i) = qtile(w, 0.05); q50(i) = qtile(w, 0.5); q95(i) = qtile(w, 0.95);
     end
-    out.wtp = table(Mm.parNames(others)', wT, q50, q05, q95, 100 * (q95 - q05) / 2 ./ abs(wT), ...
+    halfRange = 100 * (q95 - q05) / 2 ./ abs(wT);
+    halfRange(wT == 0) = NaN;
+    out.wtp = table(Mm.parNames(others)', wT, q50, q05, q95, halfRange, ...
         'VariableNames', {'Parameter', 'Truth', 'Median', 'Q05', 'Q95', 'HalfRangePct'});
     out.costNotNegative = mean(E(ic, :) >= 0);
-    if truth(ic) >= 0
-        notes{end + 1} = sprintf('The cost coefficient %s is not negative at the true values, so the WTP has no meaning.', Mm.parNames{ic});
-    end
 end
 if out.converged < 1
+    notes{end + 1} = 'Reported rates and quantiles condition on successful fits. Check the convergence rate.';
     notes{end + 1} = sprintf(['In %.0f%% of the replications the multinomial logit could not be estimated (a coefficient not identified by the choices ' ...
         'of %d respondents, as a rule because an alternative or a level was hardly ever chosen).'], 100 * (1 - out.converged), N);
 end
 weak = out.parameters.Power < 0.8 & truth ~= 0;
-if any(weak)
+if any(weak) && ~mixed
     notes{end + 1} = sprintf('With %d respondents the power is below 80%% for %s.', N, strjoin(Mm.parNames(weak), ', '));
 end
 out.notes = notes(:);
@@ -325,31 +370,36 @@ ll = loglik(Xt, b, cnt);
 for it = 1:60
     p = probs(Xt, b);
     [g, H] = derivatives(Xt, p, cnt, nTask);
-    if rcond(H) < 1e-13 || any(~isfinite(H(:)))
+    if any(~isfinite(H(:))) || rcond(H) < 1e-13
         return
     end
     step = H \ g;
+    accepted = false;
     t = 1;
     for h = 1:25
         bn = b + t * step;
         ln = loglik(Xt, bn, cnt);
-        if ln >= ll - 1e-12
+        if isfinite(ln) && ln >= ll - 1e-12 * (1 + abs(ll))
+            accepted = true;
             break
         end
         t = t / 2;
     end
-    done = abs(g' * step) < 1e-8;
+    if ~accepted, return, end
+    % In separation the decrement vanishes but the Newton step persists.
+    done = abs(g' * step) < 1e-8 && all(abs(step) <= 1e-6 * (1 + abs(b)));
     b = bn;
     ll = ln;
     if done
         ok = all(abs(b) < 1e3 * (1 + abs(start)));
         p = probs(Xt, b);
         [~, H] = derivatives(Xt, p, cnt, nTask);
-        if rcond(H) < 1e-13
+        if any(~isfinite(H(:))) || rcond(H) < 1e-13
             ok = false;
             return
         end
         V = inv(H);
+        ok = ok && all(isfinite(V(:))) && all(diag(V) > 0);
         return
     end
 end
@@ -360,7 +410,7 @@ p = probs(Xt, b);
 ll = sum(cnt(:) .* log(max(p(:), realmin)));
 end
 
-function T = longData(C, result, chosen, nPer)
+function T = longData(C, result, chosen, nPer, groups)
 % One simulated data set in long format.
 S = result.rows;
 J = numel(result.alternatives);
@@ -383,7 +433,7 @@ attVar = matlab.lang.makeUniqueStrings(att, {'Respondent', 'Block', 'Task', 'Alt
 parts = cell(numel(nPer), 1);
 id0 = 0;
 for b = 1:numel(nPer)
-    rows = find(result.blocks(:) == b);
+    rows = find(groups == b);
     T = numel(rows);
     n = nPer(b);
     y = chosen{b};                               % T-by-n
@@ -391,7 +441,7 @@ for b = 1:numel(nPer)
     task = repmat(repelem(rows, J), n, 1);
     alt = repmat((1:J)', T * n, 1);
     ch = reshape(repelem(y(:), J), [], 1) == alt;
-    parts{b} = [table(resp, repmat(b, numel(resp), 1), task, repmat(result.alternatives(:), T * n, 1), double(ch), ...
+    parts{b} = [table(resp, reshape(result.blocks(task), [], 1), task, repmat(result.alternatives(:), T * n, 1), double(ch), ...
         'VariableNames', {'Respondent', 'Block', 'Task', 'Alternative', 'Chosen'}), ...
         array2table(L((task - 1) * J + alt, :), 'VariableNames', attVar)];
     id0 = id0 + n;

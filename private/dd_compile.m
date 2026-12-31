@@ -20,7 +20,11 @@ checkFields(spec, known, 'spec');
 
 C = struct();
 C.version = dd_version();
-C.name = char(getf(spec, 'name', 'design'));
+nm = getf(spec, 'name', 'design');
+if ~((ischar(nm) && isrow(nm)) || (isstring(nm) && isscalar(nm)))
+    dd_err('spec:name', 'spec.name must be text.');
+end
+C.name = char(nm);
 C.notes = {};
 if isfield(spec, 'notes') && ~isempty(spec.notes)
     C.notes = toCellstr(spec.notes, 'spec.notes');
@@ -156,7 +160,11 @@ if isfield(spec, 'base') && ~isempty(spec.base)
     fb = fieldnames(spec.base)';
     for q = 1:numel(fb)
         mustBeAttr(fb{q}, attrNames, 'spec.base');
-        v = asDecimal(double(spec.base.(fb{q})), G.(fb{q}));
+        raw = spec.base.(fb{q});
+        if ~(isnumeric(raw) && isreal(raw) && isscalar(raw) && isfinite(raw))
+            dd_err('spec:base', 'spec.base.%s must be a numeric scalar.', fb{q});
+        end
+        v = asDecimal(double(raw), G.(fb{q}));
         if ~isscalar(v) || ~any(G.(fb{q}) == v)
             dd_err('spec:base', 'spec.base.%s must be one of the levels of %s (%s).', fb{q}, fb{q}, num2str(G.(fb{q})));
         end
@@ -1289,7 +1297,7 @@ function v = flagOf(spec, name)
 v = true;
 if isfield(spec, name) && ~isempty(spec.(name))
     v = spec.(name);
-    if ~((islogical(v) || isnumeric(v)) && isscalar(v))
+    if ~((islogical(v) || isnumeric(v)) && isscalar(v) && isreal(v) && (v == 0 || v == 1))
         dd_err(['spec:' name], 'spec.%s must be true or false.', name);
     end
     v = logical(v);

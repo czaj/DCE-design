@@ -4,18 +4,17 @@
 
 Results that change for the same specification and seed:
 
-- **Panel D-errors of designs whose blocks have few choice sequences** (all sequences
-  listed, for example 4 binary or 6 three-way choices per respondent) are computed with
-  more draws per sequence, up to 2048 per set instead of 64. With 16 sequences per block
-  the value of version 0.4.0 moved by up to 1.2% with the order of the rows inside the
-  blocks and by 0.4% with the seed, around the value that 20,000 plain draws give
-  (0.33949); it now moves by 0.2% and 0.03% (0.33942). Other D-errors are unchanged.
-  The search compares its candidates for such a model on the same values, so it can
-  also return another design than version 0.4.0 did for the same seed.
+- **Panel integration by importance sampling.** When all sequences are listed,
+  evaluation automatically raises the draw count to use available points, up
+  to 2,048 per set for the automatic increase. Larger requested counts stand.
+  In a 16-sequence example the relative range across six row orders fell from
+  1.20% to 0.20%. One estimate changed from 0.33684 to 0.33942 against a
+  20,000-draw reference of 0.33949. Effects depend on the design. This can
+  change information, criteria, precision, candidate rankings and chosen cards.
 - **`altLevels` for an attribute with one level in `attributes`** are used. They were
   ignored without a word: the attribute stayed a constant in every alternative.
 - **A status quo named in a `dominance` list** is compared with the designed
-  alternatives: a task in which a programme is no better on any attribute is excluded.
+  alternatives: both directions of dominance and identical profiles are excluded.
   Such a list had no effect on alternatives without designed columns.
 
 New:
@@ -26,7 +25,9 @@ New:
   its range (units), a positive prior of a cost-like coefficient (sign), constants that
   are kept out of the criterion, and coefficients that no design can tell apart. The
   last are named with the combination of regressors that is the same in every
-  alternative, and `dce_design` stops with that message before it searches.
+  alternative. `dce_design` stops with that message before it searches where all feasible
+  tasks were listed and the dependency is exact; otherwise it is a warning. Coefficients
+  taken as known and models with zero weight are left out.
 - **`dce_cli(spec, '', 'Check', true)`**: the same as JSON (`mode`, `models.reading`,
   `warnings`), without a search and without files. `DCE_RESULT` of a design run has
   `warnings`, `sampleSize` and, for panel models, `simulationSE`.
@@ -38,27 +39,29 @@ New:
   errors, power and coverage for a number of respondents, the distribution of the
   willingness to pay (`'Cost'`), true coefficients other than the priors (`'Truth'`),
   and the simulated choices as data (`'Data'`), also drawn from a mixed logit.
-- **Simulation error of a panel D-error**: `models(m).panelIntegration.se`, the standard
-  error of the D-error at the prior means relative to its value, in the report, in
-  `DCE_RESULT` and, above 1%, in the advice. It is on the safe side: with 2000 and 8000
-  simulated respondents it was 1.5% and 0.7% where the spread over seeds was 1.1% and 0.4%.
-- **Advice** counts the tasks in which a designed alternative is no better than a fixed
-  one (status quo) on any attribute, and names the `dominance` list that excludes them.
+- **Simulation error of a panel D-error**: `models(m).panelIntegration.se`, a rough noise
+  diagnostic for the D-error at the prior means relative to its value, in the report, in
+  `DCE_RESULT` and, above 1%, in the advice. It can miss error from simulated
+  sequence weights and dependence from shared draws. Check close comparisons
+  across paired seeds and increased effective draw counts.
+- **Advice** flags dominance in either direction and identical profiles against
+  a fully specified fixed alternative under default settings.
 - **`tests/ai_tasks`**: 26 requests as a researcher writes them, each with a gold
   specification, and a checker for what an AI agent delivers.
 - **Option `Schedule = 'adaptive'`** (with `Extend`): the rounds of the search go to the
   four best starts in batches, and the search ends when two chains have reached the same
-  objective (`result.search.schedule.agreed`). The default stays `'halving'`, the search
-  of version 0.4.0, so the same specification and seed give the same design as before
-  (checked on the 15 designs of the comparison with Ngene, seeds 1 to 3; for panel models
-  with few choice sequences see the first item). In
-  the comparisons on five designs and ten seeds the adaptive schedule gave the same
-  quality per evaluated move; on these and on 28 designs that were not used to choose the
-  settings it ended 20 to 60% sooner where the chains agree and evaluated 10 to 80% more
-  moves where they do not. Also tried and not taken: 48 starts instead
-  of 12, perturbations of three or five exchanges, perturbations that grow while a chain
-  does not improve, moves to designs that are exactly as good, and perturbations that
-  replace whole tasks. What helps a small design is more rounds (`Kicks`).
+  objective (`result.search.schedule.agreed`). The default remains `'halving'`, the
+  search of version 0.4.0: for the 15 designs of the comparison with Ngene and seeds 1
+  to 3 the cards were the same as with version 0.4.0. This does not cover all
+  specifications (see the first item for panel models with few choice sequences). In the
+  comparisons, made with an earlier version of the option and without equal budgets, the
+  adaptive schedule gave designs of similar quality and evaluated 1.2 times as many moves
+  at the median of 28 designs. Tried on five designs and ten seeds and not taken, because
+  they gave no better designs while evaluating a fifth to two fifths more moves: 48 starts
+  instead of 12, and perturbations of three or five exchanges. Tried on fewer designs and
+  not taken: perturbations that grow while a chain does not improve, moves to designs that
+  are exactly as good, and perturbations that replace whole tasks. More rounds (`Kicks`)
+  do help where the search has not converged.
 
 Fixed:
 

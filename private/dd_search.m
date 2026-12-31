@@ -131,10 +131,8 @@ elseif o.Kicks > 0
     %  - a chain that has not improved for idleMax rounds rests;
     %  - when the rounds are used up and the best chain was still improving, the
     %    search goes on (at most o.Extend times half of the rounds again).
-    % The total number of rounds is that of the 'halving' schedule, 2 * o.Kicks.
-    % In the comparisons of version 0.5.0 this schedule gave designs of the same
-    % quality per evaluated move as 'halving'; it ends sooner where the chains
-    % agree and costs a quarter to a half more where they do not.
+    % The initial budget is 2 * o.Kicks across chains. The number of
+    % evaluated moves per round depends on the state of the search.
     go = distinctBest(Dall, fall, 4);
     info.chains = numel(go);
     batch = max(4, ceil(o.Kicks / 12));
@@ -146,6 +144,10 @@ elseif o.Kicks > 0
         if isempty(active)
             break
         end
+        left = budget - info.kickRounds;
+        if left <= 0, break, end
+        active = active(1:min(numel(active), left));
+        nBatch = min(batch, floor(left / numel(active)));
         info.rounds = info.rounds + 1;
         Dq = Dall(active);
         fq = fall(active);
@@ -156,7 +158,7 @@ elseif o.Kicks > 0
         parfor (i = 1:numel(active), nW)
             rs = RandStream('mrg32k3a', 'Seed', o.Seed); %#ok<PFBNS>
             rs.Substream = 1e6 * rnd + active(i);
-            [Dq{i}, fq(i), sq{i}, iq(i)] = kickRounds(C, Dq{i}, fq(i), sq{i}, DR, o, rs, pool, batch, iq(i), idleMax);
+            [Dq{i}, fq(i), sq{i}, iq(i)] = kickRounds(C, Dq{i}, fq(i), sq{i}, DR, o, rs, pool, nBatch, iq(i), idleMax);
         end
         Dall(active) = Dq;
         fall(active) = fq;
