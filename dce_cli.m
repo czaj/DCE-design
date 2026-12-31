@@ -11,7 +11,10 @@ function summary = dce_cli(specFile, outFolder, varargin)
 %
 %   For every model it holds the D-error, the A-error, the S-error (sample
 %   size, with the weakest coefficient) and, when a cost coefficient is known,
-%   the C-error and the willingness-to-pay ratios (wtp).
+%   the C-error and the willingness-to-pay ratios (wtp). With Bayesian priors
+%   Serror and Cerror are medians over the prior draws unless one of them is
+%   the criterion of the model (SerrorStat, CerrorStat say which statistic);
+%   SerrorAtPriorMeans and CerrorAtPriorMeans are next to them.
 %   Its field files holds the full paths of the files written. On failure it
 %   prints DCE_RESULT {"ok":false,"error":"dce:spec:...","message":"..."}
 %   and rethrows, so that  matlab -batch  exits with a non-zero status. Output
@@ -189,8 +192,8 @@ function s = modelSummary(m)
 % One model for the DCE_RESULT line: the criteria, the willingness to pay when a cost coefficient is known,
 % and the noise of a simulated panel criterion.
 s = struct('name', m.name, 'type', m.type, 'criterion', m.criterionName, 'Derror', m.Derror, 'DerrorAtPriorMeans', m.DerrorFixed, ...
-    'Aerror', m.Aerror, 'Serror', m.Serror, 'SerrorAtPriorMeans', m.SerrorFixed, 'weakest', m.Sweakest, 'Cerror', m.Cerror, ...
-    'CerrorAtPriorMeans', m.CerrorFixed, 'costCoefficient', m.costCoefficient, 'wtp', [], ...
+    'Aerror', m.Aerror, 'Serror', m.Serror, 'SerrorAtPriorMeans', m.SerrorFixed, 'SerrorStat', m.SerrorStat, 'weakest', m.Sweakest, 'Cerror', m.Cerror, ...
+    'CerrorAtPriorMeans', m.CerrorFixed, 'CerrorStat', m.CerrorStat, 'costCoefficient', m.costCoefficient, 'wtp', [], ...
     'identified', m.identified, 'simulationSE', simSE(m, 'se'), 'simulationSEInterval', simSE(m, 'seInterval'), ...
     'simulationSEAtPriorMeans', simSE(m, 'seFixed'), 'simulationSEEvaluations', simSE(m, 'n'));
 if ~isempty(m.wtp)

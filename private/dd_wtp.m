@@ -4,11 +4,18 @@ function W = dd_wtp(C, Mm, decl, where)
 %   model.wtp: the name of the cost coefficient, or a struct with fields cost,
 %   parameters and weights; [] when there is none) for the compiled model Mm
 %   (its eff and exMode set). where names the field in error messages.
+%   weights is one number for each entry of parameters, or 'relative': every
+%   ratio is then weighted by 1 / value^2, with its value at the prior means, so
+%   that the C-error is the sum of the squared relative standard errors there.
+%   These weights are the same for every prior draw: the criterion stays one
+%   weighted sum of variances.
 %
 %   W.cost      index (1 to P) of the cost coefficient; 0 when none is known
 %   W.costName  its name
 %   W.num       1-by-K indices of the coefficients in the numerators
 %   W.w         K-by-1 weights of the ratios in the C-error
+%   W.weighted  the specification gave weights (numbers or 'relative')
+%   W.relative  the weights are 1 / value^2 at the prior means
 %   W.declared  the specification named the cost coefficient
 %   W.why       W.cost = 0 or K = 0: the reason, as the end of a sentence
 %   W.notes     remarks on how the ratios are to be read
@@ -23,7 +30,7 @@ function W = dd_wtp(C, Mm, decl, where)
 %   cost coefficient is the only coefficient that meets this rule and carries a
 %   cost-like word (dd_costnames) in its name or in the name of its attribute.
 
-W = struct('cost', 0, 'costName', '', 'num', zeros(1, 0), 'w', zeros(0, 1), 'declared', false, 'why', '', 'notes', {{}});
+W = struct('cost', 0, 'costName', '', 'num', zeros(1, 0), 'w', zeros(0, 1), 'weighted', false, 'relative', false, 'declared', false, 'why', '', 'notes', {{}});
 P = Mm.P;
 b = dd_beta0(Mm);
 isConst = cellfun(@(nm) any(strcmp(nm, C.constantNames)), Mm.parBase(:));
@@ -83,8 +90,16 @@ else
             end
             names = strtrim(cellfun(@char, names(:)', 'UniformOutput', false));
         end
-        if isfield(decl, 'weights') && ~isempty(decl.weights)
+        if isfield(decl, 'weights') && ~isempty(decl.weights) && (ischar(decl.weights) || (isstring(decl.weights) && isscalar(decl.weights)))
+            if ~strcmpi(strtrim(char(decl.weights)), 'relative')
+                dd_err('spec:wtp', ['%s.weights must hold one number for each entry of %s.parameters, or be ''relative'' (every ratio weighted by ' ...
+                    '1 / value^2, with its value at the prior means).'], where, where);
+            end
+            W.weighted = true;
+            W.relative = true;
+        elseif isfield(decl, 'weights') && ~isempty(decl.weights)
             weights = decl.weights;
+            W.weighted = true;
             if isempty(names)
                 dd_err('spec:wtp', '%s.weights needs %s.parameters: one weight for each name listed there.', where, where);
             end
@@ -165,6 +180,17 @@ W.w = w;
 if isempty(num)
     W.why = sprintf('no coefficient is left to divide by the cost coefficient %s', W.costName);
     return
+end
+if W.relative
+    val = -b(num(:)) / b(ic);
+    if any(val == 0)
+        dd_err('spec:wtp', ['%s.weights = ''relative'' divides by the ratios at the prior means, and the prior of %s is zero. Give it a prior, ' ...
+            'leave it out of %s.parameters, or give numbers as weights.'], where, strjoin(Mm.parNames(num(val == 0)), ', '), where);
+    end
+    W.w = 1 ./ val.^2;
+    W.notes{end + 1} = sprintf(['Willingness to pay, model %s: every ratio is weighted by 1 / value^2 with its value at the prior means ' ...
+        '(wtp.weights = ''relative''), so the C-error is the sum of the squared relative standard errors of the ratios there. The weights ' ...
+        'are the same for every prior draw.'], Mm.name);
 end
 if Mm.rdist(ic) > 0 || any(Mm.rdist(num) > 0)
     W.notes{end + 1} = sprintf(['Willingness to pay, model %s: for random coefficients the ratios are those of the middle of the distributions ' ...

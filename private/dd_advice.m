@@ -199,6 +199,20 @@ for m = 1:C.M
             'If it is a sign error, the dominance check and the design are wrong with it.'], ...
             Mm.name, strjoin(wrongSign, ', ')));
     end
+    % ---- willingness to pay: an unweighted C-error over ratios of very different size
+    W = Mm.wtp;
+    if strcmp(Mm.crit, 'c') && ~W.weighted && numel(W.num) > 1
+        val = abs(b(W.num(:)) / b(W.cost));
+        [vmax, imax] = max(val);
+        val(val == 0) = Inf;
+        [vmin, imin] = min(val);
+        if vmax > 10 * vmin
+            adv = add(adv, 'priors', 'suggestion', sprintf(['Model %s is optimised for the C-error without weights, and its ratios at the prior means differ by a factor ' ...
+                'of %.0f in absolute size (%s: %.4g; %s: %.4g). The C-error is a sum of variances in squared units of the cost attribute, so the largest ratios ' ...
+                'decide and the design can make the small ones less precise. wtp.weights = ''relative'' weights every ratio by 1 / value^2: the criterion is ' ...
+                'then the sum of the squared relative standard errors of the ratios.'], Mm.name, vmax / vmin, Mm.parNames{W.num(imax)}, vmax, Mm.parNames{W.num(imin)}, vmin));
+        end
+    end
 end
 % ---- coefficients that no design can tell apart
 idn = dd_identify(C);
@@ -246,25 +260,16 @@ for m = 1:numel(result.models)
                 100 * max(pg.noise, 0), ternary(pg.pooled, '; the noise-corrected estimate was not positive definite', '')));
         end
     end
-    % ---- the mean of the S-error or of the C-error over prior draws that rests on the draws nearest zero
-    for nm = {'Serror', 'Cerror'}
-        if ~isfield(r, 'bayes') || isempty(r.bayes) || ~isfield(r.bayes, nm{1}) || isempty(r.bayes.(nm{1})) || ~strcmp(r.stat, 'mean')
-            continue
-        end
-        bs = r.bayes.(nm{1});
-        if ~(bs.topShare > 0.2)
-            continue
-        end
-        label = [nm{1}(1) '-error'];
-        if strcmpi(r.criterionName, nm{1}(1))
-            adv = add(adv, 'priors', 'warning', sprintf(['Model %s has the mean %s over the prior draws as its criterion, but %.0f%% of that mean comes from the ' ...
+    % ---- a mean of the S-error or of the C-error over the prior draws as the criterion, when it rests on the draws nearest zero
+    % (asked for with stat = 'mean': the default statistic of these two criteria is the median)
+    if isfield(r, 'criterionName') && any(strcmp(r.criterionName, {'c', 's'})) && strcmp(r.stat, 'mean') && ~isempty(r.bayes)
+        nm = [upper(r.criterionName) 'error'];
+        bs = r.bayes.(nm);
+        if ~isempty(bs) && bs.topShare > 0.2
+            adv = add(adv, 'priors', 'warning', sprintf(['Model %s has the mean %s-error over the prior draws as its criterion, but %.0f%% of that mean comes from the ' ...
                 'largest 1%% of the draws, those with a coefficient near zero (mean %.4g, median %.4g, at the prior means %.4g). A design for this mean is ' ...
                 'tuned to those few draws and can be worse for typical values, and the mean itself changes with the draws. Set stat = ''median'' for this ' ...
-                'model, or use priors that stay away from zero, and search again.'], r.name, label, 100 * bs.topShare, bs.mean, bs.median, r.([nm{1} 'Fixed'])));
-        else
-            adv = add(adv, 'priors', 'info', sprintf(['Model %s: the mean %s over the prior draws (%.4g) rests on the largest 1%% of the draws (%.0f%% of it), ' ...
-                'those with a coefficient near zero. Read the median over the draws (%.4g) or the value at the prior means (%.4g) instead.'], ...
-                r.name, label, bs.mean, 100 * bs.topShare, bs.median, r.([nm{1} 'Fixed'])));
+                'model (the default), or use priors that stay away from zero, and search again.'], r.name, upper(r.criterionName), 100 * bs.topShare, bs.mean, bs.median, r.([nm 'Fixed'])));
         end
     end
     sest = r.Sestimate;

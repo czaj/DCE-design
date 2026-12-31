@@ -11,7 +11,9 @@ function files = dce_export(result, folder, varargin)
 %                         not have the attribute)
 %     <name>.xlsx         sheets Design, Long, Labels (when spec.labels is
 %                         given), Models (an infinite D-error is an empty cell,
-%                         explained in Notes), WTP (the willingness-to-pay
+%                         explained in Notes; with Bayesian priors Serror and
+%                         Cerror are medians over the prior draws unless one
+%                         of them is the criterion), WTP (the willingness-to-pay
 %                         ratios, when a cost coefficient is known),
 %                         Probabilities, LevelCounts, Notes
 %     <name>.json         everything in machine-readable form, including the
@@ -141,14 +143,17 @@ if any(strcmp(fmt, 'xlsx'))
         n = numel(r.parameters);
         M = [M; table(repmat({r.name}, n, 1), repmat({r.type}, n, 1), r.parameters(:), r.prior(:), r.se(:), r.tRatio(:), ...
             r.Sestimate(:), r.inCriterion(:), repmat(r.Derror, n, 1), repmat(r.Aerror, n, 1), ...
-            repmat(numberOf(r, 'Serror'), n, 1), repmat(numberOf(r, 'Cerror'), n, 1), ...
-            'VariableNames', {'Model', 'Type', 'Parameter', 'Prior', 'SE_N1', 't_N1', 'N_for_t196', 'InCriterion', 'Derror', 'Aerror', 'Serror', 'Cerror'})]; %#ok<AGROW>
+            repmat(numberOf(r, 'Serror'), n, 1), repmat(numberOf(r, 'Cerror'), n, 1), repmat(numberOf(r, 'SerrorFixed'), n, 1), repmat(numberOf(r, 'CerrorFixed'), n, 1), ...
+            'VariableNames', {'Model', 'Type', 'Parameter', 'Prior', 'SE_N1', 't_N1', 'N_for_t196', 'InCriterion', 'Derror', 'Aerror', 'Serror', 'Cerror', ...
+            'SerrorAtPriorMeans', 'CerrorAtPriorMeans'})]; %#ok<AGROW>
     end
     % a workbook has no Inf (writetable would store 65535): the cell stays empty and the Notes sheet says why
     M.Derror(isinf(M.Derror)) = NaN;
     M.Aerror(isinf(M.Aerror)) = NaN;
     M.Serror(isinf(M.Serror)) = NaN;
     M.Cerror(isinf(M.Cerror)) = NaN;
+    M.SerrorAtPriorMeans(isinf(M.SerrorAtPriorMeans)) = NaN;
+    M.CerrorAtPriorMeans(isinf(M.CerrorAtPriorMeans)) = NaN;
     writetable(M, files.xlsx, 'Sheet', 'Models');
     Wt = table();
     for m = 1:numel(result.models)
