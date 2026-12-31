@@ -500,6 +500,7 @@ end
 
 % ---- dominance ------------------------------------------------------------------------
 [C.dom, note] = compileDominance(getf(spec, 'dominance', 'auto'), U(1, :), C, ctx);
+C.dom = dd_domtab(C.dom, C);            % the comparisons of dd_rowok, worked out once per pair of levels
 C.notes = [C.notes note];
 
 mp = getf(spec, 'maxProb', []);
@@ -518,6 +519,13 @@ C.mirrorPairs = mirrorPairs(C);
 
 rsH = RandStream('mt19937ar', 'Seed', 12345);
 C.hashW = randi(rsH, 2^20, K, 1);
+% hash of the mirror image of a task: D * C.mirrorW(:, i) for the i-th pair of interchangeable alternatives
+C.mirrorW = zeros(K, numel(C.mirrorPairs));
+for i = 1:numel(C.mirrorPairs)
+    pm = 1:K;
+    pm([C.mirrorPairs(i).ka C.mirrorPairs(i).kb]) = [C.mirrorPairs(i).kb C.mirrorPairs(i).ka];
+    C.mirrorW(:, i) = C.hashW(pm);
+end
 
 % ---- labels ------------------------------------------------------------------------------
 C.labels = struct();
@@ -771,6 +779,7 @@ Mm.colTerms = cell(1, ctx.K);
 for k = 1:ctx.K
     Mm.colTerms{k} = find(any(tCol == k, 2))';
 end
+Mm.xplan = dd_xplan(Mm);                % the terms that dd_X can fill in at once
 Mm.b0 = b0;
 Mm.bdist = bdist;
 Mm.ba = ba;

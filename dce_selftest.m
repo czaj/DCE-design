@@ -1545,6 +1545,124 @@ T = add(T, 'dominance', 'A status quo with a constant only is compared at its fi
 
 % ======================= 12. speed of the search =================================================
 % (checks of this feature go between this line and the next section)
+% The search has quick paths for what it does most often (dd_fastplan). A quick path must return
+% the numbers of the general function bit for bit: a last digit that differs can change the order
+% of two moves and with it the design. Checked here on every computer, for seven specifications:
+% fixed priors, Bayesian priors (mean and median), a parameter out of the criterion (nuisance,
+% known), dominance against a fixed alternative with a zero prior, and three designed alternatives.
+nZ = 8;
+okZ = true(nZ, 7);
+for iz = 1:7
+    spZ = speedSpec(iz);
+    CZ = dd_compile(spZ);
+    oZ = dd_options(CZ.spec, 'Verbose', 0, 'BayesDraws', 16, 'Restarts', 1, 'Kicks', 0);
+    CsZ = dd_searchmodel(CZ, oZ);
+    [DRZ, CsZ] = dd_draws(CsZ, oZ.BayesDraws, oZ.RandomDraws, oZ.Seed, oZ.DrawType, 0);
+    CfZ = dd_fastplan(CsZ, DRZ, true);
+    MZ = CsZ.model(1);
+    KZ = CfZ.fast.crit{1};
+    rsZ = RandStream('mt19937ar', 'Seed', 100 + iz);
+    NZ = 400;
+    DZ = zeros(NZ, CZ.K);
+    for k = 1:CZ.K
+        DZ(:, k) = randi(rsZ, CZ.L(k), NZ, 1);
+    end
+    % feasibility of tasks: the tables of dd_domtab against the comparison of utilities
+    [ok1Z, why1Z] = dd_rowok(CZ, DZ);
+    [ok2Z, why2Z] = refRowok(CZ, DZ);
+    okZ(1, iz) = isequal(ok1Z, ok2Z) && isequal(why1Z, why2Z) && isequal(dd_rowok(CZ, DZ(1:3, :)), ok2Z(1:3)) && isequal(dd_rowok(CZ, DZ(5, :)), ok2Z(5));
+    % repeated tasks: hash values against the comparison of the tasks
+    for q = 1:40
+        DdZ = DZ(randperm(rsZ, NZ, CZ.S), :);
+        if mod(q, 2) == 0
+            DdZ(randi(rsZ, CZ.S), :) = DdZ(randi(rsZ, CZ.S), :);
+        end
+        if mod(q, 3) == 0 && ~isempty(CZ.mirrorPairs)
+            aZ = randi(rsZ, CZ.S);
+            bZ = randi(rsZ, CZ.S);
+            DdZ(aZ, :) = DdZ(bZ, :);
+            DdZ(aZ, [CZ.mirrorPairs(1).ka CZ.mirrorPairs(1).kb]) = DdZ(bZ, [CZ.mirrorPairs(1).kb CZ.mirrorPairs(1).ka]);
+        end
+        okZ(2, iz) = okZ(2, iz) && isequal(dd_dups(CZ, DdZ), refDups(CZ, DdZ));
+    end
+    % coded regressors: all terms at once against one by one
+    XZ = dd_X(MZ, DZ);
+    okZ(3, iz) = isequal(XZ, refX(MZ, DZ)) && isequal(dd_X(MZ, DZ(7, :)), refX(MZ, DZ(7, :)));
+    % the table of all tasks against the information of sets of tasks
+    IZ = dd_rowinfo(MZ, XZ, DRZ(1));
+    if ~isempty(CfZ.fast.tab)
+        idZ = (DZ - 1) * CfZ.fast.tab.stride + 1;
+        okZ(4, iz) = isequal(CfZ.fast.tab.I{1}(:, :, idZ, :), IZ) && isequal(CfZ.fast.tab.ok(idZ), ok1Z);
+        for q = 1:20
+            subZ = randperm(rsZ, NZ, 1 + randi(rsZ, 30));
+            okZ(4, iz) = okZ(4, iz) && isequal(CfZ.fast.tab.I{1}(:, :, idZ(subZ), :), dd_rowinfo(MZ, dd_X(MZ, DZ(subZ, :)), DRZ(1)));
+        end
+    else
+        okZ(4, iz) = iz == 7;           % only the specification with three designed alternatives is too large for a table
+    end
+    % D-error and its gradient: sums of the tasks of random designs (every tenth is one task, which identifies nothing)
+    nP = 60;
+    AZ = zeros(size(IZ, 1), size(IZ, 2), nP, size(IZ, 4));
+    for q = 1:nP
+        AZ(:, :, q, :) = sum(IZ(:, :, randperm(rsZ, NZ, CZ.S - (CZ.S - 1) * (mod(q, 10) == 0)), :), 3);
+    end
+    [f1Z, fr1Z] = dd_crit(AZ, MZ, 'd');
+    [f2Z, fr2Z] = dd_dfast(AZ, KZ);
+    okZ(5, iz) = isequal(f1Z, f2Z) && isequal(fr1Z, fr2Z) && any(isinf(f1Z)) && any(isfinite(f1Z));
+    for q = 1:nP
+        [fqZ, frqZ] = dd_dfast(AZ(:, :, q, :), KZ);
+        okZ(5, iz) = okZ(5, iz) && isequal(dd_crit(AZ(:, :, q, :), MZ, 'd'), fqZ);
+        if size(AZ, 4) == 1                  % one prior draw: a design alone gives the value it has in a batch
+            okZ(5, iz) = okZ(5, iz) && fqZ == f2Z(q);
+        end
+        if KZ.grad
+            GqZ = dd_critgrad(AZ(:, :, q, :), MZ, 'd');
+            okZ(6, iz) = okZ(6, iz) && isequal(GqZ, dd_dgrad(AZ(:, :, q, :), KZ)) && isequal(GqZ, dd_dgrad(AZ(:, :, q, :), KZ, frqZ));
+        end
+    end
+    % the local search with the quick paths and without them: the same moves from the same start
+    CpZ = CfZ;
+    CpZ.fast.crit = cell(1, CsZ.M);
+    CpZ.fast.tab = [];
+    D0Z = dd_initial(CsZ, RandStream('mrg32k3a', 'Seed', 3));
+    [DaZ, faZ, saZ] = dd_localsearch(CfZ, D0Z, DRZ, oZ, RandStream('mrg32k3a', 'Seed', 5));
+    [DbZ, fbZ, sbZ] = dd_localsearch(CpZ, D0Z, DRZ, oZ, RandStream('mrg32k3a', 'Seed', 5));
+    okZ(7, iz) = isequal(DaZ, DbZ) && faZ == fbZ && isequal(saZ, sbZ) && saZ.moves > 0;
+end
+namesZ = {'fixed', 'Bayesian', 'median', 'nuisance', 'known', 'fixed alternative', 'three alternatives'};
+failZ = @(r) strjoin(namesZ(~okZ(r, :)), ', ');
+T = add(T, 'speed', 'Feasibility of tasks from the tables of level pairs = comparison of the utilities', all(okZ(1, :)), failZ(1));
+T = add(T, 'speed', 'Repeated tasks by hash values = comparison of the tasks themselves', all(okZ(2, :)), failZ(2));
+T = add(T, 'speed', 'Coded regressors filled in at once = term by term', all(okZ(3, :)), failZ(3));
+T = add(T, 'speed', 'Table of all tasks = information and feasibility of any set of tasks, bit for bit', all(okZ(4, :)), failZ(4));
+T = add(T, 'speed', 'Quick D-error = dd_crit bit for bit (batches, single designs, designs that do not identify the model)', all(okZ(5, :)), failZ(5));
+T = add(T, 'speed', 'Quick gradient of the D-error = dd_critgrad bit for bit', all(okZ(6, :)), failZ(6));
+T = add(T, 'speed', 'Local search with and without the quick paths: same design, objective and evaluated moves', all(okZ(7, :)), failZ(7));
+% Fixed searches, so that a change of the inner loop cannot alter designs unnoticed. The numbers are
+% those of version 0.5.0 before the quick paths (checksum of the sorted level matrix, evaluated moves).
+% They depend on the last digit of sums; another processor or numerical library can give other
+% designs of the same quality. Then the seven checks above still say whether the quick paths are right.
+pinZ = {1, 'swap',  {'Restarts', 3, 'Kicks', 12},                 '3a2e3613', 899
+        2, 'swap',  {'Restarts', 2, 'Kicks', 4, 'BayesDraws', 16}, '9ff88c2f', 357
+        8, 'both',  {'Restarts', 2, 'Kicks', 6},                  'bcb22bed', 1059
+        7, 'swap',  {'Restarts', 1, 'Kicks', 4},                  '40f9c6ac', 682};
+gotZ = cell(size(pinZ, 1), 1);
+okPin = true;
+for iz = 1:size(pinZ, 1)
+    CZ = dd_compile(speedSpec(pinZ{iz, 1}));
+    oZ = dd_options(CZ.spec, 'Verbose', 0, 'Seed', 1, pinZ{iz, 3}{:});
+    oZ.method = pinZ{iz, 2};
+    CsZ = dd_searchmodel(CZ, oZ);
+    [DRZ, CsZ] = dd_draws(CsZ, oZ.BayesDraws, oZ.RandomDraws, oZ.Seed, oZ.DrawType, 0);
+    poolZ = [];
+    if strcmp(oZ.method, 'both')
+        poolZ = dd_candidates(CsZ, DRZ, oZ);
+    end
+    [candZ, logZ] = dd_search(CsZ, DRZ, oZ, [], [], poolZ);
+    gotZ{iz} = sprintf('%s %d', levelSum(sortrows(candZ(1).D)), sum([logZ.evaluations]));
+    okPin = okPin && strcmp(levelSum(sortrows(candZ(1).D)), pinZ{iz, 4}) && sum([logZ.evaluations]) == pinZ{iz, 5};
+end
+T = add(T, 'speed', 'Four fixed searches return the designs of version 0.5.0 (fixed and Bayesian priors, whole tasks replaced, no table of tasks)', okPin, strjoin(gotZ, ', '));
 
 
 % ======================= end of the feature sections =============================================clear cleanup
@@ -1679,4 +1797,128 @@ stars = [1 3 5];
 V = T2;
 V(:, [2 6]) = price(T2(:, [2 6]) + 1);
 V(:, [3 7]) = stars(T2(:, [3 7]) + 1);
+end
+
+function spec = speedSpec(i)
+% Specifications for the checks of the quick paths of the search (section 12).
+spec = struct('alternatives', {{'a', 'b', 'sq'}}, 'rows', 18, 'blocks', 3);
+spec.attributes = struct('quality', [0 1 2], 'access', [0 1], 'cost', [0 10 20 30]);
+spec.altLevels = struct('a', struct('cost', [10 20 30]), 'b', struct('cost', [10 20 30]));
+spec.fixed.sq = struct('quality', 0, 'access', 0, 'cost', 0);
+u = 'b_q.dummy*quality + b_acc*access + b_cost*cost';
+spec.model.utility = struct('a', u, 'b', u, 'sq', 'asc_sq');
+spec.model.priors = struct('b_q', [0.35 0.6], 'b_acc', 0.3, 'b_cost', -0.03, 'asc_sq', 0.2);
+bayes = struct('b_q', {{'N(0.35,0.1)', 'N(0.6,0.15)'}}, 'b_acc', 'N(0.3,0.1)', 'b_cost', 'N(-0.03,0.01)', 'asc_sq', 'N(0.2,0.2)');
+switch i
+    case 2                              % Bayesian priors, mean over the draws
+        spec.model.priors = bayes;
+    case 3                              % median over the draws
+        spec.model.priors = bayes;
+        spec.model.stat = 'median';
+    case 4                              % the constant is a nuisance parameter
+        spec.constants = false;
+    case 5                              % the constant is known
+        spec.model.priors = bayes;
+        spec.exclude = {'asc_sq'};
+        spec.excludeMode = 'known';
+    case 6                              % dominance against the fixed alternative, and a zero prior
+        spec.dominance = {'a', 'b', 'sq'};
+        spec.model.priors.b_acc = 0;
+    case 7                              % three designed alternatives: too many possible tasks for a table
+        spec.alternatives = {'a', 'b', 'c', 'sq'};
+        spec.rows = 24;
+        spec.attributes = struct('quality', [0 1 2 3], 'access', [0 1 2], 'cost', [0 10 20 30 40]);
+        lv = struct('cost', [10 20 30 40]);
+        spec.altLevels = struct('a', lv, 'b', lv, 'c', lv);
+        u = 'b_q*quality + b_acc*access + b_cost*cost';
+        spec.model.utility = struct('a', u, 'b', u, 'c', u, 'sq', 'asc_sq');
+        spec.model.priors = struct('b_q', 0.3, 'b_acc', 0.25, 'b_cost', -0.03, 'asc_sq', 0.2);
+    case 8                              % level frequencies with room: whole tasks are replaced
+        spec.frequency.quality = struct('min', 4, 'max', 8);
+        spec.frequency.cost = struct('min', 4, 'max', 8);
+end
+end
+
+function [ok, why] = refRowok(C, Dr)
+% Feasibility of tasks as dd_rowok computed it before the tables of dd_domtab:
+% partial utilities and levels are compared for every task.
+n = size(Dr, 1);
+ok = true(n, 1);
+why = zeros(n, 1);
+for q = 1:numel(C.rejectFun)
+    r = logical(C.rejectFun{q}(Dr, C.LV));
+    why(ok & r) = 1;
+    ok = ok & ~r;
+end
+for q = 1:numel(C.requireFun)
+    r = logical(C.requireFun{q}(Dr, C.LV));
+    why(ok & ~r) = 2;
+    ok = ok & r;
+end
+for i = 1:numel(C.dom)
+    d = C.dom(i);
+    nq = numel(d.ka);
+    dl = zeros(n, nq);
+    eq = false(n, nq);
+    for q = 1:nq
+        ua = d.ua{q};
+        va = d.va(q);
+        if d.ka(q) > 0
+            ua = ua(Dr(:, d.ka(q)));
+            va = C.LV{d.ka(q)}(Dr(:, d.ka(q)));
+        end
+        ub = d.ub{q};
+        vb = d.vb(q);
+        if d.kb(q) > 0
+            ub = ub(Dr(:, d.kb(q)));
+            vb = C.LV{d.kb(q)}(Dr(:, d.kb(q)));
+        end
+        dl(:, q) = ua - ub;
+        eq(:, q) = va == vb;
+    end
+    ident = all(eq, 2);
+    unknown = any(~eq(:, ~d.comp), 2);
+    dc = dl(:, d.comp);
+    aDom = all(dc >= -1e-12, 2) & any(dc > 1e-12, 2) & ~unknown;
+    bDom = all(dc <= 1e-12, 2) & any(dc < -1e-12, 2) & ~unknown;
+    why(ok & (aDom | bDom)) = 3;
+    why(ok & ident & ~(aDom | bDom)) = 4;
+    ok = ok & ~(aDom | bDom | ident);
+end
+end
+
+function dup = refDups(C, D)
+% Repeated tasks as dd_dups finds them when it compares the tasks themselves.
+S = size(D, 1);
+dup = false(S, 1);
+[~, ia] = unique(D, 'rows', 'stable');
+dup(setdiff(1:S, ia)) = true;
+for i = 1:numel(C.mirrorPairs)
+    Dm = D;
+    Dm(:, [C.mirrorPairs(i).ka C.mirrorPairs(i).kb]) = D(:, [C.mirrorPairs(i).kb C.mirrorPairs(i).ka]);
+    [tf, loc] = ismember(Dm, D, 'rows');
+    dup = dup | (tf & loc < (1:S)');
+end
+end
+
+function X = refX(Mm, Dr)
+% Coded regressors, every term added on its own.
+X = zeros(Mm.J, Mm.P, size(Dr, 1));
+for t = 1:Mm.T
+    v = Mm.tConst(t);
+    for f = 1:Mm.tNF(t)
+        tab = Mm.tTab{t, f};
+        v = v .* tab(Dr(:, Mm.tCol(t, f)));
+    end
+    X(Mm.tAlt(t), Mm.tPar(t), :) = X(Mm.tAlt(t), Mm.tPar(t), :) + reshape(v, 1, 1, []);
+end
+end
+
+function h = levelSum(D)
+% Checksum of a matrix of level numbers (order of the elements counts).
+h = 7;
+for i = 1:numel(D)
+    h = mod(h * 1000003 + D(i) + 1, 4294967291);
+end
+h = sprintf('%08x', h);
 end

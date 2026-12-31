@@ -28,6 +28,18 @@ function [D, obj, st, cache] = dd_localsearch(C, D, DR, o, rs, cache, quick)
 %   cache keeps, per column, the information of every row with every level of
 %   that column, so that only rows that have changed are computed again. Pass
 %   it on from call to call with the same model and draws.
+%
+%   Speed. Most of the time of a search is spent here, on small matrices, so
+%   the number of statements counts more than the arithmetic. What can be
+%   worked out once is in C.fast (dd_fastplan; made here if the caller has
+%   not): the constants of the D-error (dd_dfast and dd_dgrad do what dd_crit
+%   and dd_critgrad do), the pairs of rows and, for problems with few possible
+%   tasks, the feasibility and the information of every task. Where the bound
+%   is exact and no level can change, a move is tested against the constraints
+%   only once its bound says that it could improve the design. None of this
+%   changes which moves are made: every number that decides a move comes from
+%   the same operations in the same order as before, and the general functions
+%   remain in use for the criteria and models that the quick paths do not cover.
 
 S = C.S;
 K = C.K;
@@ -35,22 +47,58 @@ M = C.M;
 w = C.w;
 crit = C.criterion;
 act = find(w > 0)';
+if ~isfield(C, 'fast')
+    C = dd_fastplan(C, DR);
+end
+F = C.fast.crit;                         % per model: constants of the quick D-error, or empty
+tab = C.fast.tab;                        % all tasks evaluated once, or empty
+useTab = ~isempty(tab);
+for m = act
+    useTab = useTab && size(tab.I{m}, 4) == DR(m).R;      % the table belongs to the draws it was made with
+end
+if useTab
+    id = (D - 1) * tab.stride + 1;       % number of the task in every row
+else
+    tab = [];
+end
 Is = cell(1, M);
 It = cell(1, M);
 fm = zeros(M, 1);
+fr = cell(1, M);                         % D-error of every prior draw (quick path), for the gradient
 G = cell(1, M);
+gO = cell(1, M);                         % first-order change of the objective when a row is taken away
 exact = true;
 Rmax = 1;
 nCells = 0;
+nGather = 0;
+hasCol = false(M, K);                    % model m has terms with column k
+reuse = false(1, M);                     % one prior draw: the D-error after a move is the one computed when the move was compared
+fv = cell(1, M);                         % D-error of the moves of a batch, per model (quick path)
 for m = act
-    Is{m} = dd_rowinfo(C.model(m), dd_X(C.model(m), D), DR(m));
+    Mm = C.model(m);
+    if useTab
+        Is{m} = tab.I{m}(:, :, id, :);
+    else
+        Is{m} = dd_rowinfo(Mm, dd_X(Mm, D), DR(m));
+    end
     It{m} = sum(Is{m}, 3);
-    fm(m) = dd_crit(It{m}, C.model(m), crit);
+    if isempty(F{m})
+        fm(m) = dd_crit(It{m}, Mm, crit);
+    else
+        [fm(m), fr{m}] = dd_dfast(It{m}, F{m});
+    end
     Rmax = max(Rmax, DR(m).R);
-    exact = exact && isempty(C.model(m).lap) && ~any(strcmp(C.model(m).stat, {'median', 'midmean'}));
+    exact = exact && isempty(Mm.lap) && ~any(strcmp(Mm.stat, {'median', 'midmean'}));
     nCells = nCells + size(Is{m}, 1)^2 * S * sum(C.L) * DR(m).R;
+    nGather = nGather + size(Is{m}, 1)^2 * S * max(C.L) * DR(m).R;
+    hasCol(m, :) = ~cellfun('isempty', Mm.colTerms);
+    reuse(m) = ~isempty(F{m}) && DR(m).R == 1;
 end
 keepCache = nCells <= 6e7;                % at most about 0.5 GB
+% With the table of all tasks and little to copy, a column is read from the
+% table at every visit; otherwise the cache keeps it and only the rows that
+% have changed are computed (or read) again.
+direct = useTab && nGather <= 1e4;
 if nargin < 6 || isempty(cache)
     cache = cell(1, K);
 end
@@ -63,19 +111,21 @@ for k = 1:K
 end
 hw = C.hashW;
 h = D * hw;
-mw = {};
+mw = zeros(K, 0);                        % hash weights of the mirror images of a task
 if C.unique && C.mirror
-    for i = 1:numel(C.mirrorPairs)
-        pm = 1:K;
-        pm([C.mirrorPairs(i).ka C.mirrorPairs(i).kb]) = [C.mirrorPairs(i).kb C.mirrorPairs(i).ka];
-        mw{i} = hw(pm); %#ok<AGROW>
-    end
+    mw = C.mirrorW;
 end
+nMir = size(mw, 2);
+hm = D * mw;                             % hash values of the mirror images of the rows (S-by-pairs)
 st = struct('passes', 0, 'evaluations', 0, 'moves', 0, 'timedOut', false);
-[P1, P2] = find(triu(true(S), 1));       % pairs of rows
+P1 = C.fast.P1;                          % pairs of rows
+P2 = C.fast.P2;
 batch = max(8, floor(4000 / Rmax));      % most moves evaluated at a time
 nScreen = min(Rmax, o.ScreenDraws);
 wide = false;
+thr = obj * (1 - o.Tol);                 % a move must bring the objective below this
+timed = o.deadline < Inf;
+QI = cell(1, M);                         % information of every row with every level of the column (page s + (l-1)*S)
 
 for pass = 1:o.MaxPasses
     improved = false;
@@ -84,14 +134,25 @@ for pass = 1:o.MaxPasses
         if Lk < 2
             continue
         end
-        [Q, cache] = columnInfo(C, D, DR, act, k, cache, mw, keepCache);
         col = D(:, k);
-        ok1 = Q.ok;
-        if C.unique
-            ok1 = ok1 & ~reshape(ismember(Q.h(:), h), S, Lk);
-            for i = 1:numel(mw)
-                ok1 = ok1 & ~reshape(ismember(Q.hm{i}(:), h), S, Lk);
+        h0 = h;                          % the rows as they are when the column is entered
+        hm0 = hm;
+        Qh = [];                         % hash values of every row with every level, and of their mirror images:
+        Qhm = [];                        % worked out when needed (columnHashes)
+        if direct
+            idm = id + ((1:Lk) - col) * tab.stride(k);
+            for m = act
+                if hasCol(m, k)
+                    QI{m} = tab.I{m}(:, :, idm, :);
+                else
+                    QI{m} = [];
+                end
             end
+            Qok = tab.ok(idm);
+        else
+            [Q, cache] = columnInfo(C, D, DR, act, k, cache, keepCache, tab, hasCol);
+            QI = Q.I;
+            Qok = Q.ok;
         end
         % ---- swap moves
         v = col(P1) ~= col(P2);
@@ -99,83 +160,145 @@ for pass = 1:o.MaxPasses
         sb = P2(v);
         pa = sa + (col(sb) - 1) * S;
         pb = sb + (col(sa) - 1) * S;
-        v = ok1(pa) & ok1(pb);
-        for i = 1:numel(mw)
-            v = v & Q.hm{i}(pa) ~= Q.h(pb) & Q.hm{i}(pb) ~= Q.h(pa);
+        levelMoves = any(cnt{k} > C.lo{k}) && any(cnt{k} < C.hi{k});
+        % lazy: the moves are tested against the constraints only when their bound is below the objective
+        lazy = exact && ~levelMoves;
+        if lazy
+            rowA = sa; rowB = sb; posA = pa; posB = pb;
+            nS = numel(sa);
+        else
+            ok1 = variantsOK();
+            v = ok1(pa) & ok1(pb);
+            if nMir > 0 && ~isempty(pa)
+                v = v & all(Qhm(pa, :) ~= Qh(pb) & Qhm(pb, :) ~= Qh(pa), 2);      % nor may the two new rows mirror each other
+            end
+            sa = sa(v); sb = sb(v); pa = pa(v); pb = pb(v);
+            nS = numel(sa);
+            % ---- level changes allowed by the frequency bounds
+            if levelMoves
+                canLeave = cnt{k}(col) - 1 >= C.lo{k}(col);
+                canEnter = (cnt{k} + 1 <= C.hi{k})';
+                [ca, cl] = find(canLeave & canEnter & (1:Lk) ~= col & ok1);
+                ca = ca(:);
+                cl = cl(:);
+            else                         % no level can give up a row, or none can take one
+                ca = zeros(0, 1);
+                cl = zeros(0, 1);
+            end
+            rowA = [sa; ca];
+            rowB = [sb; zeros(numel(ca), 1)];
+            posA = [pa; ca + (cl - 1) * S];
+            posB = [pb; ones(numel(ca), 1)];
         end
-        sa = sa(v); sb = sb(v); pa = pa(v); pb = pb(v);
-        nS = numel(sa);
-        % ---- level changes allowed by the frequency bounds
-        canLeave = cnt{k}(col) - 1 >= C.lo{k}(col);
-        canEnter = (cnt{k} + 1 <= C.hi{k})';
-        [ca, cl] = find(canLeave & canEnter & (1:Lk) ~= col & ok1);
-        ca = ca(:);
-        cl = cl(:);
-        rowA = [sa; ca];
-        rowB = [sb; zeros(numel(ca), 1)];
-        posA = [pa; ca + (cl - 1) * S];
-        posB = [pb; ones(numel(ca), 1)];
         nCand = numel(rowA);
         if nCand == 0
             continue
         end
+        allSwap = nS == nCand;
         isSwap = (1:nCand)' <= nS;
         alive = true(nCand, 1);
-        while true
+        nAlive = nCand;
+        hA = [];                         % hash values of the rows that every move would make (filled at the first move)
+        gN = cell(1, M);                 % first-order change of the objective when a row of QI is added
+        while nAlive > 0
             % ---- the bound (or first-order value) of every move
-            idx = find(alive);
-            if isempty(idx)
-                break
-            end
             lb = [];
             if isfinite(obj)
-                lb = repmat(obj, numel(idx), 1);
-                iS = isSwap(idx);
+                lb = obj;
                 for m = act
-                    if isempty(Q.I{m})
+                    if isempty(QI{m})
                         continue
                     end
                     if isempty(G{m})
-                        G{m} = dd_critgrad(It{m}, C.model(m), crit);
+                        if isempty(F{m}) || ~F{m}.grad
+                            G{m} = dd_critgrad(It{m}, C.model(m), crit);
+                        else
+                            G{m} = dd_dgrad(It{m}, F{m}, fr{m});
+                        end
+                        if isempty(G{m})
+                            lb = [];
+                            break
+                        end
+                        gO{m} = inner(G{m}, Is{m});
+                        gN{m} = [];
                     end
-                    if isempty(G{m})
-                        lb = [];
-                        break
+                    if isempty(gN{m})
+                        gN{m} = inner(G{m}, QI{m});
                     end
-                    gN = inner(G{m}, Q.I{m});
-                    gO = inner(G{m}, Is{m});
-                    d = gN(posA(idx)) - gO(rowA(idx));
-                    d(iS) = d(iS) + gN(posB(idx(iS))) - gO(rowB(idx(iS)));
+                    if allSwap
+                        d = gN{m}(posA) - gO{m}(rowA) + gN{m}(posB) - gO{m}(rowB);
+                    else
+                        d = gN{m}(posA) - gO{m}(rowA);
+                        d(isSwap) = d(isSwap) + gN{m}(posB(isSwap)) - gO{m}(rowB(isSwap));
+                    end
                     lb = lb + w(m) * d;
                 end
+                if isscalar(lb) && nCand > 1
+                    lb = repmat(lb, nCand, 1);      % no model has terms with this column
+                end
             end
-            if ~isempty(lb)
-                [lb, ord] = sort(lb);
-                idx = idx(ord);
-                if exact
-                    n = find(lb < obj * (1 - o.Tol), 1, 'last');
-                    if ~wide
-                        n = min(n, nTop);
-                    elseif Rmax > 1 && ~o.FullCheck
-                        n = min(n, 16 * nTop);
+            if isempty(lb)
+                idx = find(alive);
+                if lazy && ~isempty(idx)
+                    good = movesOK(idx);
+                    alive(idx(~good)) = false;
+                    nAlive = nAlive - nnz(~good);
+                    idx = idx(good);
+                end
+            elseif exact
+                % only moves whose bound is below the objective can improve it;
+                % they are taken in the order of their bounds (ties in their own order)
+                if nAlive == nCand
+                    idx = find(lb < thr);
+                else
+                    idx = find(alive & lb < thr);
+                end
+                if isempty(idx)
+                    break
+                end
+                if lazy
+                    good = movesOK(idx);
+                    if ~all(good)
+                        alive(idx(~good)) = false;      % these moves break a constraint, whatever else changes
+                        nAlive = nAlive - nnz(~good);
+                        idx = idx(good);
+                        if isempty(idx)
+                            break
+                        end
                     end
-                elseif wide && o.FullCheck
+                end
+                [lb, ord] = sort(lb(idx));
+                idx = idx(ord);
+                n = numel(idx);
+                if ~wide
+                    n = min(n, nTop);
+                elseif Rmax > 1 && ~o.FullCheck
+                    n = min(n, 16 * nTop);
+                end
+                if n < numel(idx)
+                    idx = idx(1:n);
+                    lb = lb(1:n);
+                end
+            else
+                idx = find(alive);
+                [lb, ord] = sort(lb(idx));
+                idx = idx(ord);
+                if wide && o.FullCheck
                     n = numel(idx);
                 else
                     n = min(numel(idx), nTop * (1 + 3 * wide));
                 end
-                if isempty(n)
-                    break
+                if n < numel(idx)
+                    idx = idx(1:n);
+                    lb = lb(1:n);
                 end
-                idx = idx(1:n);
-                lb = lb(1:n);
-                if numel(idx) > batch && nScreen < Rmax
-                    % many moves could still improve: rank them on a few prior draws
-                    fs = moveValues(idx, 1:nScreen);
-                    [~, ord] = sort(fs);
-                    idx = idx(ord);
-                    lb = [];
-                end
+            end
+            if ~isempty(lb) && numel(idx) > batch && nScreen < Rmax
+                % many moves could still improve: rank them on a few prior draws
+                fs = moveValues(idx, 1:nScreen);
+                [~, ord] = sort(fs);
+                idx = idx(ord);
+                lb = [];
             end
             % ---- the objective of the moves on all prior draws
             fb = Inf;
@@ -185,15 +308,21 @@ for pass = 1:o.MaxPasses
                 c0 = c1 + 1;
                 c1 = min(numel(idx), c1 + nb);
                 nb = min(4 * nb, batch);
-                ii = idx(c0:c1);
                 if isfinite(fb) && (isempty(lb) || lb(c0) >= fb)
                     break                % the remaining moves cannot be better, or one that improves was found
                 end
+                if c0 == 1 && c1 == numel(idx)
+                    ii = idx;
+                else
+                    ii = idx(c0:c1);
+                end
                 f = moveValues(ii, []);
                 [fc, ic] = min(f);
-                if fc < fb && (fc < obj * (1 - o.Tol) || (~isfinite(obj) && isfinite(fc)))
+                if fc < fb && (fc < thr || (~isfinite(obj) && isfinite(fc)))
                     fb = fc;
                     ib = ii(ic);
+                    fvBest = fv;
+                    icBest = ic;
                 end
             end
             if ~isfinite(fb)
@@ -202,90 +331,193 @@ for pass = 1:o.MaxPasses
             % ---- apply the best move
             s1 = rowA(ib);
             s2 = rowB(ib);
-            changed = s1;
-            newLevel = floor((posA(ib) - 1) / S) + 1;
+            p1 = posA(ib);
             if s2 > 0
+                p2 = posB(ib);
                 changed = [s1; s2];
                 D([s1 s2], k) = D([s2 s1], k);
             else
+                changed = s1;
+                newLevel = floor((p1 - 1) / S) + 1;
                 cnt{k}(D(s1, k)) = cnt{k}(D(s1, k)) - 1;
                 cnt{k}(newLevel) = cnt{k}(newLevel) + 1;
                 D(s1, k) = newLevel;
             end
             for m = act
-                if isempty(Q.I{m})
+                if isempty(QI{m})
                     continue
                 end
-                It{m} = It{m} + Q.I{m}(:, :, posA(ib), :) - Is{m}(:, :, s1, :);
-                Is{m}(:, :, s1, :) = Q.I{m}(:, :, posA(ib), :);
+                It{m} = It{m} + QI{m}(:, :, p1, :) - Is{m}(:, :, s1, :);
+                Is{m}(:, :, s1, :) = QI{m}(:, :, p1, :);
                 if s2 > 0
-                    It{m} = It{m} + Q.I{m}(:, :, posB(ib), :) - Is{m}(:, :, s2, :);
-                    Is{m}(:, :, s2, :) = Q.I{m}(:, :, posB(ib), :);
+                    It{m} = It{m} + QI{m}(:, :, p2, :) - Is{m}(:, :, s2, :);
+                    Is{m}(:, :, s2, :) = QI{m}(:, :, p2, :);
                 end
-                fm(m) = dd_crit(It{m}, C.model(m), crit);
+                if isempty(F{m})
+                    fm(m) = dd_crit(It{m}, C.model(m), crit);
+                elseif reuse(m)
+                    % the same matrix, from the same sums, as in moveValues
+                    fm(m) = fvBest{m}(icBest);
+                    fr{m} = fm(m);
+                else
+                    [fm(m), fr{m}] = dd_dfast(It{m}, F{m});
+                end
                 G{m} = [];
             end
             obj = sum(w(act) .* fm(act));
-            h(changed) = D(changed, :) * hw;
+            thr = obj * (1 - o.Tol);
+            hc = D(changed, :) * hw;
+            h(changed) = hc;
+            if nMir > 0
+                hm(changed, :) = D(changed, :) * mw;
+            end
+            if useTab
+                id(changed) = (D(changed, :) - 1) * tab.stride + 1;
+            end
             improved = true;
             st.moves = st.moves + 1;
             % moves that touch a changed row are no longer valid
-            alive = alive & rowA ~= s1 & rowA ~= s2 & rowB ~= s1 & (rowB ~= s2 | s2 == 0);
-            if s2 == 0
+            if s2 > 0
+                alive = alive & rowA ~= s1 & rowA ~= s2 & rowB ~= s1 & rowB ~= s2;
+            else
+                alive = alive & rowA ~= s1 & rowB ~= s1;
                 alive(nS + 1:end) = false;
             end
             if C.unique
-                hc = h(changed);
-                dupNow = ismember(Q.h(posA), hc) | (isSwap & ismember(Q.h(posB), hc));
-                for i = 1:numel(mw)
-                    dupNow = dupNow | ismember(Q.hm{i}(posA), hc) | (isSwap & ismember(Q.hm{i}(posB), hc));
+                % nor are moves that would now repeat one of the changed rows (or its mirror image)
+                if isempty(hA)
+                    if isempty(Qh)
+                        columnHashes();
+                    end
+                    hA = [Qh(posA), Qhm(posA, :)];
+                    hB = [Qh(posB), Qhm(posB, :)];
+                end
+                if s2 > 0
+                    dupNow = any(hA == hc(1) | hA == hc(2), 2) | (isSwap & any(hB == hc(1) | hB == hc(2), 2));
+                else
+                    dupNow = any(hA == hc, 2) | (isSwap & any(hB == hc, 2));
                 end
                 alive = alive & ~dupNow;
             end
+            nAlive = nnz(alive);
         end
     end
     st.passes = pass;
-    % remove accumulated rounding from the running totals
-    for m = act
-        It{m} = sum(Is{m}, 3);
-        fm(m) = dd_crit(It{m}, C.model(m), crit);
-        G{m} = [];
-    end
-    obj = sum(w(act) .* fm(act));
     if ~improved
+        % nothing has changed since the totals were last added up from the rows
         if wide || quick
             break
         end
         wide = true;
         continue
     end
+    % remove accumulated rounding from the running totals
+    for m = act
+        It{m} = sum(Is{m}, 3);
+        if isempty(F{m})
+            fm(m) = dd_crit(It{m}, C.model(m), crit);
+        else
+            [fm(m), fr{m}] = dd_dfast(It{m}, F{m});
+        end
+        G{m} = [];
+    end
+    obj = sum(w(act) .* fm(act));
+    thr = obj * (1 - o.Tol);
     wide = false;
-    if posixtime(datetime('now')) > o.deadline
+    if timed && posixtime(datetime('now')) > o.deadline
         st.timedOut = true;
         break
     end
 end
 
+    function columnHashes()
+        % Hash values of every row with every level of the column (Qh, S-by-L) and of
+        % their mirror images (Qhm, S*L-by-pairs), for the design as it was when the
+        % column was entered: the value of the row, with the level exchanged.
+        Qh = (h0 - col * hw(k)) + (1:Lk) * hw(k);
+        Qhm = reshape(reshape(hm0 - col * mw(k, :), S, 1, nMir) + reshape((1:Lk)' * mw(k, :), 1, Lk, nMir), S * Lk, nMir);
+    end
+
+    function good = movesOK(c)
+        % Which of the swaps c keep the constraints: both new rows are allowed, they
+        % repeat no row of the design as it was when the column was entered, nor
+        % the mirror image of one, and they are not mirror images of each other.
+        % Most moves fail the first test, so the hash values are worked out for
+        % the others only.
+        good = Qok(posA(c)) & Qok(posB(c));
+        if C.unique && any(good)
+            ra = rowA(c);
+            rb = rowB(c);
+            if ~all(good)
+                ra = ra(good);
+                rb = rb(good);
+            end
+            dl = col(rb) - col(ra);              % the two rows exchange their levels
+            ha = h0(ra) + dl * hw(k);
+            hb = h0(rb) - dl * hw(k);
+            if nMir == 0
+                u = ~any([ha, hb] == reshape(h0, 1, 1, S), [2 3]);
+            else
+                ma = hm0(ra, :) + dl * mw(k, :);
+                mb = hm0(rb, :) - dl * mw(k, :);
+                u = ~any([ha, hb, ma, mb] == reshape(h0, 1, 1, S), [2 3]) & all(ma ~= hb & mb ~= ha, 2);
+            end
+            good(good) = u;
+        end
+    end
+
+    function okv = variantsOK()
+        % Which rows may take which level of the column (S-by-L): the task is
+        % allowed, and it repeats no row of the design as it was when the column
+        % was entered, nor the mirror image of one.
+        if isempty(Qh)
+            columnHashes();
+        end
+        okv = Qok;
+        if C.unique
+            okv = okv & ~isin(Qh, h0);
+            if nMir > 0
+                okv = okv & ~any(reshape(isin(Qhm, h0), S, Lk, nMir), 3);
+            end
+        end
+    end
+
     function f = moveValues(ii, rsub)
         % objective after each of the moves ii (on the prior draws rsub; [] = all)
         f = zeros(numel(ii), 1);
-        sw = isSwap(ii);
+        if allSwap
+            nsw = numel(ii);
+        else
+            sw = isSwap(ii);
+            nsw = nnz(sw);
+        end
         for mm = act
-            Mm = C.model(mm);
-            if isempty(Q.I{mm})
+            if isempty(QI{mm})
                 f = f + w(mm) * fm(mm);
                 continue
             end
             if isempty(rsub)
-                rr = 1:DR(mm).R;
+                In = It{mm} + QI{mm}(:, :, posA(ii), :) - Is{mm}(:, :, rowA(ii), :);
+                if nsw == numel(ii)
+                    In = In + QI{mm}(:, :, posB(ii), :) - Is{mm}(:, :, rowB(ii), :);
+                elseif nsw > 0
+                    In(:, :, sw, :) = In(:, :, sw, :) + QI{mm}(:, :, posB(ii(sw)), :) - Is{mm}(:, :, rowB(ii(sw)), :);
+                end
             else
                 rr = rsub(rsub <= DR(mm).R);
+                In = It{mm}(:, :, 1, rr) + QI{mm}(:, :, posA(ii), rr) - Is{mm}(:, :, rowA(ii), rr);
+                if nsw == numel(ii)
+                    In = In + QI{mm}(:, :, posB(ii), rr) - Is{mm}(:, :, rowB(ii), rr);
+                elseif nsw > 0
+                    In(:, :, sw, :) = In(:, :, sw, :) + QI{mm}(:, :, posB(ii(sw)), rr) - Is{mm}(:, :, rowB(ii(sw)), rr);
+                end
             end
-            In = It{mm}(:, :, 1, rr) + Q.I{mm}(:, :, posA(ii), rr) - Is{mm}(:, :, rowA(ii), rr);
-            if any(sw)
-                In(:, :, sw, :) = In(:, :, sw, :) + Q.I{mm}(:, :, posB(ii(sw)), rr) - Is{mm}(:, :, rowB(ii(sw)), rr);
+            if isempty(F{mm})
+                f = f + w(mm) * dd_crit(In, C.model(mm), crit);
+            else
+                fv{mm} = dd_dfast(In, F{mm});
+                f = f + w(mm) * fv{mm};
             end
-            f = f + w(mm) * dd_crit(In, Mm, crit);
         end
         st.evaluations = st.evaluations + numel(ii);
     end
@@ -302,38 +534,55 @@ else
 end
 end
 
-function [Q, cache] = columnInfo(C, D, DR, act, k, cache, mw, keepCache)
-% Every row with every level of column k: whether the task is allowed (ok, S-by-L),
-% its hash values (h, hm) and information (I{m}, P-by-P-by-S*L-by-R; row s with
-% level l is page s + (l-1)*S). Only rows that differ from the cached ones are computed.
+function tf = isin(a, b)
+% ismember(a, b) for numeric arrays, without its overhead where both are small
+if numel(a) * numel(b) <= 2e5
+    tf = reshape(any(a(:) == b(:).', 2), size(a));
+else
+    tf = ismember(a, b);
+end
+end
+
+function [Q, cache] = columnInfo(C, D, DR, act, k, cache, keepCache, tab, hasCol)
+% Every row with every level of column k: whether the task is allowed (ok, S-by-L)
+% and its information (I{m}, P-by-P-by-S*L-by-R; row s with level l is page
+% s + (l-1)*S). Only rows that differ from the cached ones are computed, or read
+% from the table of all tasks (tab).
 S = size(D, 1);
 Lk = C.L(k);
 Q = cache{k};
 cache{k} = [];
 if isempty(Q)
-    Q = struct('D', nan(size(D)), 'ok', false(S, Lk), 'h', zeros(S, Lk), 'hm', {cell(1, numel(mw))}, 'I', {cell(1, C.M)});
-    for i = 1:numel(mw)
-        Q.hm{i} = zeros(S, Lk);
-    end
+    Q = struct('D', nan(size(D)), 'ok', false(S, Lk), 'I', {cell(1, C.M)});
 end
-other = [1:k - 1, k + 1:C.K];
-s = find(any(Q.D(:, other) ~= D(:, other), 2));
+differs = Q.D ~= D;
+differs(:, k) = false;
+s = find(any(differs, 2));
 if ~isempty(s)
     n = numel(s);
-    Ds = repmat(D(s, :), Lk, 1);
-    Ds(:, k) = repelem((1:Lk)', n);
-    Q.ok(s, :) = reshape(dd_rowok(C, Ds), n, Lk);
-    Q.h(s, :) = reshape(Ds * C.hashW, n, Lk);
-    for i = 1:numel(mw)
-        Q.hm{i}(s, :) = reshape(Ds * mw{i}, n, Lk);
+    if n == S
+        Ds = repmat(D, Lk, 1);
+        page = (1:S * Lk)';
+    else
+        Ds = repmat(D(s, :), Lk, 1);
+        page = reshape(s + ((1:Lk) - 1) * S, [], 1);
     end
-    page = reshape(s + ((1:Lk) - 1) * S, [], 1);
+    Ds(:, k) = repelem((1:Lk)', n);
+    if isempty(tab)
+        Q.ok(page) = dd_rowok(C, Ds);
+    else
+        ids = (Ds - 1) * tab.stride + 1;
+        Q.ok(page) = tab.ok(ids);
+    end
     for m = act
-        Mm = C.model(m);
-        if isempty(Mm.colTerms{k})
+        if ~hasCol(m, k)
             continue
         end
-        Inew = dd_rowinfo(Mm, dd_X(Mm, Ds), DR(m));
+        if isempty(tab)
+            Inew = dd_rowinfo(C.model(m), dd_X(C.model(m), Ds), DR(m));
+        else
+            Inew = tab.I{m}(:, :, ids, :);
+        end
         if n == S
             Q.I{m} = Inew;
         else

@@ -3,6 +3,8 @@ function [ok, why] = dd_rowok(C, Dr)
 %   Dr is n-by-K (level indices). ok is n-by-1. why (optional) is n-by-1 with
 %   the first violated rule: 0 none, 1 reject expression, 2 require expression,
 %   3 dominated alternative, 4 identical alternatives, 5 maxProb.
+%   The comparisons of the dominance rules are read from tables with one entry
+%   per pair of levels (dd_domtab, made by dd_compile).
 
 n = size(Dr, 1);
 ok = true(n, 1);
@@ -20,23 +22,24 @@ for q = 1:numel(C.requireFun)
     if wantWhy, why(ok & ~r) = 2; end
     ok = ok & r;
 end
+if ~isempty(C.dom)
+    Dr1 = [Dr ones(n, 1)];              % the last column stands for a fixed level
+end
 for i = 1:numel(C.dom)
+    % The comparisons of every pair of levels are in the tables of dd_domtab:
+    % partial utilities ua - ub against the tolerance 1e-12, and va == vb.
     d = C.dom(i);
-    nq = numel(d.ka);
-    dl = zeros(n, nq);
-    eq = false(n, nq);
-    for q = 1:nq
-        [ua, va] = oneSide(C, Dr, d.ka(q), d.ua{q}, d.va(q));
-        [ub, vb] = oneSide(C, Dr, d.kb(q), d.ub{q}, d.vb(q));
-        dl(:, q) = ua - ub;
-        eq(:, q) = va == vb;
-    end
+    idx = Dr1(:, d.ca) + (Dr1(:, d.cb) - 1) .* d.La + d.off;
+    eq = reshape(d.tEQ(idx), n, d.nq);
     ident = all(eq, 2);
-    unknown = any(~eq(:, ~d.comp), 2);
-    dc = dl(:, d.comp);
-    tol = 1e-12;
-    aDom = all(dc >= -tol, 2) & any(dc > tol, 2) & ~unknown;
-    bDom = all(dc <= tol, 2) & any(dc < -tol, 2) & ~unknown;
+    ic = idx(:, d.comp);
+    aDom = all(reshape(d.tGE(ic), n, d.nc), 2) & any(reshape(d.tGT(ic), n, d.nc), 2);
+    bDom = all(reshape(d.tLE(ic), n, d.nc), 2) & any(reshape(d.tLT(ic), n, d.nc), 2);
+    if d.nc < d.nq
+        unknown = any(~eq(:, ~d.comp), 2);
+        aDom = aDom & ~unknown;
+        bDom = bDom & ~unknown;
+    end
     if wantWhy
         why(ok & (aDom | bDom)) = 3;
         why(ok & ident & ~(aDom | bDom)) = 4;
@@ -54,15 +57,5 @@ if ~isempty(C.maxProb) && any(ok)
     idx = find(ok);
     if wantWhy, why(idx(big)) = 5; end
     ok(idx(big)) = false;
-end
-end
-
-function [u, v] = oneSide(C, Dr, k, u, v)
-% Partial utility and level of an attribute of one alternative in every task;
-% k = 0: the attribute is fixed there.
-if k > 0
-    l = Dr(:, k);
-    u = u(l);
-    v = C.LV{k}(l);
 end
 end
