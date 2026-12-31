@@ -1039,6 +1039,12 @@ for i = 1:size(pairs, 1)
     vb = fixedLevels(ctx, b, U1{a});
     ia = find((ctx.has(a, :) | ctx.has(b, :)) & ~(va == vb));
     own = ia(ctx.has(a, ia) ~= ctx.has(b, ia));
+    shown = own(arrayfun(@(i) hasFixed(ctx, pick(ctx.has(a, i), b, a), i), own));      % the alternative whose utility lacks it has a fixed level of it
+    own = setdiff(own, shown, 'stable');
+    if ~isempty(shown)
+        notes{end + 1} = sprintf(['Dominance: %s and %s are compared on %s, although the utility of one of them does not use it: its fixed level ' ...
+            'is valued with the coefficients of the other.'], ctx.alts{a}, ctx.alts{b}, strjoin(ctx.attrNames(shown), ', ')); %#ok<AGROW>
+    end
     if ~isempty(own)
         notes{end + 1} = sprintf(['Dominance: only one of %s and %s has %s; in the comparison such an attribute adds nothing to the utility ' ...
             'of the other alternative.'], ctx.alts{a}, ctx.alts{b}, strjoin(ctx.attrNames(own), ', ')); %#ok<AGROW>
@@ -1049,12 +1055,13 @@ for i = 1:size(pairs, 1)
         if d.ka(q) > 0
             [d.ua{q}, c1, i1] = partialUtility(Mm, a, d.ka(q), C.L(d.ka(q)));
         else
-            [d.ua{q}, c1, i1] = fixedUtility(Mm, U1{a}, ctx.attrNames{ia(q)}, d.va(q), ctx.BASE);
+            % an attribute that a's utility does not use is valued with the coefficients of b
+            [d.ua{q}, c1, i1] = fixedUtility(Mm, U1{pick(ctx.has(a, ia(q)), a, b)}, ctx.attrNames{ia(q)}, d.va(q), ctx.BASE);
         end
         if d.kb(q) > 0
             [d.ub{q}, c2, i2] = partialUtility(Mm, b, d.kb(q), C.L(d.kb(q)));
         else
-            [d.ub{q}, c2, i2] = fixedUtility(Mm, U1{b}, ctx.attrNames{ia(q)}, d.vb(q), ctx.BASE);
+            [d.ub{q}, c2, i2] = fixedUtility(Mm, U1{pick(ctx.has(b, ia(q)), b, a)}, ctx.attrNames{ia(q)}, d.vb(q), ctx.BASE);
         end
         d.comp(q) = c1 || c2;
         interact = interact || i1 || i2;
@@ -1097,8 +1104,8 @@ function v = fixedLevels(ctx, j, other)
 v = nan(1, numel(ctx.attrNames));
 for i = find(ctx.colIndex(j, :) == 0)
     a = ctx.attrNames{i};
-    if ctx.has(j, i)
-        v(i) = ctx.FX.(ctx.alts{j}).(a);
+    if ctx.has(j, i) || (isfield(ctx.FX, ctx.alts{j}) && isfield(ctx.FX.(ctx.alts{j}), a))
+        v(i) = ctx.FX.(ctx.alts{j}).(a);      % also a level that the card shows although the utility of j does not use it (a status quo with a constant only)
         continue
     end
     z = [];
@@ -1113,6 +1120,15 @@ for i = find(ctx.colIndex(j, :) == 0)
         v(i) = z(1);
     end
 end
+end
+
+function tf = hasFixed(ctx, j, i)
+% Alternative j has a fixed level of attribute i in the specification.
+tf = isfield(ctx.FX, ctx.alts{j}) && isfield(ctx.FX.(ctx.alts{j}), ctx.attrNames{i});
+end
+
+function v = pick(c, a, b)
+if c, v = a; else, v = b; end
 end
 
 function [u, comp, interact] = fixedUtility(Mm, terms, attr, v, base)

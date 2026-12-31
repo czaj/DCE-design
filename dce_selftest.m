@@ -1404,14 +1404,14 @@ fid = fopen(fullfile(tmp, 'guard2.json'), 'w'); fprintf(fid, '%s', jsonencode(g)
 txt = evalc('ss = dce_cli(fullfile(tmp, ''guard2.json''), fullfile(tmp, ''sim''), ''Simulate'', true, ''Replications'', 40, ''Cost'', ''b_cost'', ''Restarts'', 1, ''Kicks'', 0);');
 T = add(T, 'simulate', 'dce_cli with Simulate: power and WTP in DCE_RESULT', contains(txt, '"simulation":{') && numel(ss.simulation.parameters) == 5 && numel(ss.simulation.wtp) == 3, '');
 % the schedule of the search
-ra = dce_design(g, 'Verbose', 0, 'Restarts', 6, 'Kicks', 60);
-rb = dce_design(g, 'Verbose', 0, 'Restarts', 6, 'Kicks', 60);
+ra = dce_design(g, 'Verbose', 0, 'Restarts', 6, 'Kicks', 60, 'Schedule', 'adaptive');
+rb = dce_design(g, 'Verbose', 0, 'Restarts', 6, 'Kicks', 60, 'Schedule', 'adaptive');
 r0 = dce_design(g, 'Verbose', 0, 'Restarts', 6, 'Kicks', 0);
-rh = dce_design(g, 'Verbose', 0, 'Restarts', 6, 'Kicks', 60, 'Schedule', 'halving');
-T = add(T, 'search', 'Adaptive schedule: reproducible, never worse than without rounds, and it says whether two chains agreed', ...
+rh = dce_design(g, 'Verbose', 0, 'Restarts', 6, 'Kicks', 60);
+T = add(T, 'search', 'Schedule ''adaptive'': reproducible, never worse than without rounds, and it says whether two chains agreed', ...
     isequal(ra.design, rb.design) && ra.objective <= r0.objective * (1 + 1e-12) && strcmp(ra.search.schedule.schedule, 'adaptive') && ...
     islogical(ra.search.schedule.agreed) && ra.search.schedule.kickRounds > 0, sprintf('agreed %d after %d rounds', ra.search.schedule.agreed, ra.search.schedule.kickRounds));
-T = add(T, 'search', 'Schedule ''halving'' (version 0.4.0) still runs and is recorded', strcmp(rh.search.schedule.schedule, 'halving') && rh.objective <= r0.objective * (1 + 1e-12), '');
+T = add(T, 'search', 'Schedule ''halving'' is the default and is recorded', strcmp(rh.search.schedule.schedule, 'halving') && rh.objective <= r0.objective * (1 + 1e-12), '');
 % simulation error of panel D-errors
 pb = struct('alternatives', {{'a', 'b'}}, 'rows', 12, 'blocks', 3, 'dominance', false);
 pb.attributes = struct('x', [0 1 2], 'p', [1 2 3]);
@@ -1471,6 +1471,24 @@ Vd = [0 0 20 1 1 30; 1 0 10 0 1 20; 2 1 30 1 0 10; 0 1 10 1 0 20; 2 0 40 0 1 10;
 ev = dce_evaluate(g, Vd, 'Verbose', 0);
 T = add(T, 'dominance', 'A status quo in the dominance list: no programme that is no better on any attribute; without it the advice counts such tasks', ...
     ~any(worse) && rdm.checks.constraintsOK && any(contains({ev.advice.text}, 'In 3 of the 12 tasks an alternative is no better than sq')), '');
+% the status quo is compared at the levels that the card shows, also where its utility is a constant only
+gq = gd;
+gq.fixed.sq.quality = 1;
+gq.balance = 'none';               % a programme without access needs the best quality here, so the levels cannot be balanced
+rq = dce_design(gq, 'Verbose', 0, 'Restarts', 2, 'Kicks', 6);
+Dq = rq.design;
+noBetter = (Dq.a_quality <= 1 & Dq.a_access == 0) | (Dq.b_quality <= 1 & Dq.b_access == 0);
+go = g;
+go.alternatives = {'a', 'b', 'none'};
+go.fixed = struct();
+go.altLevels = struct();
+go.attributes.cost = [10 20 30 40];
+go.model.utility = struct('a', ug, 'b', ug, 'none', 'asc_none');
+go.model.priors = struct('b_q', [0.35 0.6], 'b_acc', 0.3, 'b_cost', -0.03, 'asc_none', 0.2);
+ro = dce_design(go, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0);
+T = add(T, 'dominance', 'A status quo with a constant only is compared at its fixed levels; an opt-out without levels gets no remark', ...
+    ~any(noBetter) && any(contains(rq.notes, 'its fixed level is valued with the coefficients of the other')) && ...
+    ~any(contains({ro.advice.text}, 'is no better than')), '');
 clear cleanup
 
 % ---- report ------------------------------------------------------------------------

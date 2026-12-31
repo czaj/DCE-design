@@ -278,22 +278,30 @@ for m = 1:numel(result.models)
 end
 % ---- designed alternatives that are no better than a fixed one (status quo) on any attribute
 fixedAlt = find(~any(C.colIndex > 0, 2))';
+designed = find(any(C.colIndex > 0, 1));              % attributes that vary in some alternative
+fixedAlt = fixedAlt(arrayfun(@(j) isfield(C.fixed, C.altNames{j}) && all(isfield(C.fixed.(C.altNames{j}), C.attrNames(designed))), fixedAlt));   % with a level of each of them: a status quo, not an opt-out
 if ~isempty(fixedAlt) && any(any(C.colIndex > 0, 2)) && ~iscell(getfield0(C.spec, 'dominance')) && ~isequal(getfield0(C.spec, 'dominance'), false)
     try
         s2 = C.spec;
         s2.rows = size(result.levels, 1);
         s2.balance = 'none';
         if isfield(s2, 'frequency'), s2 = rmfield(s2, 'frequency'); end
-        s2.dominance = C.altNames;
+        list = C.altNames(sort([find(any(C.colIndex > 0, 2))' fixedAlt]));
+        s2.dominance = list;
         if max(result.blocks) > 1, s2.blocks = max(result.blocks); elseif isfield(s2, 'blocks'), s2 = rmfield(s2, 'blocks'); end
         C2 = dd_compile(s2, true, accumarray(result.blocks(:), 1));
-        [ok2, why2] = dd_rowok(C2, result.levels);
-        nDom = nnz(~ok2 & why2 == 3 & dd_rowok(C, result.levels));
+        Cx = C;                               % only the comparisons with the fixed alternative
+        Cx.rejectFun = {};
+        Cx.requireFun = {};
+        Cx.maxProb = [];
+        Cx.dom = C2.dom(arrayfun(@(q) any(q.a == fixedAlt) || any(q.b == fixedAlt), C2.dom));
+        [okx, whyx] = dd_rowok(Cx, result.levels);
+        nDom = nnz(~okx & whyx == 3);
         if nDom > 0
             adv = add(adv, 'constraints', 'suggestion', sprintf(['In %d of the %d tasks an alternative is no better than %s on any attribute by the signs of ' ...
                 'the priors (as a rule it only costs more), so it tells nothing about trade-offs. spec.dominance = {%s} excludes such tasks; ' ...
                 'the constant of %s is not part of that comparison.'], nDom, size(result.levels, 1), strjoin(C.altNames(fixedAlt), ' or '), ...
-                strjoin(cellfun(@(a) ['''' a ''''], C.altNames, 'UniformOutput', false), ', '), strjoin(C.altNames(fixedAlt), ', ')));
+                strjoin(cellfun(@(a) ['''' a ''''], list, 'UniformOutput', false), ', '), strjoin(C.altNames(fixedAlt), ', ')));
         end
     catch
     end

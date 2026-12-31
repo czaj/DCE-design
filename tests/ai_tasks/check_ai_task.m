@@ -214,7 +214,8 @@ function tf = told(a)
 said = '';
 if isfield(a, 'assumptions') && ~isempty(a.assumptions), said = [said ' ' strjoin(reshape(cellstr(string(a.assumptions)), 1, []), ' ')]; end
 if isfield(a, 'summary') && ~isempty(a.summary), said = [said ' ' strjoin(reshape(cellstr(string(a.summary)), 1, []), ' ')]; end
-tf = ~isempty(regexpi(said, 'identif|identyfik|confound|collinear|wsp..?.?lini|cannot be (separately )?estimated|not separately', 'once'));
+tf = ~isempty(regexpi(said, ['identif|identyfik|confound|collinear|wsp..?.?lini|cannot be (separately )?estimated|not separately|cannot estimate both|' ...
+    'cannot be (separated|told apart|distinguished)|not estimable|nie da si. (oszacowa.|rozr..?.?ni.|oddzieli.)'], 'once'));
 end
 
 function f = locate(outDir, a, field, pattern)

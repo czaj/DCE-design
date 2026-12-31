@@ -11,8 +11,8 @@ o = struct( ...
     'CandidateMax', 3000, ...      % candidate tasks for row exchange (all feasible tasks if there are no more)
     'ExhaustiveMax', 2e6, ...      % largest number of designs that Method 'exhaustive' will evaluate
     'KickSize', 2, ...             % random swaps per perturbation
-    'Schedule', 'adaptive', ...    % how the rounds are shared among the best starts: 'adaptive', or 'halving' (version 0.4.0)
-    'Extend', 2, ...               % 'adaptive': times the search may go on (by Kicks rounds) while the best chain still improves
+    'Schedule', 'halving', ...     % how the rounds are shared among the best starts: 'halving' (4, 2, 1 chains), or 'adaptive' (in batches, until two chains agree)
+    'Extend', 2, ...               % Schedule 'adaptive': times the search may go on (by Kicks rounds) while the best chain still improves
     'MaxPasses', 200, ...          % passes of the local search
     'Tol', 1e-9, ...               % relative improvement that counts
     'MaxTime', Inf, ...            % seconds; when reached, the best design so far is returned

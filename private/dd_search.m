@@ -95,7 +95,7 @@ end
 % ---- iterated local search from the best starts
 info = struct('schedule', o.Schedule, 'rounds', 0, 'kickRounds', 0, 'agreed', false, 'extended', 0, 'chains', 0);
 if strcmp(o.Schedule, 'halving')
-    % the schedule of version 0.4.0: 4, 2 and 1 chains with a quarter, a quarter and a half of the rounds
+    % 4, 2 and 1 chains with a quarter, a quarter and a half of the rounds
     stage = diff(round(o.Kicks * [0 0.25 0.5 1]));
     for q = 1:3
         if stage(q) == 0
@@ -128,11 +128,13 @@ elseif o.Kicks > 0
     %    have very likely found the same, best design: the search stops;
     %  - every third batch the worst chain is dropped, down to two, so that the
     %    end is reached by two independent chains and not by one;
-    %  - a chain that has not improved for idleMax rounds rests (larger
-    %    perturbations for such chains were tried and gave worse designs);
+    %  - a chain that has not improved for idleMax rounds rests;
     %  - when the rounds are used up and the best chain was still improving, the
     %    search goes on (at most o.Extend times half of the rounds again).
     % The total number of rounds is that of the 'halving' schedule, 2 * o.Kicks.
+    % In the comparisons of version 0.5.0 this schedule gave designs of the same
+    % quality per evaluated move as 'halving'; it ends sooner where the chains
+    % agree and costs a quarter to a half more where they do not.
     go = distinctBest(Dall, fall, 4);
     info.chains = numel(go);
     batch = max(4, ceil(o.Kicks / 12));

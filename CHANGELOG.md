@@ -4,9 +4,6 @@
 
 Results that change for the same specification and seed:
 
-- **`dce_design` shares the rounds of the search differently** (`Schedule = 'adaptive'`,
-  the new default) and so finds other designs. SCHEDULE_SENTENCE
-  `'Schedule', 'halving'` gives the search, and the designs, of version 0.4.0.
 - **Panel D-errors of designs whose blocks have few choice sequences** (all sequences
   listed, for example 4 binary or 6 three-way choices per respondent) are computed with
   more draws per sequence, up to 2048 per set instead of 64. With 16 sequences per block
@@ -47,8 +44,16 @@ New:
   one (status quo) on any attribute, and names the `dominance` list that excludes them.
 - **`tests/ai_tasks`**: 26 requests as a researcher writes them, each with a gold
   specification, and a checker for what an AI agent delivers.
-- `result.search.schedule`: batches, rounds, whether two chains agreed. Options
-  `Schedule` and `Extend`.
+- **Option `Schedule = 'adaptive'`** (with `Extend`): the rounds of the search go to the
+  four best starts in batches, and the search ends when two chains have reached the same
+  objective (`result.search.schedule.agreed`). The default stays `'halving'`, the search
+  of version 0.4.0, so the same specification and seed give the same design as before. In
+  the comparisons on five designs and ten seeds the adaptive schedule gave the same
+  quality per evaluated move, ended 20 to 60% sooner where the chains agree and cost a
+  quarter to a half more where they do not. Also tried and not taken: 48 starts instead
+  of 12, perturbations of three or five exchanges, perturbations that grow while a chain
+  does not improve, moves to designs that are exactly as good, and perturbations that
+  replace whole tasks. What helps a small design is more rounds (`Kicks`).
 
 Fixed:
 
