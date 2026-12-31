@@ -2,8 +2,10 @@ function result = dce_evaluate(spec, design, varargin)
 %DCE_EVALUATE Evaluate an existing design under a specification.
 %
 %   result = DCE_EVALUATE(spec, design) computes for a given design everything
-%   that dce_design reports: D-error and A-error of every model (at the prior
-%   means and over the prior draws), information and covariance matrices,
+%   that dce_design reports: D-error, A-error, S-error and (when a cost
+%   coefficient is declared in spec.wtp or found by its name) C-error and
+%   willingness to pay of every model (at the prior means and over the prior
+%   draws), information and covariance matrices,
 %   standard errors and S-estimates for one replication, predicted choice
 %   shares, level counts, correlations, and whether the design satisfies the
 %   constraints of spec. Nothing is searched.

@@ -6,7 +6,9 @@ function info = dce_check(spec, varargin)
 %     - the design columns with their levels and allowed level frequencies,
 %     - every coefficient of every model with the level it belongs to (dummy
 %       and effects coding), its base level, its prior and, for random
-%       coefficients, its distribution,
+%       coefficients, its distribution; the criterion of the model and the
+%       willingness to pay that the priors imply (when a cost coefficient is
+%       declared in wtp or found by its name),
 %     - the constraints, and the share of random choice tasks they allow,
 %     - notes about what the toolbox assumed,
 %     - advice: the size of the problem, rows and blocks against level balance,
@@ -126,7 +128,7 @@ for m = 1:C.M
     info.models{m} = struct('name', Mm.name, 'type', Mm.type, 'stat', Mm.stat, 'weight', C.w(m), ...
         'coefficients', table(par, coding, attr, level, base, prior, random, inCrit, ...
         'VariableNames', {'Coefficient', 'Coding', 'Attribute', 'Level', 'BaseLevel', 'Prior', 'Random', 'InCriterion'}), ...
-        'reading', {readCoefficients(C, Mm, prior, random)});
+        'reading', {readCoefficients(C, Mm, prior, random)}, 'criterion', Mm.crit, 'costCoefficient', Mm.wtp.costName, 'wtp', {readWtp(Mm)});
 end
 info.reject = C.rejectExpr(:);
 info.require = C.requireExpr(:);
@@ -175,6 +177,12 @@ if verbose
         disp(mm.coefficients);
         fprintf('How model %s reads the priors (show this to the researcher):\n', mm.name);
         fprintf('  %s\n', mm.reading{:});
+        critNames = struct('d', 'D-error', 'a', 'A-error', 'c', 'C-error (variances of the willingness to pay)', 's', 'S-error (sample size)');
+        fprintf('Criterion of model %s: %s.\n', mm.name, critNames.(mm.criterion));
+        if ~isempty(mm.wtp)
+            fprintf('Willingness to pay that the priors of model %s imply:\n', mm.name);
+            fprintf('  %s\n', mm.wtp{:});
+        end
         fprintf('\n');
     end
     if ~isempty(info.reject), fprintf('Rejected when true:\n'); fprintf('  %s\n', info.reject{:}); end
@@ -194,6 +202,21 @@ end
 end
 
 % =============================================================================
+function txt = readWtp(Mm)
+% One sentence per ratio of the willingness to pay, at the middle of the priors.
+txt = {};
+W = Mm.wtp;
+if W.cost == 0
+    return
+end
+b = dd_beta0(Mm);
+txt = cell(numel(W.num), 1);
+for k = 1:numel(W.num)
+    p = W.num(k);
+    txt{k} = sprintf('%s: -(%.5g) / (%.5g) = %.5g in units of the cost attribute, per unit of its regressor.', Mm.parNames{p}, b(p), b(W.cost), -b(p) / b(W.cost));
+end
+end
+
 function txt = readCoefficients(C, Mm, prior, random)
 % One sentence per coefficient: what it multiplies, against which base level,
 % its prior and what the prior does over the range of the attribute.

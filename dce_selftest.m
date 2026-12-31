@@ -1529,6 +1529,314 @@ T = add(T, 'dominance', 'A status quo with a constant only is compared at its fi
     ~any(contains({ro.advice.text}, 'is at least as good as')), '');
 % ======================= 8. criteria for willingness to pay and sample size ======================
 % (C-error and S-error: checks of this feature go between this line and the next section)
+% The specification g of section 7: coefficients b_q[1], b_q[2], b_acc, b_cost, asc_sq; b_cost is found by its name.
+Cc8 = dd_compile(g);
+Mc8 = Cc8.model(1);
+dc8 = dd_draws(Cc8, 1, 1, 1, 'sobol', 0);
+rsC8 = RandStream('mrg32k3a', 'Seed', 8);
+Da8 = dd_initial(Cc8, rsC8);
+Db8 = dd_initial(Cc8, rsC8);
+Ia8 = sum(dd_rowinfo(Mc8, dd_X(Mc8, Da8), dc8), 3);
+Ib8 = sum(dd_rowinfo(Mc8, dd_X(Mc8, Db8), dc8), 3);
+Va8 = cell2mat(arrayfun(@(k) Cc8.LV{k}(Da8(:, k)), 1:Cc8.K, 'UniformOutput', false));
+% the C-error against the delta method with numerical derivatives of the ratios
+numJ8 = @(f, x) cell2mat(arrayfun(@(i) (f(x + 1e-6 * ((1:numel(x))' == i)) - f(x - 1e-6 * ((1:numel(x))' == i))) / 2e-6, 1:numel(x), 'UniformOutput', false));
+Jw8 = numJ8(@(b) -b(1:3) / b(4), Mc8.b0);
+vw8 = diag(Jw8 / Ia8 * Jw8');
+ea8 = dce_evaluate(g, Va8, 'Verbose', 0);
+dcC8 = dd_draws(dd_compile(setfield(g, 'criterion', 'c')), 1, 1, 1, 'sobol', 0);       %#ok<SFLD> (with the terms of the criterion stored in the draws)
+T = add(T, 'criteria', 'C-error = sum of the variances of -b / b_cost by the delta method (numerical derivatives of the ratios)', ...
+    Mc8.wtp.cost == 4 && isequal(Mc8.wtp.num, [1 2 3]) && abs(dd_crit(Ia8, Mc8, 'c', dc8) / sum(vw8) - 1) < 1e-8 && dd_crit(Ia8, Mc8, 'c', dcC8) == dd_crit(Ia8, Mc8, 'c', dc8) && ...
+    abs(ea8.models.Cerror / sum(vw8) - 1) < 1e-8 && max(abs(ea8.models.wtp.SE ./ sqrt(vw8) - 1)) < 1e-8 && ...
+    max(abs(ea8.models.wtp.Value - [0.35; 0.6; 0.3] / 0.03)) < 1e-12, sprintf('%.6g vs %.6g', ea8.models.Cerror, sum(vw8)));
+% the S-error is the largest S-estimate
+sa8 = ea8.models.Sestimate;
+T = add(T, 'criteria', 'S-error = the largest S-estimate of the criterion parameters with a non-zero prior, with the name of that parameter', ...
+    abs(dd_crit(Ia8, Mc8, 's', dc8) / max(sa8) - 1) < 1e-10 && abs(ea8.models.Serror / max(sa8) - 1) < 1e-10 && ...
+    strcmp(ea8.models.Sweakest, ea8.models.parameters{sa8 == max(sa8)}) && abs(ea8.sampleSize.replications / ea8.models.Serror - 1) < 1e-10, ...
+    sprintf('%.4f, %s', ea8.models.Serror, ea8.models.Sweakest));
+gz8 = g;
+gz8.model.priors.b_acc = 0;
+gz8.exclude = {'asc_sq'};
+ez8 = dce_evaluate(gz8, Va8, 'Verbose', 0);
+sz8 = ez8.models.Sestimate;
+T = add(T, 'criteria', 'S-error leaves out a zero prior and a parameter outside the criterion', ...
+    isnan(sz8(3)) && abs(ez8.models.Serror / max(sz8(1:4)) - 1) < 1e-10 && sz8(5) > ez8.models.Serror, sprintf('%.2f, asc_sq %.2f', ez8.models.Serror, sz8(5)));
+% gradient and lower bound, as for the D-error and A-error
+w8 = zeros(1, 0);
+for cr8 = 'cs'
+    Gt8 = dd_critgrad(Ia8, Mc8, cr8, dc8);
+    slope8 = sum(Gt8 .* (Ib8 - Ia8), 'all');
+    num8 = (dd_crit(Ia8 + 1e-6 * (Ib8 - Ia8), Mc8, cr8, dc8) - dd_crit(Ia8 - 1e-6 * (Ib8 - Ia8), Mc8, cr8, dc8)) / 2e-6;
+    w8 = [w8, abs(num8 / slope8 - 1), dd_crit(Ib8, Mc8, cr8, dc8) - dd_crit(Ia8, Mc8, cr8, dc8) - slope8]; %#ok<AGROW>
+end
+T = add(T, 'criteria', 'Gradient of the C-error and S-error: equals the numerical derivative and bounds the criterion from below', ...
+    all(w8([1 3]) < 1e-5) && all(w8([2 4]) >= 0), sprintf('%.1e ', w8));
+% the same with parameters that are known or nuisance, weights, and Bayesian priors (mean and the stand-in for the median)
+w8 = zeros(1, 0);
+gv8 = g;
+gv8.wtp = struct('cost', 'b_cost', 'parameters', {{'b_q', 'b_acc'}}, 'weights', [1 4]);
+gv8.model.priors.b_cost = 'N(-0.03, 0.004)';
+gv8.model.priors.b_acc = 'U(0.1, 0.5)';
+gv8.exclude = {'asc_sq'};
+for ex8 = {'nuisance', 'known'}
+    for st8 = {'mean', 'midmean'}
+        gv8.excludeMode = ex8{1};
+        Cv8 = dd_compile(gv8);
+        Cv8.model(1).stat = st8{1};
+        Mv8 = Cv8.model(1);
+        dv8 = dd_draws(Cv8, 33, 1, 1, 'sobol', 0);
+        Iva8 = sum(dd_rowinfo(Mv8, dd_X(Mv8, Da8), dv8), 3);
+        Ivb8 = sum(dd_rowinfo(Mv8, dd_X(Mv8, Db8), dv8), 3);
+        for cr8 = 'cs'
+            Gt8 = dd_critgrad(Iva8, Mv8, cr8, dv8);
+            slope8 = sum(Gt8 .* reshape(Ivb8 - Iva8, size(Gt8)), 'all');
+            num8 = (dd_crit(Iva8 + 1e-6 * (Ivb8 - Iva8), Mv8, cr8, dv8) - dd_crit(Iva8 - 1e-6 * (Ivb8 - Iva8), Mv8, cr8, dv8)) / 2e-6;
+            gap8 = dd_crit(Ivb8, Mv8, cr8, dv8) - dd_crit(Iva8, Mv8, cr8, dv8) - slope8;
+            w8 = [w8; abs(num8 / slope8 - 1), gap8 * strcmp(st8{1}, 'mean')]; %#ok<AGROW>
+        end
+    end
+end
+[~, frv8] = dd_crit(Iva8, Mv8, 'c', dv8);
+bv8 = dv8.B;
+c18 = 0;
+for k = 1:3
+    jk8 = zeros(4, 1);
+    jk8(k) = -1 / bv8(4, 1);
+    jk8(4) = bv8(k, 1) / bv8(4, 1)^2;
+    c18 = c18 + (1 + 3 * (k == 3)) * (jk8' / Iva8(1:4, 1:4, 1, 1) * jk8);
+end
+T = add(T, 'criteria', 'The same for Bayesian priors (mean: a bound; stand-in for the median: the derivative), known and nuisance parameters, weights', ...
+    all(w8(:, 1) < 1e-4) && all(w8(:, 2) >= 0) && abs(frv8(1) / c18 - 1) < 1e-10, sprintf('%.1e, draw 1: %.6g vs %.6g', max(w8(:, 1)), frv8(1), c18));
+% a search on the criterion beats the D-optimal design on it (same specification, seed and effort), at a cost in D-error
+gC8 = g;
+gC8.criterion = 'c';
+gS8 = g;
+gS8.criterion = 's';
+rC8 = dce_design(gC8, 'Verbose', 0, 'Restarts', 2, 'Kicks', 12);
+rS8 = dce_design(gS8, 'Verbose', 0, 'Restarts', 2, 'Kicks', 12);
+T = add(T, 'criteria', 'Criterion ''c'': lower C-error than the D-optimal design, which keeps the lower D-error', ...
+    rC8.models.Cerror < rg.models.Cerror * 0.99 && rC8.models.Derror > rg.models.Derror && strcmp(rC8.criterion, 'c') && ...
+    rC8.objective == rC8.models.Cerror && rC8.checks.constraintsOK && rC8.checks.frequenciesOK, ...
+    sprintf('C-error %.5g vs %.5g, D-error %.5f vs %.5f', rC8.models.Cerror, rg.models.Cerror, rC8.models.Derror, rg.models.Derror));
+T = add(T, 'criteria', 'Criterion ''s'': lower S-error than the D-optimal design, which keeps the lower D-error', ...
+    rS8.models.Serror < rg.models.Serror * 0.99 && rS8.models.Derror > rg.models.Derror && strcmp(rS8.criterion, 's') && ...
+    rS8.objective == rS8.models.Serror && rS8.sampleSize.respondents < rg.sampleSize.respondents, ...
+    sprintf('S-error %.4g vs %.4g, D-error %.5f vs %.5f', rS8.models.Serror, rg.models.Serror, rS8.models.Derror, rg.models.Derror));
+eC8 = dce_evaluate(gC8, rC8.design, 'Verbose', 0);
+T = add(T, 'criteria', 'Evaluating the generated design returns the same C-error; the default criterion still gives the design of section 7', ...
+    abs(eC8.models.Cerror / rC8.models.Cerror - 1) < 1e-12 && strcmp(rg.criterion, 'd') && strcmp(rg.models.criterionName, 'd') && rg.models.criterion == rg.models.Derror, '');
+% a small problem: the search finds the optimum that the exhaustive method lists (58905 designs)
+gx8 = struct('alternatives', {{'a', 'b'}}, 'rows', 4, 'dominance', false);
+gx8.attributes = struct('x', [0 1], 'cost', [1 2 3]);
+gx8.model.utility = struct('a', 'b_x*x + b_cost*cost', 'b', 'b_x*x + b_cost*cost');
+gx8.model.priors = struct('b_x', 0.5, 'b_cost', -0.4);
+okX8 = true;
+dX8 = '';
+for cr8 = 'cs'
+    gx8.criterion = cr8;
+    rx8 = dce_design(gx8, 'Verbose', 0, 'Method', 'exhaustive');
+    rh8 = dce_design(gx8, 'Verbose', 0, 'Restarts', 8, 'Kicks', 24);
+    okX8 = okX8 && abs(rh8.objective / rx8.objective - 1) < 1e-9 && rx8.objective == rx8.models.criterion && rx8.search.exhaustive.designs > 1000;
+    dX8 = sprintf('%s%s: %.6g vs %.6g; ', dX8, cr8, rh8.objective, rx8.objective);
+end
+T = add(T, 'criteria', 'Small problem: the search on the C-error and on the S-error finds the optimum of the exhaustive method', okX8, dX8);
+% level frequencies with room: whole tasks are replaced too (row exchange)
+gf8 = gC8;
+gf8.frequency.cost = struct('min', 3, 'max', 9);
+rf8 = dce_design(gf8, 'Verbose', 0, 'Restarts', 2, 'Kicks', 12);
+cf8 = rf8.levelCounts(1:4, [3 6]);
+T = add(T, 'criteria', 'Criterion ''c'' with frequency bounds: row exchange is used, the bounds hold, and the C-error is not above that with exact balance', ...
+    strcmp(rf8.search.method, 'both') && rf8.search.rowMoves > 0 && all(cf8(:) >= 3 & cf8(:) <= 9) && rf8.models.Cerror <= rC8.models.Cerror * 1.001, ...
+    sprintf('%.5g vs %.5g, counts %s', rf8.models.Cerror, rC8.models.Cerror, mat2str(cf8')));
+% a weighted sum of two criteria: the same model listed twice
+gW8 = rmfield(g, 'model');
+mD8 = g.model;
+mD8.name = 'D';
+mW8 = g.model;
+mW8.name = 'WTP';
+mW8.criterion = 'c';
+gW8.models = {mD8, mW8};
+gW8.weights = [1 1];
+rW8 = dce_design(gW8, 'Verbose', 0, 'Restarts', 2, 'Kicks', 12);
+sc8 = rW8.search.evaluationReference;
+score8 = @(r) r.models(1).Derror / sc8(1) + r.models(1).Cerror / sc8(2);
+T = add(T, 'criteria', 'Two entries of one model with criteria ''d'' and ''c'': the weighted sum of both on their own scales, a compromise between the two designs', ...
+    strcmp(rW8.criterion, 'd+c') && isequal({rW8.models.criterionName}, {'d', 'c'}) && rW8.search.normalized && ...
+    abs(rW8.search.evaluatedScore - (rW8.models(1).Derror / sc8(1) + rW8.models(2).Cerror / sc8(2))) < 1e-10 && rW8.models(2).criterion == rW8.models(2).Cerror && ...
+    score8(rW8) <= min(score8(rg), score8(rC8)) * 1.001 && rW8.models(1).Cerror < rg.models.Cerror && rW8.models(1).Derror < rC8.models.Derror, ...
+    sprintf('score %.4f (D-optimal %.4f, C-optimal %.4f)', score8(rW8), score8(rg), score8(rC8)));
+% the result, the report, the files and DCE_RESULT
+txt8 = dce_report(rg);
+fC8 = dce_export(rC8, tmp, 'Name', 'crit', 'Verbose', false);
+jsC8 = jsondecode(fileread(fC8.json));
+WtC8 = readtable(fC8.xlsx, 'Sheet', 'WTP');
+MoC8 = readtable(fC8.xlsx, 'Sheet', 'Models');
+fid8 = fopen(fullfile(tmp, 'crit_spec.json'), 'w');
+fprintf(fid8, '%s', jsonencode(gC8));
+fclose(fid8);
+txc8 = evalc('sC8 = dce_cli(fullfile(tmp, ''crit_spec.json''), fullfile(tmp, ''crit_cli''), ''Restarts'', 2, ''Kicks'', 12);');
+lines8 = splitlines(strtrim(txc8));
+jc8 = jsondecode(extractAfter(char(lines8(end)), 'DCE_RESULT '));
+T = add(T, 'criteria', 'Results always hold the S-error and, with a cost coefficient, the C-error and the table of the willingness to pay', ...
+    all(isfield(rg.models, {'Serror', 'SerrorFixed', 'Sweakest', 'Cerror', 'CerrorFixed', 'costCoefficient', 'wtp', 'criterionName'})) && ...
+    strcmp(rg.models.costCoefficient, 'b_cost') && height(rg.models.wtp) == 3 && ...
+    isequal(rg.models.wtp.Properties.VariableNames, {'Ratio', 'Parameter', 'Value', 'SE', 'tRatio', 'Replications', 'SEatSerror', 'Weight'}) && ...
+    max(abs(rg.models.wtp.SEatSerror - rg.models.wtp.SE / sqrt(rg.models.Serror))) < 1e-12 && ...
+    max(abs(rg.models.wtp.Replications - (1.96 * rg.models.wtp.SE ./ rg.models.wtp.Value).^2)) < 1e-9, '');
+T = add(T, 'criteria', 'The report, the workbook, the JSON file and DCE_RESULT show them', ...
+    contains(txt8, sprintf('S-error %.5g:', rg.models.Serror)) && contains(txt8, sprintf('C-error %.6g:', rg.models.Cerror)) && ...
+    contains(txt8, 'WTP = -b / b_cost') && contains(dce_report(rC8), 'Criterion of this model: C-error') && ...
+    abs(jsC8.models.Cerror - rC8.models.Cerror) < 1e-9 && numel(jsC8.models.wtp) == 3 && strcmp(jsC8.models.wtp(1).Ratio, '-b_q[1] / b_cost') && ...
+    height(WtC8) == 3 && abs(WtC8.SE_N1(3) - rC8.models.wtp.SE(3)) < 1e-9 && abs(MoC8.Serror(1) - rC8.models.Serror) < 1e-9 && abs(MoC8.Cerror(1) - rC8.models.Cerror) < 1e-6 && ...
+    strcmp(jc8.criterion, 'c') && abs(jc8.models.Cerror - rC8.models.Cerror) < 1e-9 && abs(jc8.models.Serror - rC8.models.Serror) < 1e-9 && ...
+    strcmp(jc8.models.weakest, rC8.models.Sweakest) && jc8.models.SerrorAtPriorMeans == jc8.models.Serror && numel(jc8.models.wtp) == 3 && strcmp(jc8.models.costCoefficient, 'b_cost') && sC8.ok, '');
+cgC8 = dce_check(gC8);
+T = add(T, 'criteria', 'dce_check shows the criterion and the willingness to pay that the priors imply', ...
+    strcmp(cgC8.models{1}.criterion, 'c') && numel(cgC8.models{1}.wtp) == 3 && contains(cgC8.models{1}.wtp{2}, 'b_q[2]: -(0.6) / (-0.03) = 20'), cgC8.models{1}.wtp{2});
+% the declaration of the ratios
+gd8 = g;
+gd8.wtp = struct('cost', 'b_cost', 'parameters', {{'b_acc', 'b_q[2]'}}, 'weights', [2 1]);
+ed8 = dce_evaluate(gd8, rg.design, 'Verbose', 0);
+T = add(T, 'criteria', 'wtp.parameters and wtp.weights choose and weight the ratios; a name without a level stands for all levels', ...
+    isequal(ed8.models.wtp.Parameter', {'b_acc', 'b_q[2]'}) && isequal(ed8.models.wtp.Weight', [2 1]) && ...
+    abs(ed8.models.Cerror - (2 * ed8.models.wtp.SE(1)^2 + ed8.models.wtp.SE(2)^2)) < 1e-9 * ed8.models.Cerror && ...
+    isequal(dd_compile(setfield(g, 'wtp', struct('cost', 'b_cost', 'parameters', 'b_q'))).model.wtp.num, [1 2]) && ...
+    isequal(dd_compile(setfield(g, 'wtp', 'b_cost')).model.wtp.num, [1 2 3]), ''); %#ok<SFLD>
+bad8 = {struct('cost', 'b_price'), 'dce:spec:wtp'; struct('cost', 'b_q'), 'dce:spec:wtp'; struct('cost', 'asc_sq'), 'dce:spec:wtp'; ...
+    struct('cost', 'b_cost', 'parameters', {{'b_x'}}), 'dce:spec:wtp'; struct('cost', 'b_cost', 'parameters', {{'b_cost'}}), 'dce:spec:wtp'; ...
+    struct('cost', 'b_cost', 'weights', [1 2]), 'dce:spec:wtp'; struct('cost', 'b_cost', 'parameters', {{'b_q', 'b_acc'}}, 'weights', 1), 'dce:spec:wtp'; ...
+    struct('cost', 'b_cost', 'ratios', 1), 'dce:spec:unknownField'; struct('parameters', {{'b_q'}}), 'dce:spec:wtp'; 5, 'dce:spec:wtp'};
+okW8 = true;
+for i = 1:size(bad8, 1)
+    okW8 = okW8 && throws(@() dce_check(setfield(g, 'wtp', bad8{i, 1})), bad8{i, 2}); %#ok<SFLD>
+end
+gp8 = g;
+gp8.model.priors.b_cost = 0.03;
+gp8.wtp = 'b_cost';
+gi8 = g;
+gi8.model.utility.a = [ug ' + b_cost*cost*access'];
+gi8.wtp = 'b_cost';
+gn8 = g;
+gn8.attributes = struct('quality', [0 1 2], 'access', [0 1], 'cost', [0 10 20 30 40]);
+gn8.model.utility = struct('a', 'b_q.dummy*quality + b_acc*access + b_x*cost', 'b', 'b_q.dummy*quality + b_acc*access + b_x*cost', 'sq', 'asc_sq');
+gn8.model.priors = struct('b_q', [0.35 0.6], 'b_acc', 0.3, 'b_x', 0, 'asc_sq', 0.2);
+T = add(T, 'criteria', 'A bad wtp is an error that says what is wrong: unknown names, a cost coefficient that is coded, positive or in an interaction, weights', ...
+    okW8 && throws(@() dce_check(gp8), 'dce:spec:wtp') && throws(@() dce_check(gi8), 'dce:spec:wtp') && ...
+    throws(@() dce_check(setfield(g, 'criterion', 'w')), 'dce:spec:criterion') && throws(@() dce_check(setfield(gn8, 'criterion', 'c')), 'dce:spec:wtp') && ...
+    throws(@() dce_check(setfield(setfield(g, 'model', setfield(g.model, 'priors', struct())), 'criterion', 's')), 'dce:spec:criterion'), ''); %#ok<SFLD>
+% no cost coefficient, or more than one candidate: no C-error, and a note says why
+en8 = dce_evaluate(gn8, rg.design, 'Verbose', 0);
+g28 = g;
+g28.model.utility.b = 'b_q.dummy*quality + b_acc*access + b_cost2*cost';
+g28.model.priors.b_cost2 = -0.02;
+e28 = dce_evaluate(g28, rg.design, 'Verbose', 0);
+T = add(T, 'criteria', 'Without a cost coefficient, or with two candidates, the C-error stays empty and a note says why', ...
+    isempty(en8.models.Cerror) && isempty(en8.models.wtp) && isempty(en8.models.costCoefficient) && any(contains(en8.notes, 'no C-error and no willingness to pay are reported, because the prior of b_x is not negative')) && ...
+    isempty(e28.models.Cerror) && any(contains(e28.notes, 'more than one coefficient looks like a cost coefficient (b_cost, b_cost2)')) && ~isnan(e28.models.Serror) && ...
+    contains(dce_report(en8), 'S-error') && ~contains(dce_report(en8), 'sum of the variances'), '');
+% random coefficients: ratios of the middle of the distributions; a lognormal cost coefficient enters with its median
+gl8 = g;
+gl8.rows = 24;
+gl8.blocks = 2;
+gl8.model.type = 'rppanel';
+gl8.model.utility = struct('a', 'b_q*quality + b_acc*access + b_cost*cost', 'b', 'b_q*quality + b_acc*access + b_cost*cost', 'sq', 'asc_sq');
+gl8.model.priors = struct('b_q', 0.5, 'b_acc', 0.4, 'b_cost', log(0.03), 'asc_sq', 0.2);
+gl8.model.random = struct('b_q', 'normal(0.4)', 'b_cost', '-lognormal(0.5)');
+gl8.wtp = 'b_cost';
+rl8 = dce_design(gl8, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'EvalPanelRespondents', 500);
+ml8 = rl8.models;
+Jl8 = numJ8(@(th) -th(1:2) / (-exp(th(3))), ml8.prior);
+vl8 = diag(Jl8 * ml8.avc * Jl8');
+T = add(T, 'criteria', 'Panel mixed logit with a lognormal cost coefficient: ratios to its median, variances by the delta method over means and spreads', ...
+    max(abs(ml8.wtp.Value - [0.5; 0.4] / 0.03)) < 1e-9 && max(abs(ml8.wtp.SE ./ sqrt(vl8) - 1)) < 1e-7 && abs(ml8.Cerror / sum(vl8) - 1) < 1e-7 && ...
+    abs(ml8.Serror / max(ml8.Sestimate) - 1) < 1e-9 && any(strcmp(ml8.Sweakest, ml8.parameters)) && any(contains(rl8.notes, 'the ratios are those of the middle of the distributions')), ...
+    sprintf('C-error %.5g, S-error %.4g (%s)', ml8.Cerror, ml8.Serror, ml8.Sweakest));
+% the Laplace surrogate of the panel model in the search: derivative of both criteria
+ol8 = dd_options(struct(), 'LaplaceDraws', 64);
+Cl8 = dd_searchmodel(dd_compile(gl8), ol8);
+[dl8, Cl8] = dd_draws(Cl8, 1, 1, 1, 'sobol', 0);
+Ml8 = Cl8.model;
+rsL8 = RandStream('mrg32k3a', 'Seed', 3);
+Ila = sum(dd_rowinfo(Ml8, dd_X(Ml8, dd_initial(Cl8, rsL8)), dl8), 3);
+Ilb = sum(dd_rowinfo(Ml8, dd_X(Ml8, dd_initial(Cl8, rsL8)), dl8), 3);
+w8 = zeros(1, 0);
+for cr8 = 'cs'
+    Gt8 = dd_critgrad(Ila, Ml8, cr8, dl8);
+    slope8 = sum(Gt8 .* reshape(Ilb - Ila, size(Gt8)), 'all');
+    num8 = (dd_crit(Ila + 1e-6 * (Ilb - Ila), Ml8, cr8, dl8) - dd_crit(Ila - 1e-6 * (Ilb - Ila), Ml8, cr8, dl8)) / 2e-6;
+    w8 = [w8, abs(num8 / slope8 - 1)]; %#ok<AGROW>
+end
+T = add(T, 'criteria', 'Gradient of the C-error and S-error under the Laplace approximation equals the numerical derivative', all(w8 < 1e-5), sprintf('%.1e ', w8));
+if ~quick
+    gls8 = gl8;
+    gls8.criterion = 's';
+    rls8 = dce_design(gls8, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'EvalPanelRespondents', 500);
+    T = add(T, 'criteria', 'Panel mixed logit searched on the S-error: a design that passes its checks, with a lower S-error than the search on the D-error', ...
+        rls8.checks.constraintsOK && strcmp(rls8.models.criterionName, 's') && rls8.models.criterion == rls8.models.Serror && rls8.models.Serror < rl8.models.Serror, ...
+        sprintf('%.4g vs %.4g', rls8.models.Serror, rl8.models.Serror));
+end
+if ~quick
+    % the cross-sectional mixed logit, and the other surrogates of the panel model in the search
+    gr8 = gl8;
+    gr8.model.type = 'rp';
+    gr8.criterion = 'c';
+    rr8 = dce_design(gr8, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'RandomDraws', 64, 'EvalRandomDraws', 200);
+    mr8 = rr8.models;
+    Jr8 = numJ8(@(th) -th(1:2) / (-exp(th(3))), mr8.prior);
+    okS8 = abs(mr8.Cerror / sum(diag(Jr8 * mr8.avc * Jr8')) - 1) < 1e-7 && rr8.checks.constraintsOK && mr8.criterion == mr8.Cerror;
+    for su8 = {'mnl', 'rp'}
+        rsu8 = dce_design(setfield(gl8, 'criterion', 's'), 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'PanelSurrogate', su8{1}, 'PanelPolish', 0, ...
+            'RandomDraws', 64, 'EvalPanelRespondents', 500); %#ok<SFLD>
+        okS8 = okS8 && rsu8.checks.constraintsOK && isfinite(rsu8.models.Serror) && rsu8.models.criterion == rsu8.models.Serror;
+    end
+    T = add(T, 'criteria', 'Cross-sectional mixed logit on the C-error; panel model on the S-error with the surrogates ''mnl'' and ''rp''', okS8, ...
+        sprintf('C-error %.5g, S-error %.4g with ''rp''', mr8.Cerror, rsu8.models.Serror));
+end
+% Bayesian priors: every draw has its own ratios; the median is the robust summary and the notes say so
+gb8 = g;
+gb8.model.priors.b_cost = 'N(-0.03, 0.008)';
+gb8.model.priors.b_acc = 'N(0.3, 0.1)';
+gb8.criterion = 'c';
+cb8 = dce_check(gb8);
+gb8.model.stat = 'median';
+T = add(T, 'criteria', 'Bayesian prior on the cost coefficient with the mean over the draws: a note recommends the median', ...
+    any(contains(cb8.notes, 'stat = ''median'' is the robust summary')) && ~any(contains(dce_check(gb8).notes, 'robust summary')), '');
+if ~quick
+    rb8 = dce_design(gb8, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'BayesDraws', 32, 'EvalBayesDraws', 256);
+    gbd8 = gb8;
+    gbd8.criterion = 'd';
+    rbd8 = dce_design(gbd8, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'BayesDraws', 32, 'EvalBayesDraws', 256);
+    gbm8 = gb8;
+    gbm8.model.stat = 'mean';
+    ebc8 = dce_evaluate(gbm8, rb8.design, 'Verbose', 0, 'EvalBayesDraws', 256);
+    gbm8.criterion = 'd';
+    ebd8 = dce_evaluate(gbm8, rb8.design, 'Verbose', 0, 'EvalBayesDraws', 256);
+    isW8 = @(e, lev, s) any(strcmp({e.advice.level}, lev) & contains({e.advice.text}, s));
+    T = add(T, 'criteria', 'A mean C-error that rests on the largest 1% of the prior draws: a warning when it is the criterion, a remark otherwise', ...
+        ebc8.models.bayes.Cerror.topShare > 0.2 && isW8(ebc8, 'warning', 'has the mean C-error over the prior draws as its criterion') && ...
+        isW8(ebd8, 'info', 'the mean C-error over the prior draws') && ~isW8(ebd8, 'warning', 'C-error') && ~any(contains({rb8.advice.text}, 'the mean C-error')), ...
+        sprintf('%.0f%% of the mean', 100 * ebc8.models.bayes.Cerror.topShare));
+    T = add(T, 'criteria', 'Bayesian priors: the median C-error over the draws is searched and reported with its spread; lower than for the D-optimal design', ...
+        rb8.models.Cerror == rb8.models.bayes.Cerror.median && rb8.models.Cerror < rbd8.models.Cerror && rb8.models.bayes.Cerror.mean > rb8.models.Cerror && ...
+        rb8.models.Serror == rb8.models.bayes.Serror.median && contains(dce_report(rb8), 'Bayesian median over the prior draws'), ...
+        sprintf('median %.5g (D-optimal %.5g), mean %.5g', rb8.models.Cerror, rbd8.models.Cerror, rb8.models.bayes.Cerror.mean));
+end
+% Ngene scripts that ask for these criteria
+ngc8 = ['design ;alts = a*, b* ;rows = 12 ;eff = (mnl,wtp(mywtp)) ;wtp = mywtp(proc,stor/COST) ' ...
+    ';model: U(a) = proc.dummy[0.2|0.4] * processor[1,2,0] + stor[0.001] * storage[256,512,1024] + cost[-0.002] * price[1200,1500,1800] / ' ...
+    'U(b) = proc.dummy * processor + stor * storage + cost * price $'];
+n18 = dce_ngene(ngc8);
+n28 = dce_ngene(strrep(strrep(ngc8, '(mnl,wtp(mywtp))', '50*(mnl,d) + (mnl,s(2.58))'), ';wtp = mywtp(proc,stor/COST) ', ''), 'Emulate', true);
+n38 = dce_ngene(strrep(strrep(ngc8, '(mnl,wtp(mywtp))', '(mnl,d) + 2*(mnl,wtp(mywtp))'), 'mywtp(proc,stor/COST)', 'mywtp(*/cost)'));
+[n48, nt48] = dce_ngene(strrep(ngc8, '(mnl,wtp(mywtp))', '(mnl,d)'));
+T = add(T, 'ngene', 'Ngene scripts with the measures s and wtp(name): criterion, ratios of ;wtp, weighted sums of measures of one model', ...
+    strcmp(n18.criterion, 'c') && isequal(n18.wtp, struct('cost', 'cost', 'parameters', {{'proc', 'stor'}})) && isequal(dd_compile(n18).model.wtp.num, [1 2 3]) && ...
+    numel(n28.models) == 2 && strcmp(n28.models{2}.criterion, 's') && ~isfield(n28.models{1}, 'criterion') && isequal({n28.models{1}.name, n28.models{2}.name}, {'MNL-d', 'MNL-s'}) && ...
+    abs(n28.weights(1) - 50) < 1e-12 && abs(n28.weights(2) - (2.58 / 1.96)^2) < 1e-12 && n28.search.Normalize == false && ...
+    strcmp(n38.models{2}.criterion, 'c') && isequal(n38.models{1}.wtp, struct('cost', 'cost')) && isequal(n38.weights, [1 1]) && ...
+    ~isfield(n48, 'wtp') && any(contains(nt48, 'Ignored Ngene properties: ;wtp')) && ...
+    throws(@() dce_ngene(strrep(ngc8, 'mywtp(proc', 'other(proc')), 'dce:ngene:syntax') && throws(@() dce_ngene(strrep(ngc8, 'stor/COST', 'stor/nothing')), 'dce:ngene:syntax'), '');
 
 
 % ======================= 9. noise of simulated panel D-errors ====================================

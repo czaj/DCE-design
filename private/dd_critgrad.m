@@ -1,4 +1,4 @@
-function [G, exact] = dd_critgrad(It, Mm, crit)
+function [G, exact] = dd_critgrad(It, Mm, crit, dr)
 %DD_CRITGRAD Gradient of the efficiency criterion of one design. Internal.
 %   It is P-by-P-by-1-by-R, the information that dd_crit takes (R prior draws,
 %   or the draws of the Laplace surrogate). G is P-by-P-by-R: if It changes by
@@ -10,6 +10,12 @@ function [G, exact] = dd_critgrad(It, Mm, crit)
 %   convex functions of I. A move whose bound is not below the present value
 %   can then be left out without computing its criterion. For a median over
 %   prior draws and for the Laplace surrogate the bound only ranks the moves.
+%
+%   The C-error and the S-error (crit 'c', 's'; dr = the draws of the model,
+%   see dd_crit) are convex too: the C-error is trace(inv(I) * Gw) with Gw
+%   positive semidefinite, with the gradient -inv(I) * Gw * inv(I), and the
+%   S-error is the largest of such terms, for which the gradient of the term
+%   that attains the maximum is a subgradient. So the same bound holds.
 %
 %   G is empty when a parameter is not identified for some draw.
 
@@ -35,6 +41,15 @@ Pe = Mm.Peff;
 fr = zeros(1, R);
 Gk = zeros(numel(keep), numel(keep), R);
 G = [];
+terms = any(strcmp(crit, {'c', 's'}));
+if terms
+    if nargin < 4, dr = []; end
+    [V, wk] = dd_critvec(Mm, crit, dr, [], R);
+    V = V(keep, :, :);
+    if isempty(V)
+        return
+    end
+end
 lds = dd_logdet(I, Mm.xs(keep));
 if ~all(isfinite(lds))
     return
@@ -58,6 +73,17 @@ for r = 1:R
         end
         fr(r) = exp(-ld / Pe);
         Gk(:, :, r) = -(fr(r) / Pe) * Om;
+    elseif terms
+        v = V(:, :, min(r, end));
+        Ov = Om * v;
+        tv = sum(v .* Ov, 1)';
+        if strcmp(crit, 'c')
+            fr(r) = wk' * tv;
+            Gk(:, :, r) = -(Ov .* wk') * Ov';
+        else
+            [fr(r), top] = max(tv);
+            Gk(:, :, r) = -Ov(:, top) * Ov(:, top)';
+        end
     else
         fr(r) = trace(Om(eff, eff)) / Pe;
         Gk(:, :, r) = -(Om(:, eff) * Om(eff, :)) / Pe;

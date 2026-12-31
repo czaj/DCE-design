@@ -15,7 +15,7 @@ end
 known = {'name', 'type', 'alternatives', 'rows', 'blocks', 'attributes', 'altLevels', 'scenario', ...
     'fixed', 'base', 'labels', 'model', 'models', 'weights', 'criterion', 'constants', 'exclude', ...
     'excludeMode', 'reject', 'require', 'dominance', 'maxProb', 'balance', 'frequency', ...
-    'unique', 'mirror', 'panelUnit', 'start', 'search', 'notes', 'source'};
+    'unique', 'mirror', 'panelUnit', 'start', 'search', 'notes', 'source', 'wtp'};
 checkFields(spec, known, 'spec');
 
 C = struct();
@@ -198,7 +198,7 @@ for m = 1:M
     if ~isstruct(mdl) || ~isscalar(mdl)
         dd_err('spec:models', '%s must be a struct.', where);
     end
-    checkFields(mdl, {'name', 'type', 'utility', 'priors', 'random', 'stat'}, where);
+    checkFields(mdl, {'name', 'type', 'utility', 'priors', 'random', 'stat', 'criterion', 'wtp'}, where);
     ty = lower(char(getf(mdl, 'type', 'mnl')));
     switch ty
         case 'mnl'
@@ -318,10 +318,7 @@ end
 C.M = M;
 
 % ---- criterion, weights, excluded parameters ------------------------------------
-crit = lower(textOf(spec, 'criterion', 'd'));
-if ~any(strcmp(crit, {'d', 'a'}))
-    dd_err('spec:criterion', 'spec.criterion must be ''d'' (D-error) or ''a'' (A-error).');
-end
+crit = critName(textOf(spec, 'criterion', 'd'), 'spec.criterion');
 C.criterion = crit;
 w = ones(M, 1);
 if isfield(spec, 'weights') && ~isempty(spec.weights)
@@ -380,6 +377,60 @@ for m = 1:M
     C.model(m).eff = eff;
     C.model(m).exMode = exMode;
     C.model(m).Peff = nnz(eff);
+end
+
+% ---- criterion of every model; ratios of the willingness to pay --------------------
+% A model can have a criterion of its own (model.criterion), so that the same
+% model listed twice with two criteria gives a weighted sum of them. The cost
+% coefficient and the ratios come from spec.wtp, or from model.wtp for one model.
+if isfield(spec, 'wtp') && ~isempty(spec.wtp) && isstruct(spec.wtp) && ~isscalar(spec.wtp)
+    dd_err('spec:wtp', 'spec.wtp must be the name of the cost coefficient, or one struct with the fields cost, parameters and weights.');
+end
+for m = 1:M
+    cm = crit;
+    if isfield(ms{m}, 'criterion') && ~isempty(ms{m}.criterion)
+        cm = ms{m}.criterion;
+        if ~(ischar(cm) || (isstring(cm) && isscalar(cm)))
+            dd_err('spec:criterion', 'model %d: criterion must be text.', m);
+        end
+        cm = critName(char(cm), sprintf('model %d: criterion', m));
+    end
+    decl = getf(spec, 'wtp', []);
+    where = 'spec.wtp';
+    if isfield(ms{m}, 'wtp') && ~isempty(ms{m}.wtp)
+        decl = ms{m}.wtp;
+        where = sprintf('model %d: wtp', m);
+    end
+    Mm = C.model(m);
+    W = dd_wtp(C, Mm, decl, where);
+    C.model(m).crit = cm;
+    C.model(m).wtp = W;
+    if W.cost > 0 && ~isempty(W.num)
+        C.notes = [C.notes W.notes];
+    else
+        if strcmp(cm, 'c')
+            dd_err('spec:wtp', ['Model %s is to be optimised for the C-error (willingness to pay), but %s. Name the cost coefficient in spec.wtp, ' ...
+                'for example spec.wtp.cost = ''b_cost''.'], Mm.name, W.why);
+        end
+        C.notes{end + 1} = sprintf(['Model %s: no C-error and no willingness to pay are reported, because %s. Name the cost coefficient in ' ...
+            'spec.wtp to get them.'], Mm.name, W.why);
+    end
+    prior = [Mm.b0(:); reshape(Mm.s0(Mm.ridx), [], 1)];
+    if strcmp(cm, 's') && ~any(Mm.eff(:) & prior ~= 0)
+        dd_err('spec:criterion', ['Model %s is to be optimised for the S-error (sample size), but no parameter of the criterion has a non-zero prior: ' ...
+            'the sample size for a t-ratio of 1.96 is defined only for a coefficient that is expected to differ from zero.'], Mm.name);
+    end
+    % Bayesian priors: what a draw near zero does to these two criteria
+    if strcmp(cm, 'c') && strcmp(Mm.stat, 'mean') && Mm.bdist(W.cost) > 0
+        C.notes{end + 1} = sprintf(['Model %s is optimised for the C-error with a Bayesian prior on the cost coefficient %s. Every prior draw enters ' ...
+            'with its own ratios, and their variances grow without bound as the cost coefficient of a draw approaches zero (%.1f%% of the prior ' ...
+            'lies between a quarter of its mean and zero, or beyond zero). Nothing is truncated, so the mean over the draws rests on few of them: ' ...
+            'stat = ''median'' is the robust summary for this model.'], Mm.name, W.costName, 100 * nearZero(Mm, W.cost));
+    elseif strcmp(cm, 's') && strcmp(Mm.stat, 'mean')
+        C.notes{end + 1} = sprintf(['Model %s is optimised for the S-error with Bayesian priors. The sample size that a prior draw asks for grows ' ...
+            'without bound as one of its coefficients approaches zero, and nothing is truncated, so the mean over the draws can rest on few of them: ' ...
+            'stat = ''median'' is the robust summary for this model.'], Mm.name);
+    end
 end
 
 % ---- identification count -------------------------------------------------------
@@ -805,6 +856,8 @@ Mm.eff = true(Mm.Pt, 1);
 Mm.exMode = 'nuisance';
 Mm.Peff = Mm.Pt;
 Mm.lap = [];          % filled by dd_searchmodel for the Laplace surrogate of a panel model
+Mm.crit = 'd';        % criterion and willingness-to-pay ratios: set by dd_compile once the criterion parameters are known
+Mm.wtp = [];
 % Size of the regressor behind every parameter: its largest absolute value
 % over the levels (for a lognormal coefficient times the mean of the
 % coefficient, through which its parameters move the utility). With it
@@ -1289,6 +1342,43 @@ if isfield(spec, name) && ~isempty(spec.(name))
         dd_err(['spec:' name], 'spec.%s must be text.', name);
     end
     t = char(t);
+end
+end
+
+function c = critName(txt, where)
+% Letter of a criterion from its name in the specification.
+c = lower(strtrim(char(txt)));
+switch c
+    case {'d', 'd-error', 'derror'}, c = 'd';
+    case {'a', 'a-error', 'aerror'}, c = 'a';
+    case {'c', 'c-error', 'cerror', 'wtp'}, c = 'c';
+    case {'s', 's-error', 'serror'}, c = 's';
+    otherwise
+        dd_err('spec:criterion', ['%s must be ''d'' (D-error), ''a'' (A-error), ''c'' (C-error: variances of the willingness to pay) ' ...
+            'or ''s'' (S-error: sample size).'], where);
+end
+end
+
+function p = nearZero(Mm, ic)
+% Share of the prior of a negative coefficient that lies above a quarter of its
+% mean (for a lognormal coefficient: of the prior of the mean of its logarithm
+% that gives less than a quarter of the median).
+a = Mm.ba(ic);
+b = Mm.bb(ic);
+if Mm.rdist(ic) == 2
+    lim = Mm.b0(ic) - log(4);
+    if Mm.bdist(ic) == 1
+        p = 0.5 * erfc((a - lim) / b / sqrt(2));
+    else
+        p = min(1, max(0, (lim - a) / (b - a)));
+    end
+    return
+end
+lim = Mm.b0(ic) / 4;
+if Mm.bdist(ic) == 1            % normal with mean a and standard deviation b
+    p = 0.5 * erfc((lim - a) / b / sqrt(2));
+else                            % uniform between a and b
+    p = min(1, max(0, (b - lim) / (b - a)));
 end
 end
 

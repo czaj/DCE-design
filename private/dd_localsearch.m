@@ -33,7 +33,7 @@ S = C.S;
 K = C.K;
 M = C.M;
 w = C.w;
-crit = C.criterion;
+crit = {C.model.crit};         % every model has its own criterion
 act = find(w > 0)';
 Is = cell(1, M);
 It = cell(1, M);
@@ -45,7 +45,7 @@ nCells = 0;
 for m = act
     Is{m} = dd_rowinfo(C.model(m), dd_X(C.model(m), D), DR(m));
     It{m} = sum(Is{m}, 3);
-    fm(m) = dd_crit(It{m}, C.model(m), crit);
+    fm(m) = dd_crit(It{m}, C.model(m), crit{m}, DR(m));
     Rmax = max(Rmax, DR(m).R);
     exact = exact && isempty(C.model(m).lap) && ~any(strcmp(C.model(m).stat, {'median', 'midmean'}));
     nCells = nCells + size(Is{m}, 1)^2 * S * sum(C.L) * DR(m).R;
@@ -136,7 +136,7 @@ for pass = 1:o.MaxPasses
                         continue
                     end
                     if isempty(G{m})
-                        G{m} = dd_critgrad(It{m}, C.model(m), crit);
+                        G{m} = dd_critgrad(It{m}, C.model(m), crit{m}, DR(m));
                     end
                     if isempty(G{m})
                         lb = [];
@@ -222,7 +222,7 @@ for pass = 1:o.MaxPasses
                     It{m} = It{m} + Q.I{m}(:, :, posB(ib), :) - Is{m}(:, :, s2, :);
                     Is{m}(:, :, s2, :) = Q.I{m}(:, :, posB(ib), :);
                 end
-                fm(m) = dd_crit(It{m}, C.model(m), crit);
+                fm(m) = dd_crit(It{m}, C.model(m), crit{m}, DR(m));
                 G{m} = [];
             end
             obj = sum(w(act) .* fm(act));
@@ -248,7 +248,7 @@ for pass = 1:o.MaxPasses
     % remove accumulated rounding from the running totals
     for m = act
         It{m} = sum(Is{m}, 3);
-        fm(m) = dd_crit(It{m}, C.model(m), crit);
+        fm(m) = dd_crit(It{m}, C.model(m), crit{m}, DR(m));
         G{m} = [];
     end
     obj = sum(w(act) .* fm(act));
@@ -285,7 +285,7 @@ end
             if any(sw)
                 In(:, :, sw, :) = In(:, :, sw, :) + Q.I{mm}(:, :, posB(ii(sw)), rr) - Is{mm}(:, :, rowB(ii(sw)), rr);
             end
-            f = f + w(mm) * dd_crit(In, Mm, crit);
+            f = f + w(mm) * dd_crit(In, Mm, crit{mm}, DR(mm), rr);
         end
         st.evaluations = st.evaluations + numel(ii);
     end

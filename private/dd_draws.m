@@ -11,6 +11,10 @@ function [DR, C] = dd_draws(C, nBayes, nRand, seed, method, nSim, nIS)
 %   DR(m).zIS, .nIS   with nIS > 0 (rppanel): two pools of standard normal
 %                 points for the importance sampling of dd_panelis, which
 %                 uses nIS/2 points per choice sequence from each pool
+%   DR(m).Bm, .Sm     the prior draws of the means and of the spreads, one
+%                 column per prior draw (also where .B holds something else:
+%                 the Laplace surrogate of a panel model)
+%   DR(m).cv      model with criterion 'c' or 's': the terms of dd_critvec
 %   Draws are scrambled Sobol points ('sobol', default) or randomised Halton
 %   points ('halton'), fully determined by seed.
 
@@ -26,14 +30,14 @@ end
 if isscalar(nBayes)
     nBayes = repmat(nBayes, 1, C.M);
 end
-DR = struct('R', {}, 'B', {}, 'Sg', {}, 'Beta', {}, 'dmu', {}, 'dsig', {}, 'eta', {}, 'etaSim', {}, 'uSim', {}, 'zIS', {}, 'nIS', {}, 'fill', {});
+DR = struct('R', {}, 'B', {}, 'Sg', {}, 'Beta', {}, 'dmu', {}, 'dsig', {}, 'eta', {}, 'etaSim', {}, 'uSim', {}, 'zIS', {}, 'nIS', {}, 'fill', {}, 'Bm', {}, 'Sm', {}, 'cv', {});
 for m = 1:C.M
     Mm = C.model(m);
     ib = find(Mm.bdist > 0);
     is = Mm.ridx(Mm.sdist(Mm.ridx) > 0);
     nd = numel(ib) + numel(is);
     d = struct('R', 1, 'B', Mm.b0, 'Sg', Mm.s0(Mm.ridx), 'Beta', {{}}, 'dmu', {{}}, 'dsig', {{}}, ...
-        'eta', [], 'etaSim', [], 'uSim', [], 'zIS', [], 'nIS', 0, 'fill', false);
+        'eta', [], 'etaSim', [], 'uSim', [], 'zIS', [], 'nIS', 0, 'fill', false, 'Bm', [], 'Sm', [], 'cv', []);
     if nd > 0 && ~strcmp(Mm.stat, 'fixed')
         R = nBayes(m);
         if ~isempty(Mm.lap)
@@ -52,6 +56,15 @@ for m = 1:C.M
         d.R = R;
         d.B = B;
         d.Sg = Sg(Mm.ridx, :);
+    end
+    % The C-error and the S-error depend on the values of the parameters: the
+    % prior draws as they are, before a surrogate replaces them below, and for
+    % the criterion of the model the terms that follow from them (dd_critvec).
+    d.Bm = d.B;
+    d.Sm = d.Sg;
+    if isfield(Mm, 'crit') && any(strcmp(Mm.crit, {'c', 's'}))
+        [cvA, cvW, cvI] = dd_critvec(Mm, Mm.crit, d);
+        d.cv = struct('crit', Mm.crit, 'A', cvA, 'w', cvW, 'idx', cvI);
     end
     if ~isempty(Mm.lap)
         % Laplace surrogate of a panel model: for every prior draw, coefficients

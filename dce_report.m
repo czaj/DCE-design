@@ -28,10 +28,13 @@ else
     btxt = '';
 end
 L{end + 1} = add('%d choice tasks x %d alternatives (%s)%s', S, J, strjoin(result.alternatives, ', '), btxt);
-cname = 'D-error';
-if strcmp(result.criterion, 'a'), cname = 'A-error'; end
+cname = critLabel(result.criterion);
+mixed = any(result.criterion == '+');        % the models have criteria of their own
+if mixed
+    cname = sprintf('criterion values (%s)', strjoin(cellfun(@critLabel, strsplit(result.criterion, '+'), 'UniformOutput', false), ', '));
+end
 if numel(result.models) > 1
-    L{end + 1} = add('Weighted sum of raw %s values: %.6g, weights %s', cname, result.objective, mat2str(result.weights, 4));
+    L{end + 1} = add('Weighted sum of raw %s%s: %.6g, weights %s', cname, ternary(mixed, '', ' values'), result.objective, mat2str(result.weights, 4));
     if isstruct(result.search) && isfield(result.search, 'evaluatedScore') && result.search.normalized
         L{end + 1} = add('Normalized search score on evaluation draws: %.6g, references %s', result.search.evaluatedScore, mat2str(result.search.evaluationReference, 6));
     end
@@ -45,6 +48,10 @@ for m = 1:numel(result.models)
         L{end + 1} = add('  Bayesian %s over %d prior draws; at the prior means %.6g; median %.6g; 5%%-95%% %.4g-%.4g%s', ...
             r.stat, b.draws, r.DerrorFixed, b.median, b.q05, b.q95, ...
             ternary(b.shareNotIdentified > 0, add('; NOT identified for %.1f%% of draws', 100 * b.shareNotIdentified), ''));
+    end
+    hasCS = isfield(r, 'Serror');           % results of version 0.5.0 and earlier do not hold them
+    if hasCS && ~strcmp(result.criterion, 'd')
+        L{end + 1} = add('  Criterion of this model: %s, %.6g', critLabel(r.criterionName), r.criterion);
     end
     if ~strcmp(r.type, 'mnl')
         how = r.method;
@@ -64,6 +71,14 @@ for m = 1:numel(result.models)
         L{end + 1} = '  NOT IDENTIFIED at the prior means: the information matrix is singular.';
         continue
     end
+    if hasCS && ~isempty(r.Serror) && ~isnan(r.Serror)
+        L{end + 1} = add('  S-error %.5g: replications of the design for t = 1.96 on every criterion parameter with a non-zero prior%s%s', r.Serror, ...
+            ternary(isempty(r.Sweakest), '', add(' (weakest at the prior means: %s)', r.Sweakest)), overDraws(r, 'Serror', r.SerrorFixed));
+    end
+    if hasCS && ~isempty(r.Cerror)
+        L{end + 1} = add('  C-error %.6g: sum of the variances of the %d willingness-to-pay ratio(s) -b / %s, one replication of the design%s', r.Cerror, ...
+            height(r.wtp), r.costCoefficient, overDraws(r, 'Cerror', r.CerrorFixed));
+    end
     L{end + 1} = add('  %-28s %10s %10s %8s %10s', 'Parameter', 'Prior', 's.e.(N=1)', 't(N=1)', 'N: t=1.96');
     for p = 1:numel(r.parameters)
         nm = r.parameters{p};
@@ -80,6 +95,14 @@ for m = 1:numel(result.models)
             'each, evaluate the design with panelUnit = ''block''.'], S);
     elseif nb > 1
         L{end + 1} = add('  N counts replications of the whole design; multiply by %d for respondents (one block each).', nb);
+    end
+    if hasCS && ~isempty(r.wtp)
+        L{end + 1} = add('  %-28s %10s %10s %8s %10s %10s', ['WTP = -b / ' r.costCoefficient], 'Value', 's.e.(N=1)', 't(N=1)', 'N: t=1.96', 's.e.(N=S)');
+        for p = 1:height(r.wtp)
+            if isnan(r.wtp.Replications(p)), stxt = '-'; else, stxt = add('%.1f', r.wtp.Replications(p)); end
+            L{end + 1} = add('  %-28s %10.5g %10.4g %8.3f %10s %10.4g', r.wtp.Parameter{p}, r.wtp.Value(p), r.wtp.SE(p), r.wtp.tRatio(p), stxt, r.wtp.SEatSerror(p));
+        end
+        L{end + 1} = add('  Willingness to pay at the prior means. s.e.(N=S): with the %.1f replications of the design that the S-error asks for there.', r.SerrorFixed);
     end
     if isfield(result, 'sampleSize') && ~isempty(result.sampleSize) && any(strcmp({result.sampleSize.model}, r.name))
         ss = result.sampleSize(find(strcmp({result.sampleSize.model}, r.name), 1));
@@ -169,4 +192,31 @@ end
 
 function v = ternary(c, a, b)
 if c, v = a; else, v = b; end
+end
+
+function n = critLabel(c)
+switch c
+    case 'd', n = 'D-error';
+    case 'a', n = 'A-error';
+    case 'c', n = 'C-error';
+    case 's', n = 'S-error';
+    otherwise, n = c;
+end
+end
+
+function t = overDraws(r, name, atMeans)
+% For Bayesian priors: what the value over the prior draws stands for.
+t = '';
+if isempty(r.bayes) || ~isfield(r.bayes, name) || isempty(r.bayes.(name))
+    return
+end
+b = r.bayes.(name);
+t = sprintf('. Bayesian %s over the prior draws; at the prior means %.5g', r.stat, atMeans);
+if ~strcmp(r.stat, 'median')
+    t = sprintf('%s; median %.5g', t, b.median);
+end
+if strcmp(r.stat, 'mean') && b.topShare > 0.2
+    t = sprintf(['%s; the largest 1%% of the draws make up %.0f%% of the mean (draws with a coefficient near zero): ' ...
+        'read the median'], t, 100 * b.topShare);
+end
 end
