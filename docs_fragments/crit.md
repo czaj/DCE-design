@@ -10,15 +10,28 @@ New:
   the variances of the willingness-to-pay ratios `-b / b_cost` for one replication of the
   design, by the delta method. `criterion = 's'` minimises the S-error: the number of
   replications of the design that gives every parameter of the criterion with a non-zero
-  prior a t-ratio of 1.96 (the largest S-estimate). Both work with Bayesian priors (mean or
-  median over the prior draws), with parameters that are known or nuisance, with all three
+  prior a t-ratio of 1.96 (the largest S-estimate). Both work with Bayesian priors (the
+  median over the prior draws by default, see below), with parameters that are known or
+  nuisance, with all three
   model types and with the Laplace surrogate of a panel model, and with every search method.
   Both are convex in the information matrix, so the search prunes moves with the same lower
   bound as for the D-error.
 - **`wtp`** (in the specification, or in one model): the cost coefficient, and optionally
   the coefficients in the numerators and their weights. Without it the cost coefficient is
   the only linear coefficient with a cost-like name (cost, price, fee, tax, ...) and a
-  negative prior.
+  negative prior. `wtp.weights = 'relative'` weights every ratio by `1 / value^2`, with its
+  value at the prior means: the C-error is then the sum of the squared relative standard
+  errors of the ratios and no longer depends on their units. The advice suggests it when
+  the criterion is `'c'`, no weights are given and the ratios differ by more than a factor
+  of 10 in absolute size.
+- **Bayesian priors: the median for these two criteria.** The variance of a ratio grows as
+  `1 / b_cost^4` and the sample size as `1 / b^2` near zero, so their means over a prior
+  whose density is positive at zero (a normal prior) do not exist. A model whose criterion
+  is `'c'` or `'s'` is therefore summarised by the median over the prior draws unless its
+  `stat` says otherwise, and a note says so; an explicit `stat = 'mean'` is used, with a
+  note and, when the mean rests on the largest 1% of the draws, a warning in the advice.
+  For models with criterion `'d'` or `'a'` nothing changes, and the S-error and C-error that
+  they report are medians over the prior draws whatever `stat` is.
 - **A criterion per model** (`model.criterion`). The same model listed twice in `models`
   with two criteria gives a weighted sum of them, each scaled by its own optimum like any
   two models (`weights`, `search.evaluationReference`).
@@ -30,11 +43,6 @@ New:
   the exported JSON and in the workbook (columns `Serror` and `Cerror` of the sheet Models,
   new sheet WTP). `dce_check` shows the criterion and the willingness to pay that the priors
   imply. When no cost coefficient is found, or more than one, a note says so.
-- **Advice on Bayesian means.** With Bayesian priors the mean of the C-error or of the
-  S-error over the prior draws can rest on the few draws with a coefficient near zero. When
-  the largest 1% of the draws make up more than a fifth of it, the advice says so: as a
-  warning when that mean is the criterion of the model (`stat = 'median'` is the remedy), as
-  a remark otherwise.
 - **Ngene scripts** with `;eff = (mnl,s)`, `(mnl,s(2.58))`, `(mnl,wtp(name))` and
   `;wtp = name(a, b / cost)` or `name(* / cost)` are translated, also weighted sums of
   measures of one model such as `;eff = 50*(mnl,d) + (mnl,s)`. A `;wtp` that no measure
@@ -53,7 +61,9 @@ Paragraph for "What the toolbox does" (after **Priors** or **Several models**):
 `'c'` the C-error and `'s'` the S-error. The C-error is the sum of the variances of the
 willingness-to-pay ratios `-b / b_cost` for one replication of the design, by the delta
 method from the covariance matrix of the estimates; `wtp` names the cost coefficient and,
-if not all of them, the coefficients and their weights. The S-error is the number of
+if not all of them, the coefficients and their weights (`weights = 'relative'` when the
+ratios differ in size: the sum of their squared relative standard errors). The S-error is
+the number of
 replications of the design that gives every parameter of the criterion with a non-zero
 prior a t-ratio of 1.96, that is the largest S-estimate; multiplied by the number of blocks
 it is `sampleSize.respondents`. A model can have a criterion of its own: the same model
@@ -71,13 +81,18 @@ Rows for the conventions list ("Conventions" near the end of README):
 
 - C-error = sum over the ratios of `var(-b_k / b_cost)` for one replication of the design
   (delta method), in squared units of the cost attribute per unit of each regressor. It is
-  not free of units: ratios with large values dominate the sum, and `wtp.weights` is there
-  to change that. For random coefficients the ratios are those of the middle of the
-  distributions (means; the median of a lognormal coefficient).
+  not free of units: ratios with large values dominate the sum. With
+  `wtp.weights = 'relative'` every variance is divided by the squared value of its ratio at
+  the prior means, which makes it the sum of squared relative standard errors. For random
+  coefficients the ratios are those of the middle of the distributions (means; the median
+  of a lognormal coefficient).
 - S-error = the largest S-estimate `(1.96 * se / |prior|)^2` among the parameters of the
-  criterion with a non-zero prior, spreads of random coefficients included. With Bayesian
-  priors it is the mean (or median) over the prior draws of the S-error of each draw; Ngene
-  reports the largest of the mean S-estimates of the parameters, which is never larger.
+  criterion with a non-zero prior, spreads of random coefficients included.
+- With Bayesian priors the S-error and the C-error are computed for every prior draw and
+  summarised by the median, as the criterion of a model (unless its `stat` is `'mean'`) and
+  as the values that every other model reports. Their means do not exist for a prior whose
+  density is positive at zero. Ngene reports the largest of the mean S-estimates of the
+  parameters instead.
 
 No new options. No new public functions. New internal files: `private/dd_critvec.m` (the
 terms of the two criteria), `private/dd_wtp.m` (the ratios of a model),
@@ -90,7 +105,7 @@ Rows for the table of fields (replace the row `criterion`, add `wtp`):
 | Field | Required | Meaning |
 |---|---|---|
 | `criterion` | no | `'d'` (D-error, default), `'a'` (A-error), `'c'` (C-error: variances of the willingness to pay, needs a cost coefficient, see `wtp`) or `'s'` (S-error: sample size). A model can have its own (`model.criterion`). |
-| `wtp` | no | Willingness to pay: the name of the cost coefficient (`"wtp": "b_cost"`), or a struct with `cost` (required), `parameters` (names of the coefficients in the numerators; the name of a dummy or effects coded coefficient stands for all its levels, `b_q[2]` for one) and `weights` (one per entry of `parameters`, default 1). Default numerators: every coefficient of the criterion except the cost coefficient, the constants and coefficients that also multiply the cost attribute. A model can have its own (`model.wtp`). Without `wtp` the cost coefficient is found by its name, see below. |
+| `wtp` | no | Willingness to pay: the name of the cost coefficient (`"wtp": "b_cost"`), or a struct with `cost` (required), `parameters` (names of the coefficients in the numerators; the name of a dummy or effects coded coefficient stands for all its levels, `b_q[2]` for one) and `weights` (one number per entry of `parameters`, default 1; or `'relative'`: every ratio weighted by `1 / value^2` at the prior means, with or without `parameters`). Default numerators: every coefficient of the criterion except the cost coefficient, the constants and coefficients that also multiply the cost attribute. A model can have its own (`model.wtp`). Without `wtp` the cost coefficient is found by its name, see below. |
 
 Section for "Models" (after "Several models"):
 
@@ -126,9 +141,18 @@ interactions, with a negative prior; anything else is an error (`dce:spec:wtp`).
 - *Known and nuisance parameters* (`exclude`, `excludeMode`). A known parameter has no
   variance. A nuisance parameter is not a numerator by default; the covariance matrix is
   that of all estimated parameters.
-- *Units.* The C-error is in squared units of the cost attribute and is not free of units:
-  a ratio with a large value dominates the sum. Use `weights`, or a weighted sum with the
-  D-error (below), when the ratios differ much in size.
+- *Units and `weights = 'relative'`.* The C-error is in squared units of the cost attribute
+  and is not free of units: a ratio with a large value dominates the sum, and the design
+  that minimises it can make the small ratios less precise (in a test with ratios of 125
+  and 0.15 the standard error of the small one rose by 58%). `"weights": "relative"` is the
+  recommendation when the ratios differ in size: every ratio is weighted by `1 / value^2`,
+  with its value at the prior means, so that the criterion is the sum of the squared
+  relative standard errors of the ratios (in the same test both improved by 8%). The
+  weights are computed once from the prior means and are the same for every prior draw, so
+  the criterion stays one weighted sum of variances; the numerators need non-zero priors.
+  The default is unweighted. When the criterion is `'c'`, no weights are given and the
+  ratios at the prior means differ by more than a factor of 10 in absolute size, the advice
+  suggests `'relative'`.
 
 **S-error.** `(1.96 * se_k / |prior_k|)^2` is the number of replications of the design
 that gives parameter k a t-ratio of 1.96 (its S-estimate). The S-error is the largest of
@@ -138,22 +162,31 @@ logarithm). Multiply by the number of blocks for respondents (`sampleSize`). A m
 criterion parameters all have zero priors cannot be optimised for it (`dce:spec:criterion`).
 
 **Bayesian priors.** As for the D-error, the criterion is computed for every prior draw,
-with the ratios and t-ratios of that draw, and summarised by the mean or the median
-(`stat`). The variance of a ratio grows without bound as the cost coefficient of a draw
-approaches zero, and so does the sample size as any coefficient does. Nothing is
-truncated, so with a prior that reaches zero (a normal prior always does) the mean rests
-on few draws and differs from one set of draws to the next: use `stat = 'median'` for such
-a model, or a prior that keeps the coefficient away from zero. The notes say so when the
-criterion is `'c'` with a Bayesian cost coefficient or `'s'` with Bayesian priors and
-`stat = 'mean'`. The report gives the value at the prior means, the median, and the part
-of the mean that the largest 1% of the draws make up; above a fifth, the advice has a
-warning when that mean is the criterion and a remark otherwise. In a test with a cost
-coefficient `N(-0.011, 0.004)` the mean C-error of one design was 2.0e10, 1.1e9 and 1.4e10
-for three sets of 2048 draws and its median 14 108, 14 246 and 14 355; the design made for
-the mean had a median C-error 41% above that of the D-optimal design, the design made for
-the median one 13% below it. (Ngene's Bayesian S-error is the
-largest of the mean S-estimates of the parameters; here it is the mean or median over the
-draws of the largest S-estimate of each draw, which is at least as large.)
+with the ratios and t-ratios of that draw. The variance of a ratio grows as `1 / b_cost^4`
+as the cost coefficient of a draw approaches zero, and the sample size as `1 / b^2` as any
+coefficient does. Nothing is truncated. For a prior whose density is positive at zero (a
+normal prior always is) the means of these quantities do not exist, and in a sample of
+draws they rest on the few nearest zero and differ from one set of draws to the next.
+Therefore:
+
+- A model whose criterion is `'c'` or `'s'` is summarised by the **median** over the prior
+  draws when its `stat` is not given, and a note says so. (For `'d'` and `'a'` the default
+  stays the mean.)
+- `stat = 'mean'` given explicitly is used. A note recommends the median, and when the
+  largest 1% of the draws make up more than a fifth of the mean, the advice has a warning.
+- The S-error and the C-error that a model with criterion `'d'` or `'a'` reports
+  (`models(m).Serror`, `Cerror`, the report, `DCE_RESULT`, the workbook) are medians over
+  the prior draws whatever its `stat` is, with the values at the prior means next to them
+  (`SerrorFixed`, `CerrorFixed`). `models(m).SerrorStat` and `CerrorStat` say which
+  statistic a value is, and `models(m).bayes.Serror` and `bayes.Cerror` hold mean, median
+  and quantiles.
+
+In a test with a cost coefficient `N(-0.011, 0.004)` the mean C-error of one design was
+2.0e10, 1.1e9 and 1.4e10 for three sets of 2048 draws and its median 14 108, 14 246 and
+14 355; the design made for the mean had a median C-error 41% above that of the D-optimal
+design, the design made for the median one 13% below it. (Ngene's Bayesian S-error is the
+largest of the mean S-estimates of the parameters; here it is the median over the draws of
+the largest S-estimate of each draw.)
 
 **Weighted sums of criteria.** List the model twice:
 
@@ -182,9 +215,9 @@ Rows for the table of results (replace the row `models(m)` by adding to it, add 
 |---|---|
 | `criterion` | the criterion of the search: `'d'`, `'a'`, `'c'` or `'s'`; several joined by `+` (`'d+c'`) when the models have criteria of their own |
 | `models(m).criterionName`, `.criterion` | the criterion of this model and its value |
-| `models(m).Serror`, `.SerrorFixed`, `.Sweakest` | S-error over the prior draws and at the prior means, in replications of the design; the parameter with the largest S-estimate at the prior means. `NaN` when no parameter of the criterion has a non-zero prior |
-| `models(m).Cerror`, `.CerrorFixed`, `.costCoefficient` | C-error over the prior draws and at the prior means, and the cost coefficient used; empty when no cost coefficient is known |
-| `models(m).wtp` | table, one row per ratio, at the prior means: `Ratio`, `Parameter`, `Value`, `SE` (one replication of the design), `tRatio`, `Replications` (for a t-ratio of 1.96 on the ratio), `SEatSerror` (the standard error with the replications of the S-error at the prior means: `SE / sqrt(SerrorFixed)`), `Weight` |
+| `models(m).Serror`, `.SerrorFixed`, `.SerrorStat`, `.Sweakest` | S-error over the prior draws and at the prior means, in replications of the design; the statistic over the draws (`'fixed'` without Bayesian priors; `'median'`, or the `stat` of the model where the S-error is its criterion); the parameter with the largest S-estimate at the prior means. `NaN` when no parameter of the criterion has a non-zero prior |
+| `models(m).Cerror`, `.CerrorFixed`, `.CerrorStat`, `.costCoefficient` | the same for the C-error, and the cost coefficient used; `Cerror` is empty when no cost coefficient is known |
+| `models(m).wtp` | table, one row per ratio, at the prior means: `Ratio`, `Parameter`, `Value`, `SE` (one replication of the design), `tRatio`, `Replications` (for a t-ratio of 1.96 on the ratio), `SEatSerror` (the standard error with the replications of the S-error at the prior means: `SE / sqrt(SerrorFixed)`), `Weight` (1, the numbers given, or `1 / Value^2` for `'relative'`) |
 | `models(m).bayes.Serror`, `.bayes.Cerror` | Bayesian priors: `mean`, `median`, `q05`, `q95` over the prior draws and `topShare`, the part of the mean that the largest 1% of the draws make up |
 
 Standard errors of the ratios fall with the square root of the number of replications:
@@ -196,6 +229,7 @@ Rows for the Ngene table ("Ngene scripts"):
 | Ngene | Here |
 |---|---|
 | `;eff = (mnl,s)` | `criterion = 's'`. `s(2.58)` asks for another t-ratio: the design is the same and the sample sizes are those reported times `(2.58/1.96)^2`; a note says so |
+| `(mnl,s)` or `(mnl,wtp(name))` with Bayesian priors and no statistic | the median over the prior draws (for `d` and `a`: the mean); the prior means with `'Emulate', true`, as in Ngene |
 | `;eff = (mnl,wtp(name))` with `;wtp = name(a, b / cost)` or `name(* / cost)` | `criterion = 'c'` and `wtp` with `cost`, and `parameters` unless `*` |
 | `;eff = 50*(mnl,d) + (mnl,s)` | two entries of the model (`MNL-d`, `MNL-s`) with criteria of their own; weights as for several models (equal on the scaled criteria; raw with `'Emulate', true`) |
 | `;wtp` that no measure of `;eff` uses | ignored, with a note (as before) |
@@ -212,9 +246,10 @@ For step 5 (what `DCE_RESULT` holds): per model also `criterion`, `Serror` and
 `sampleSize.respondents` is the value at the prior means times the blocks), `weakest`, and,
 when a cost coefficient is known, `Cerror`, `CerrorAtPriorMeans`, `costCoefficient` and
 `wtp` (for every ratio `Value`, `SE` for one replication, `Replications` for t = 1.96 on
-the ratio, `SEatSerror`). With Bayesian priors `Serror` and `Cerror` are the mean or median
-over the prior draws (`stat`); a mean can be astronomically large because of a few draws
-near zero (the advice then says so): quote the values at the prior means or the medians.
+the ratio, `SEatSerror`). With Bayesian priors `Serror` and `Cerror` are medians over the
+prior draws (`SerrorStat`, `CerrorStat` say so), unless one of them is the criterion of the
+model and its `stat` was set to `'mean'`; such a mean can be astronomically large because
+of a few draws near zero, and the advice then has a warning.
 
 For step 3 (writing the specification), a new paragraph:
 
@@ -226,8 +261,11 @@ For step 3 (writing the specification), a new paragraph:
   matter too. If the question is the smallest sample, offer `criterion = 's'`. Say what it
   costs: report the D-error of the design next to that of the D-optimal design for the
   same specification and seed. Do not switch the criterion on your own.
-- With Bayesian priors and `criterion = 'c'` or `'s'`, set `"stat": "median"` in the model
-  and say so (the notes explain why).
+- With Bayesian priors and `criterion = 'c'` or `'s'`, leave `stat` out: the median over the
+  prior draws is then used (a note says so). Do not set `"stat": "mean"` for these criteria.
+- For `criterion = 'c'` with ratios of different size (the reading of `dce_check` shows
+  them; the advice says when they are more than a factor of 10 apart), use
+  `"wtp": {"cost": "...", "weights": "relative"}` and say so.
 
 For step 7 (report to the researcher): the willingness to pay that the priors imply
 (`dce_check`, field `wtp` of every model, is the place to catch a prior in the wrong unit:
@@ -245,7 +283,7 @@ Error identifiers (add to the table):
 
 | Identifier | Meaning | What to do |
 |---|---|---|
-| `dce:spec:wtp` | `wtp` names a coefficient that the model does not have; the cost coefficient is dummy or effects coded, a constant, part of an interaction, or its prior is not negative; `weights` without `parameters` or of another length; `criterion = 'c'` without a cost coefficient | the message says which; name the linear cost coefficient in `wtp.cost` and check the sign of its prior |
+| `dce:spec:wtp` | `wtp` names a coefficient that the model does not have; the cost coefficient is dummy or effects coded, a constant, part of an interaction, or its prior is not negative; numeric `weights` without `parameters` or of another length, or text other than `'relative'`; `'relative'` with a zero prior in a numerator; `criterion = 'c'` without a cost coefficient | the message says which; name the linear cost coefficient in `wtp.cost` and check the sign of its prior |
 | `dce:spec:criterion` | `criterion` is not `'d'`, `'a'`, `'c'` or `'s'`; `'s'` for a model whose criterion parameters all have zero priors | fix the name; give priors |
 
 ## FEATURES

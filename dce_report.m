@@ -80,12 +80,12 @@ for m = 1:numel(result.models)
         continue
     end
     if hasCS && ~isempty(r.Serror) && ~isnan(r.Serror)
-        L{end + 1} = add('  S-error %.5g: replications of the design for t = 1.96 on every criterion parameter with a non-zero prior%s%s', r.Serror, ...
-            ternary(isempty(r.Sweakest), '', add(' (weakest at the prior means: %s)', r.Sweakest)), overDraws(r, 'Serror', r.SerrorFixed));
+        L{end + 1} = add('  S-error %.5g%s: replications of the design for t = 1.96 on every criterion parameter with a non-zero prior%s%s', r.Serror, ...
+            overDraws(r, 'Serror'), ternary(isempty(r.Sweakest), '', add(' (weakest at the prior means: %s)', r.Sweakest)), tailOf(r, 'Serror'));
     end
     if hasCS && ~isempty(r.Cerror)
-        L{end + 1} = add('  C-error %.6g: sum of the variances of the %d willingness-to-pay ratio(s) -b / %s, one replication of the design%s', r.Cerror, ...
-            height(r.wtp), r.costCoefficient, overDraws(r, 'Cerror', r.CerrorFixed));
+        L{end + 1} = add('  C-error %.6g%s: %s of the %d willingness-to-pay ratio(s) -b / %s, one replication of the design%s', r.Cerror, ...
+            overDraws(r, 'Cerror'), ternary(all(r.wtp.Weight == 1), 'sum of the variances', 'weighted sum of the variances'), height(r.wtp), r.costCoefficient, tailOf(r, 'Cerror'));
     end
     L{end + 1} = add('  %-28s %10s %10s %8s %10s', 'Parameter', 'Prior', 's.e.(N=1)', 't(N=1)', 'N: t=1.96');
     for p = 1:numel(r.parameters)
@@ -212,18 +212,33 @@ switch c
 end
 end
 
-function t = overDraws(r, name, atMeans)
-% For Bayesian priors: what the value over the prior draws stands for.
+function st = statOf(r, name)
+% The statistic over the prior draws behind the S-error or C-error of a model: that of the model where
+% it is the criterion, otherwise the median (results of the first version of these fields: that of the model).
+st = r.stat;
+if isfield(r, [name 'Stat'])
+    st = r.([name 'Stat']);
+end
+end
+
+function t = overDraws(r, name)
+% For Bayesian priors: which statistic over the prior draws the value is, and the value at the prior means.
 t = '';
 if isempty(r.bayes) || ~isfield(r.bayes, name) || isempty(r.bayes.(name))
     return
 end
-b = r.bayes.(name);
-t = sprintf('. Bayesian %s over the prior draws; at the prior means %.5g', r.stat, atMeans);
-if ~strcmp(r.stat, 'median')
-    t = sprintf('%s; median %.5g', t, b.median);
+t = sprintf(' (%s over the prior draws; at the prior means %.5g)', statOf(r, name), r.([name 'Fixed']));
 end
-if strcmp(r.stat, 'mean') && b.topShare > 0.2
+
+function t = tailOf(r, name)
+% For a mean over the prior draws: the median, and how much of the mean the largest draws make up.
+t = '';
+if isempty(r.bayes) || ~isfield(r.bayes, name) || isempty(r.bayes.(name)) || ~strcmp(statOf(r, name), 'mean')
+    return
+end
+b = r.bayes.(name);
+t = sprintf('. Median over the prior draws %.5g', b.median);
+if b.topShare > 0.2
     t = sprintf(['%s; the largest 1%% of the draws make up %.0f%% of the mean (draws with a coefficient near zero): ' ...
         'read the median'], t, 100 * b.topShare);
 end

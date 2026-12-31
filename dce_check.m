@@ -226,7 +226,14 @@ txt = cell(numel(W.num), 1);
 for k = 1:numel(W.num)
     p = W.num(k);
     txt{k} = sprintf('%s: -(%.5g) / (%.5g) = %.5g in units of the cost attribute, per unit of its regressor.', Mm.parNames{p}, b(p), b(W.cost), -b(p) / b(W.cost));
+    if W.weighted
+        txt{k} = sprintf('%s Weight in the C-error: %.5g%s.', txt{k}, W.w(k), ternaryText(W.relative, ' (1 / value^2)', ''));
+    end
 end
+end
+
+function t = ternaryText(c, a, b)
+if c, t = a; else, t = b; end
 end
 
 function txt = readCoefficients(C, Mm, prior, random)

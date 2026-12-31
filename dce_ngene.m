@@ -396,6 +396,11 @@ for e = 1:numel(E)
         if emulate
             notes{end + 1} = sprintf(['Model %s has Bayesian priors, but ;eff does not ask for mean or median: as in Ngene, ' ...
                 'the design is evaluated at the prior means only.'], m.name); %#ok<AGROW>
+        elseif any(strcmp(E(e).measure, {'c', 's'}))
+            % the mean of these two measures does not exist for a prior that reaches zero: the median is the default
+            m.stat = 'median';
+            notes{end + 1} = sprintf(['Model %s has Bayesian priors, but ;eff does not ask for mean or median. Ngene would then ' ...
+                'use only the prior means; here the %s-error is the median over the prior distributions.'], m.name, upper(E(e).measure)); %#ok<AGROW>
         else
             m.stat = 'mean';
             notes{end + 1} = sprintf(['Model %s has Bayesian priors, but ;eff does not ask for mean or median. Ngene would then ' ...

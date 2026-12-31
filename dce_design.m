@@ -26,9 +26,13 @@ function result = dce_design(spec, varargin)
 %
 %   spec.criterion = 'c' minimises the sum of the variances of the ratios
 %   -b / b_cost (delta method; spec.wtp names the cost coefficient and, if not
-%   all of them, the coefficients and their weights). 's' minimises the number
+%   all of them, the coefficients and their weights; spec.wtp.weights =
+%   'relative' weights every ratio by 1 / value^2 at the prior means, which is
+%   the choice when the ratios differ in size). 's' minimises the number
 %   of replications of the design that gives every coefficient of the
-%   criterion with a non-zero prior a t-ratio of 1.96. A model can have a
+%   criterion with a non-zero prior a t-ratio of 1.96. With Bayesian priors
+%   these two criteria are summarised by the median over the prior draws
+%   unless the model says stat = 'mean'. A model can have a
 %   criterion of its own (model.criterion): the same model listed twice in
 %   spec.models with two criteria and spec.weights gives a weighted sum of
 %   them, each scaled by its own optimum. Whatever the criterion, the result
@@ -71,7 +75,10 @@ function result = dce_design(spec, varargin)
 %                     replication of the design, Bayesian summary; Serror
 %                     (with Sweakest, the coefficient that needs the most
 %                     replications) and, when a cost coefficient is known,
-%                     Cerror and the table wtp (ratio, value at the prior
+%                     Cerror (with Bayesian priors both are medians over the
+%                     prior draws unless one of them is the criterion; the
+%                     values at the prior means are SerrorFixed, CerrorFixed)
+%                     and the table wtp (ratio, value at the prior
 %                     means, standard error for one replication, replications
 %                     for t = 1.96, standard error at the S-error); for a panel
 %                     mixed logit, panelIntegration.se: how much the simulated

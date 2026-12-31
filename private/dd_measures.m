@@ -124,6 +124,8 @@ for m = 1:C.M
         r.Aerror = r.AerrorFixed;
         r.Serror = r.SerrorFixed;
         r.Cerror = r.CerrorFixed;
+        r.SerrorStat = 'fixed';
+        r.CerrorStat = 'fixed';
         r.bayes = [];
     else
         rsub = 1:DRe(m).R;
@@ -135,11 +137,24 @@ for m = 1:C.M
         [fa, ~] = dd_crit(Ie, Mm, 'a');
         r.Derror = fd;
         r.Aerror = fa;
+        % The S-error and the C-error over the prior draws: the statistic of the model where one of them is its criterion,
+        % otherwise the median. Their means rest on the few draws with a coefficient near zero (for a prior whose density
+        % is positive at zero they do not exist), so a mean D-error does not make them means too. bayes keeps both.
         [r.Serror, frs] = dd_crit(Ie, Mm, 's', DRe(m), rsub);
         r.Cerror = [];
         frc = [];
         if hasWtp
             [r.Cerror, frc] = dd_crit(Ie, Mm, 'c', DRe(m), rsub);
+        end
+        r.SerrorStat = Mm.stat;
+        r.CerrorStat = Mm.stat;
+        if ~strcmp(Mm.crit, 's')
+            r.Serror = median(frs, 2);
+            r.SerrorStat = 'median';
+        end
+        if ~strcmp(Mm.crit, 'c')
+            if hasWtp, r.Cerror = median(frc, 2); end
+            r.CerrorStat = 'median';
         end
         fin = frd(isfinite(frd));
         r.bayes = struct('draws', numel(rsub), 'mean', mean(frd), 'median', median(frd), ...

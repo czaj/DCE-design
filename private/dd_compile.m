@@ -420,7 +420,17 @@ for m = 1:M
         dd_err('spec:criterion', ['Model %s is to be optimised for the S-error (sample size), but no parameter of the criterion has a non-zero prior: ' ...
             'the sample size for a t-ratio of 1.96 is defined only for a coefficient that is expected to differ from zero.'], Mm.name);
     end
-    % Bayesian priors: what a draw near zero does to these two criteria
+    % Bayesian priors: what a draw near zero does to these two criteria. The variance of a ratio grows as 1 / b_cost^4 and
+    % the sample size as 1 / b^2, so their means over a prior whose density is positive at zero (a normal one) do not
+    % exist. The default statistic of a model with one of these criteria is therefore the median.
+    if any(strcmp(cm, {'c', 's'})) && strcmp(Mm.stat, 'mean') && ~Mm.statGiven
+        Mm.stat = 'median';
+        C.model(m).stat = 'median';
+        label = struct('c', 'C-error', 's', 'S-error');
+        C.notes{end + 1} = sprintf(['Model %s: its criterion, the %s, is summarised by the median over the prior draws, because stat was not given. ' ...
+            'The mean of this criterion does not exist for a prior whose density is positive at zero, such as a normal one, and in a sample of ' ...
+            'draws it rests on the few nearest zero. stat = ''mean'' uses it all the same.'], Mm.name, label.(cm));
+    end
     if strcmp(cm, 'c') && strcmp(Mm.stat, 'mean') && Mm.bdist(W.cost) > 0
         C.notes{end + 1} = sprintf(['Model %s is optimised for the C-error with a Bayesian prior on the cost coefficient %s. Every prior draw enters ' ...
             'with its own ratios, and their variances grow without bound as the cost coefficient of a draw approaches zero (%.1f%% of the prior ' ...
@@ -864,6 +874,7 @@ if ~Mm.isBayes
     st = 'fixed';
 end
 Mm.stat = st;
+Mm.statGiven = isfield(mdl, 'stat') && ~isempty(mdl.stat);      % the default depends on the criterion of the model (dd_compile)
 Mm.reg = reg;
 % a lognormal coefficient without a prior is not zero: the mean of the underlying normal is
 isLn = cellfun(@(nm) any(rdist(reg(strcmp(nm, {reg.name})).idx) == 2), zeroPrior);
