@@ -10,6 +10,8 @@ Results that change for the same specification and seed:
   the value of version 0.4.0 moved by up to 1.2% with the order of the rows inside the
   blocks and by 0.4% with the seed, around the value that 20,000 plain draws give
   (0.33949); it now moves by 0.2% and 0.03% (0.33942). Other D-errors are unchanged.
+  The search compares its candidates for such a model on the same values, so it can
+  also return another design than version 0.4.0 did for the same seed.
 - **`altLevels` for an attribute with one level in `attributes`** are used. They were
   ignored without a word: the attribute stayed a constant in every alternative.
 - **A status quo named in a `dominance` list** is compared with the designed
@@ -47,10 +49,13 @@ New:
 - **Option `Schedule = 'adaptive'`** (with `Extend`): the rounds of the search go to the
   four best starts in batches, and the search ends when two chains have reached the same
   objective (`result.search.schedule.agreed`). The default stays `'halving'`, the search
-  of version 0.4.0, so the same specification and seed give the same design as before. In
+  of version 0.4.0, so the same specification and seed give the same design as before
+  (checked on the 15 designs of the comparison with Ngene, seeds 1 to 3; for panel models
+  with few choice sequences see the first item). In
   the comparisons on five designs and ten seeds the adaptive schedule gave the same
-  quality per evaluated move, ended 20 to 60% sooner where the chains agree and cost a
-  quarter to a half more where they do not. Also tried and not taken: 48 starts instead
+  quality per evaluated move; on these and on 28 designs that were not used to choose the
+  settings it ended 20 to 60% sooner where the chains agree and evaluated 10 to 80% more
+  moves where they do not. Also tried and not taken: 48 starts instead
   of 12, perturbations of three or five exchanges, perturbations that grow while a chain
   does not improve, moves to designs that are exactly as good, and perturbations that
   replace whole tasks. What helps a small design is more rounds (`Kicks`).

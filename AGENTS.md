@@ -133,4 +133,4 @@ The toolbox warns about some of these; the others only a comparison of the `read
 ```
 matlab -batch "addpath('<toolbox>'); dce_selftest"
 ```
-All checks must pass (two to three minutes). Run it after any change to the toolbox; `tests/run_tests.m` runs it together with the blocking tests. `tests/ai_tasks` holds 24 requests as a researcher would write them, with a checker (`check_ai_task`, `grade_ai_run`): give them to an agent that has only this repository to measure how often it delivers a correct design.
+All checks must pass (two to three minutes). Run it after any change to the toolbox; `tests/run_tests.m` runs it together with the blocking tests. `tests/ai_tasks` holds 26 requests as a researcher would write them, with a checker (`check_ai_task`, `grade_ai_run`): give them to an agent that has only this repository to measure how often it delivers a correct design.
