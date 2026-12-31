@@ -20,9 +20,10 @@ Under "New" of 0.5.0 (no results change):
   times; panel models: no measurable change). Designs, objectives and numbers of evaluated moves
   are identical to those of the code before the change in 72 of 72 searches compared (24
   specifications, three seeds each). Searches on the A-error, the C-error, the S-error and with
-  the Laplace surrogate use the same loop with the general criterion functions: 90 of 90 such
-  searches (30 specifications, three seeds) return the designs of the code without the faster
-  loop, and whole runs on the C-error or S-error with fixed priors take 1.3 to 1.7 times less.
+  the Laplace surrogate use the same loop with the general criterion functions: 78 of 78
+  searches on the C-error, the S-error, their sums with the D-error and with correlated priors
+  (26 specifications, three seeds) return the designs of the code without the faster loop, and
+  whole runs on the C-error or S-error with fixed priors are 1.3 to 1.7 times faster.
   What changed inside: for problems with at most 100,000 possible choice tasks all tasks are
   evaluated once, and the search reads their feasibility and information from that table
   (`dd_fastplan`); the D-error and its gradient have versions without the overhead of the
