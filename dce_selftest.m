@@ -1527,7 +1527,27 @@ ro = dce_design(go, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0);
 T = add(T, 'dominance', 'A status quo with a constant only is compared at its fixed levels; an opt-out without levels gets no remark', ...
     ~any(noBetter) && any(contains(rq.notes, 'its fixed level is valued with the coefficients of the other')) && ...
     ~any(contains({ro.advice.text}, 'is at least as good as')), '');
-clear cleanup
+% ======================= 8. criteria for willingness to pay and sample size ======================
+% (C-error and S-error: checks of this feature go between this line and the next section)
+
+
+% ======================= 9. noise of simulated panel D-errors ====================================
+% (checks of this feature go between this line and the next section)
+
+
+% ======================= 10. simulation of the survey with a mixed logit =========================
+% (checks of this feature go between this line and the next section)
+
+
+% ======================= 11. update of a design after a pilot ====================================
+% (checks of this feature go between this line and the next section)
+
+
+% ======================= 12. speed of the search =================================================
+% (checks of this feature go between this line and the next section)
+
+
+% ======================= end of the feature sections =============================================clear cleanup
 
 % ---- report ------------------------------------------------------------------------
 report = struct2table(T);

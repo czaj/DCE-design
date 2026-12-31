@@ -1,0 +1,1 @@
+Text for README.md, SPEC.md, AGENTS.md, CHANGELOG.md and FEATURES.md written beside a feature while it is developed on its own branch; merged into those files when the branches are integrated. This folder is removed before a release.
