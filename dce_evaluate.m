@@ -46,7 +46,7 @@ function result = dce_evaluate(spec, design, varargin)
 %   elsewhere (for example in Ngene), or to re-evaluate a fielded design under
 %   updated priors.
 %
-%   See also dce_design, dce_block, dce_report.
+%   See also dce_design, dce_simulate, dce_update, dce_block, dce_report.
 
 spec = dd_readspec(spec);
 blocks = [];

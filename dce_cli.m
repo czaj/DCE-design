@@ -57,7 +57,8 @@ function summary = dce_cli(specFile, outFolder, varargin)
 %   prints the report, 2 also a line after each stage of the search (useful
 %   in long runs); DCE_RESULT stays the last line.
 %
-%   See also dce_design, dce_evaluate, dce_export.
+%   See also dce_check, dce_design, dce_evaluate, dce_simulate, dce_update,
+%   dce_export.
 
 try
     if mod(numel(varargin), 2) ~= 0

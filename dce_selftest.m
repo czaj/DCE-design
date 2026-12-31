@@ -23,6 +23,27 @@ function report = dce_selftest(varargin)
 %     6. Constraints, dominance and levels of ranges on every task of small
 %        problems, parameters that are known, panel designs with few rows,
 %        starts that cannot be built, and the remarks of dce_advise.
+%     7. Checks of the specification (the reading of every coefficient, units,
+%        signs, coefficients that no design can tell apart), the check mode of
+%        dce_cli, the sample size, the simulation of the survey with a
+%        multinomial logit, the adaptive schedule, values of the wrong type
+%        in a specification, a status quo in the dominance list.
+%     8. The C-error against the delta method with numerical derivatives, the
+%        S-error against the S-estimates, their gradients and bounds, searches
+%        on both and on their weighted sum with the D-error, Bayesian priors
+%        (the median over the draws), relative weights of the ratios, and
+%        Ngene scripts that ask for these criteria.
+%     9. The noise figure of a simulated panel criterion: repetitions of the
+%        evaluation that equal dce_evaluate with their seeds, the interval,
+%        the figure against the spread over other seeds, and the advice.
+%    10. The mixed logit estimated in dce_simulate: the simulated
+%        log-likelihood against a direct computation, its gradient against
+%        numerical derivatives, estimates and standard errors on simulated
+%        surveys, both starting values, and few respondents.
+%    11. Correlated priors (priorCovariance) and the update of a design after
+%        a pilot (dce_update, dce_cli with Update): the prior draws, names
+%        and units of the estimates, the comparison of the old and the new
+%        design, results of the package DCE, and the errors.
 
 quick = any(strcmpi(varargin, 'quick'));
 T = struct('group', {}, 'check', {}, 'pass', {}, 'detail', {});
