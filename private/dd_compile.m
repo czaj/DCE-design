@@ -198,7 +198,7 @@ for m = 1:M
     if ~isstruct(mdl) || ~isscalar(mdl)
         dd_err('spec:models', '%s must be a struct.', where);
     end
-    checkFields(mdl, {'name', 'type', 'utility', 'priors', 'random', 'stat', 'criterion', 'wtp'}, where);
+    checkFields(mdl, {'name', 'type', 'utility', 'priors', 'random', 'stat', 'criterion', 'wtp', 'priorCovariance'}, where);
     ty = lower(char(getf(mdl, 'type', 'mnl')));
     switch ty
         case 'mnl'
@@ -600,6 +600,9 @@ for m = 1:M
         C.notes{end + 1} = sprintf(['Model %d: no prior for the lognormal coefficient(s) %s; the mean of the underlying normal is taken as 0, ' ...
             'so the median coefficient is 1 in absolute value.'], m, strjoin(z, ', '));
     end
+    if ~isempty(C.model(m).pcovNote)
+        C.notes{end + 1} = sprintf('Model %d: %s', m, C.model(m).pcovNote);
+    end
 end
 C.spec = spec;
 C.hash = dd_spechash(spec);
@@ -804,6 +807,20 @@ else
 end
 ridx = find(rdist > 0);
 
+% correlated normal prior: its coefficients become Bayesian, with the standard
+% deviations of the matrix as their own, and dd_draws ties their draws together
+[pcov, pcovNote] = priorCovariance(mdl, where, parNames, parBase, ridx, bdist, sdist);
+if ~isempty(pcov)
+    k = pcov.par(~pcov.spread);
+    bdist(k) = 1;
+    ba(k) = b0(k);
+    bb(k) = pcov.sd(~pcov.spread);
+    k = pcov.par(pcov.spread);
+    sdist(k) = 1;
+    sa(k) = s0(k);
+    sb(k) = pcov.sd(pcov.spread);
+end
+
 Mm = struct();
 Mm.name = char(getf(mdl, 'name', sprintf('M%d', m)));
 Mm.type = ty;
@@ -858,6 +875,8 @@ Mm.Peff = Mm.Pt;
 Mm.lap = [];          % filled by dd_searchmodel for the Laplace surrogate of a panel model
 Mm.crit = 'd';        % criterion and willingness-to-pay ratios: set by dd_compile once the criterion parameters are known
 Mm.wtp = [];
+Mm.pcov = pcov;       % correlated normal prior (priorCovariance); [] without one
+Mm.pcovNote = pcovNote;
 % Size of the regressor behind every parameter: its largest absolute value
 % over the levels (for a lognormal coefficient times the mean of the
 % coefficient, through which its parameters move the utility). With it
@@ -875,6 +894,137 @@ ln = rdist == 2;
 xs(ln) = xs(ln) .* exp(b0(ln) + s0(ln).^2 / 2);
 xs(~(xs > 0) | ~isfinite(xs)) = 1;
 Mm.xs = [xs; xs(ridx)];
+end
+
+% =============================================================================
+function [pc, note] = priorCovariance(mdl, where, parNames, parBase, ridx, bdist, sdist)
+% Multivariate normal prior of some parameters of a model: priorCovariance with
+% the fields names and matrix. Its means are the entries of priors (for a
+% spread, of random), which must be plain numbers there.
+%   pc.names   the parameters, in the order of the parameter vector
+%   pc.par     the coefficient of each; pc.spread: true for its spread, sd(name)
+%   pc.V, pc.sd  covariance matrix and standard deviations in that order
+%   pc.L       lower triangular factor, V = L*L'
+% Parameters with variance zero are left out: they stay fixed.
+pc = [];
+note = '';
+if ~isfield(mdl, 'priorCovariance') || isempty(mdl.priorCovariance)
+    return
+end
+in = mdl.priorCovariance;
+field = [where ', priorCovariance'];
+if ~isstruct(in) || ~isscalar(in) || ~all(isfield(in, {'names', 'matrix'}))
+    dd_err('spec:priorCovariance', ['%s must be a struct with the fields names (parameters of the model) and matrix (their covariance matrix, ' ...
+        'rows and columns in the order of names).'], field);
+end
+checkFields(in, {'names', 'matrix'}, field);
+if ~(ischar(in.names) || isstring(in.names) || iscell(in.names))
+    dd_err('spec:priorCovariance', '%s: names must be a list of parameter names.', field);
+end
+names = toCellstr(in.names, [field ': names']);
+n = numel(names);
+V = in.matrix;
+if ~isnumeric(V) || ~isreal(V) || ~ismatrix(V) || size(V, 1) ~= n || size(V, 2) ~= n || any(~isfinite(V(:)))
+    dd_err('spec:priorCovariance', '%s: matrix must be a %d-by-%d matrix of finite numbers, one row and one column for each of the %d names.', field, n, n, n);
+end
+V = double(V);
+if numel(unique(names)) < n
+    dd_err('spec:priorCovariance', '%s: a name is listed twice.', field);
+end
+P = numel(parNames);
+thNames = [parNames, cellfun(@(s) ['sd(' s ')'], parNames(ridx), 'UniformOutput', false)];
+t = zeros(1, n);
+for i = 1:n
+    hit = find(strcmp(names{i}, thNames), 1);
+    if isempty(hit)
+        hint = '';
+        if any(strcmp(names{i}, parBase))
+            hint = sprintf(' %s has one coefficient for each level: %s.', names{i}, strjoin(parNames(strcmp(names{i}, parBase)), ', '));
+        elseif strncmp(names{i}, 'sd(', 3)
+            hint = ' A spread is written sd(coefficient) and exists only for the random coefficients of the model.';
+        end
+        dd_err('spec:priorCovariance', '%s: ''%s'' is not a parameter of this model.%s Parameters: %s.', field, names{i}, hint, strjoin(thNames, ', '));
+    end
+    t(i) = hit;
+end
+[t, ord] = sort(t);
+names = names(ord);
+V = V(ord, ord);
+spread = t > P;
+par = t;
+par(spread) = ridx(t(spread) - P);
+own = false(1, n);
+own(~spread) = reshape(bdist(par(~spread)) > 0, 1, []);
+own(spread) = reshape(sdist(par(spread)) > 0, 1, []);
+if any(own)
+    dd_err('spec:priorCovariance', ['%s: %s also has a prior distribution of its own, N(...) or U(...), in priors or random. A parameter has one prior ' ...
+        'distribution: write its mean as a plain number there and leave the variance to the matrix, or take it out of names.'], field, strjoin(names(own), ', '));
+end
+v = diag(V)';
+if any(v < 0)
+    dd_err('spec:priorCovariance', '%s: the variance of %s is negative.', field, strjoin(names(v < 0), ', '));
+end
+s = sqrt(v);
+ss = s' * s;
+asym = abs(V - V');
+if any(asym(:) > 1e-8 * ss(:))
+    [~, ix] = max(asym(:) - 1e-8 * ss(:));
+    [i1, i2] = ind2sub([n n], ix);
+    dd_err('spec:priorCovariance', '%s: matrix is not symmetric (the covariance of %s and %s is %.8g in one place and %.8g in the other).', ...
+        field, names{i1}, names{i2}, V(i1, i2), V(i2, i1));
+end
+V = (V + V') / 2;
+pos = v > 0;
+if ~any(pos)
+    return
+end
+% positive semidefinite? Judged on the correlations, so that the units of the attributes do not matter.
+Rm = V(pos, pos) ./ ss(pos, pos);
+Rm = (Rm + Rm') / 2;
+lowest = min(eig(Rm));
+if lowest < -1e-6
+    off = abs(Rm) - eye(nnz(pos));
+    [worst, ix] = max(off(:));
+    pn = names(pos);
+    [i1, i2] = ind2sub(size(Rm), ix);
+    hint = '';
+    if worst > 1
+        hint = sprintf(' The covariance of %s and %s is larger than the product of their standard deviations.', pn{i1}, pn{i2});
+    end
+    dd_err('spec:priorCovariance', ['%s: matrix is not a covariance matrix: it is not positive semidefinite (smallest eigenvalue of the correlation ' ...
+        'matrix %.3g).%s Check that all of it was copied, in the order of names, and with enough digits.'], field, lowest, hint);
+elseif lowest < -1e-12
+    % indefinite by rounding (a matrix copied with few digits): the nearest positive semidefinite matrix with the same variances
+    [Q, E] = eig(Rm);
+    Rm = Q * max(E, 0) * Q';
+    Rm = (Rm + Rm') / 2;
+    d = sqrt(diag(Rm));
+    Rm = Rm ./ (d * d');
+    V(pos, pos) = Rm .* ss(pos, pos);
+    note = sprintf(['priorCovariance was not positive semidefinite, by a rounding error (smallest eigenvalue of its correlation matrix %.2g); ' ...
+        'negative eigenvalues were set to zero and the variances kept.'], lowest);
+end
+if ~all(pos)
+    % a parameter without variance is fixed; the matrix has no information on it
+    names = names(pos);
+    par = par(pos);
+    spread = spread(pos);
+    V = V(pos, pos);
+    s = s(pos);
+end
+m = numel(s);
+L = zeros(m);
+for j = 1:m
+    % Cholesky without pivoting; a direction without variance (singular matrix) gets a zero column
+    d = V(j, j) - sum(L(j, 1:j - 1).^2);
+    if d > 1e-12 * V(j, j)
+        L(j, j) = sqrt(d);
+        for i = j + 1:m
+            L(i, j) = (V(i, j) - L(i, 1:j - 1) * L(j, 1:j - 1)') / L(j, j);
+        end
+    end
+end
+pc = struct('names', {names}, 'par', par, 'spread', spread, 'V', V, 'sd', s, 'L', L);
 end
 
 % =============================================================================

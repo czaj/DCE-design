@@ -6,9 +6,11 @@ function info = dce_check(spec, varargin)
 %     - the design columns with their levels and allowed level frequencies,
 %     - every coefficient of every model with the level it belongs to (dummy
 %       and effects coding), its base level, its prior and, for random
-%       coefficients, its distribution; the criterion of the model and the
-%       willingness to pay that the priors imply (when a cost coefficient is
-%       declared in wtp or found by its name),
+%       coefficients, its distribution; for a correlated prior
+%       (model.priorCovariance) the prior shows its standard deviation, and
+%       info.models{m}.priorCorrelation holds the correlations; the criterion
+%       of the model and the willingness to pay that the priors imply (when a
+%       cost coefficient is declared in wtp or found by its name),
 %     - the constraints, and the share of random choice tasks they allow,
 %     - notes about what the toolbox assumed,
 %     - advice: the size of the problem, rows and blocks against level balance,
@@ -129,6 +131,10 @@ for m = 1:C.M
         'coefficients', table(par, coding, attr, level, base, prior, random, inCrit, ...
         'VariableNames', {'Coefficient', 'Coding', 'Attribute', 'Level', 'BaseLevel', 'Prior', 'Random', 'InCriterion'}), ...
         'reading', {readCoefficients(C, Mm, prior, random)}, 'criterion', Mm.crit, 'costCoefficient', Mm.wtp.costName, 'wtp', {readWtp(Mm)});
+    if ~isempty(Mm.pcov)
+        % correlated normal prior: the table shows its standard deviations, this field its correlations
+        info.models{m}.priorCorrelation = struct('names', {Mm.pcov.names(:)}, 'matrix', Mm.pcov.V ./ (Mm.pcov.sd' * Mm.pcov.sd));
+    end
 end
 info.reject = C.rejectExpr(:);
 info.require = C.requireExpr(:);
@@ -175,6 +181,12 @@ if verbose
         mm = info.models{m};
         fprintf('Model %s (%s, weight %g, prior draws summarised by: %s):\n', mm.name, mm.type, mm.weight, mm.stat);
         disp(mm.coefficients);
+        if isfield(mm, 'priorCorrelation')
+            pc = mm.priorCorrelation;
+            off = pc.matrix(~eye(numel(pc.names)));
+            fprintf('Correlated normal prior (priorCovariance) of %s: the standard deviations are those in the table, the correlations lie between %.2f and %.2f.\n\n', ...
+                strjoin(pc.names, ', '), min([off; 0]), max([off; 0]));
+        end
         fprintf('How model %s reads the priors (show this to the researcher):\n', mm.name);
         fprintf('  %s\n', mm.reading{:});
         critNames = struct('d', 'D-error', 'a', 'A-error', 'c', 'C-error (variances of the willingness to pay)', 's', 'S-error (sample size)');
@@ -254,6 +266,9 @@ for p = 1:Mm.P
             signText, prior{p}, b(p));
     else
         s = sprintf('%s; prior %s', s, prior{p});
+    end
+    if ~isempty(Mm.pcov) && any(Mm.pcov.par == p & ~Mm.pcov.spread) && numel(Mm.pcov.par) > 1
+        s = sprintf('%s, correlated with the priors of other parameters (priorCovariance)', s);
     end
     if hi(p) > lo(p) && b(p) ~= 0 && strcmp(r.coding, 'linear') && ~isempty(attrs)
         s = sprintf('%s; from the lowest to the highest value utility changes by %+.3g', s, b(p) * (hi(p) - lo(p)));

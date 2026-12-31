@@ -49,6 +49,16 @@ for m = 1:C.M
         Mm.Pr = 0;
         Mm.rdist(Mm.rdist ~= 2) = 0;     % lognormal coefficients stay marked for dd_draws (their values) and dd_rowinfo (their parameters)
         Mm.sdist(:) = 0;
+        if ~isempty(Mm.pcov)
+            % correlated prior: only the means are left. They come first, so
+            % their part of the triangular factor is the factor of their block.
+            keep = ~Mm.pcov.spread;
+            Mm.pcov = struct('names', {Mm.pcov.names(keep)}, 'par', Mm.pcov.par(keep), 'spread', Mm.pcov.spread(keep), ...
+                'V', Mm.pcov.V(keep, keep), 'sd', Mm.pcov.sd(keep), 'L', Mm.pcov.L(keep, keep));
+            if ~any(keep)
+                Mm.pcov = [];
+            end
+        end
         Mm.xs = Mm.xs(1:Mm.P);
         Mm.isBayes = any(Mm.bdist > 0);
         if ~Mm.isBayes

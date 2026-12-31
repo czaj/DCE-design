@@ -1927,6 +1927,193 @@ clear clean9
 
 % ======================= 11. update of a design after a pilot ====================================
 % (checks of this feature go between this line and the next section)
+% ---- correlated Bayesian priors: model.priorCovariance
+plG = struct('name', 'wave1', 'alternatives', {{'a', 'b', 'sq'}}, 'rows', 24, 'blocks', 3);
+plG.attributes = struct('quality', [0 1 2], 'access', [0 1], 'cost', [0 10 20 30 40]);
+plG.altLevels = struct('a', struct('cost', [10 20 30 40]), 'b', struct('cost', [10 20 30 40]));
+plG.fixed.sq = struct('quality', 0, 'access', 0, 'cost', 0);
+plU = 'b_q.dummy*quality + b_acc*access + b_cost*cost';
+plG.model.utility = struct('a', plU, 'b', plU, 'sq', 'asc_sq');
+plG.model.priors = struct('b_q', [0.35 0.6], 'b_acc', 0.3, 'b_cost', -0.03, 'asc_sq', 0.2);
+plNames = {'b_q[1]', 'b_q[2]', 'b_acc', 'b_cost', 'asc_sq'};
+plSd = [0.11 0.137 0.09 0.0041 0.21];
+plR = [1 0.6 0.2 -0.3 0.1; 0.6 1 0.1 -0.2 0.3; 0.2 0.1 1 0.4 0; -0.3 -0.2 0.4 1 -0.5; 0.1 0.3 0 -0.5 1];
+plV = plR .* (plSd' * plSd);
+plC = plG;
+plC.model.priorCovariance = struct('names', {plNames([4 1 5 2 3])}, 'matrix', plV([4 1 5 2 3], [4 1 5 2 3]));   % any order of the names
+plO = dd_options(struct());
+Cc = dd_compile(plC);
+dc = dd_draws(Cc, 8192, 1, 3, plO.DrawType);
+errV = max(abs(cov(dc.B') - plV) ./ (plSd' * plSd), [], 'all');
+errM = max(abs(mean(dc.B, 2)' - [0.35 0.6 0.3 -0.03 0.2]) ./ plSd);
+T = add(T, 'pilot', 'priorCovariance: the prior draws have the given covariance matrix, and the priors as their means', errV < 0.01 && errM < 0.005, ...
+    sprintf('largest error of a covariance %.2g of the product of the standard deviations, of a mean %.2g standard deviations', errV, errM));
+plI = plG;                                   % the same standard deviations as independent normal priors
+plI.model.priors = struct('b_q', {{'N(0.35, 0.11)', 'N(0.6, 0.137)'}}, 'b_acc', 'N(0.3, 0.09)', 'b_cost', 'N(-0.03, 0.0041)', 'asc_sq', 'N(0.2, 0.21)');
+plD = plG;
+plD.model.priorCovariance = struct('names', {plNames}, 'matrix', diag(plSd.^2));
+plOld = dce_design(plG, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'BlockRestarts', 3);
+di = dd_draws(dd_compile(plI), 256, 1, 3, plO.DrawType);
+dd = dd_draws(dd_compile(plD), 256, 1, 3, plO.DrawType);
+ei = dce_evaluate(plI, plOld, 'Verbose', 0);
+ed = dce_evaluate(plD, plOld, 'Verbose', 0);
+ec = dce_evaluate(plC, plOld, 'Verbose', 0);
+T = add(T, 'pilot', 'A diagonal priorCovariance gives the draws and the D-error of independent normal priors, bit for bit; a specification without the field has no correlated prior', ...
+    isequal(di.B, dd.B) && isequal(ei.models.Derror, ed.models.Derror) && isequal(ei.models.bayes, ed.models.bayes) && isempty(dd_compile(plG).model.pcov) && ...
+    ec.models.Derror ~= ei.models.Derror && ec.models.DerrorFixed == ei.models.DerrorFixed, sprintf('D-error %.6f, with the correlations %.6f', ed.models.Derror, ec.models.Derror));
+ckc = dce_check(plC);
+T = add(T, 'pilot', 'dce_check shows the standard deviations of a correlated prior and says that it is correlated', ...
+    strcmp(ckc.models{1}.coefficients.Prior{4}, 'N(-0.03, 0.0041)') && contains(ckc.models{1}.reading{4}, 'correlated with the priors of other parameters') && ...
+    max(abs(ckc.models{1}.priorCorrelation.matrix - plR), [], 'all') < 1e-12, '');
+plBad = {struct('names', {plNames}, 'matrix', plV + triu(ones(5), 1) * 1e-4), ...                  % not symmetric
+    struct('names', {plNames}, 'matrix', (plR + 2 * (1 - eye(5))) .* (plSd' * plSd)), ...          % correlations above 1
+    struct('names', {[plNames(1:4) {'b_nothing'}]}, 'matrix', plV), ...                             % unknown name
+    struct('names', {plNames(1:4)}, 'matrix', plV), ...                                             % four names, five rows
+    struct('names', {{'b_q', 'b_acc'}}, 'matrix', eye(2)), ...                                      % a coded parameter has one coefficient per level
+    struct('names', {plNames}, 'matrix', plV - diag([0 0 0 0 1])), ...                              % negative variance
+    struct('names', {plNames})};                                                                    % no matrix
+okB = true;
+for i = 1:numel(plBad)
+    okB = okB && throws(@() dce_check(setfield(plG, 'model', setfield(plG.model, 'priorCovariance', plBad{i}))), 'dce:spec:priorCovariance'); %#ok<SFLD>
+end
+okB = okB && throws(@() dce_check(setfield(plI, 'model', setfield(plI.model, 'priorCovariance', struct('names', {plNames}, 'matrix', plV)))), 'dce:spec:priorCovariance'); %#ok<SFLD>
+T = add(T, 'pilot', 'priorCovariance: a matrix that is not symmetric or not positive semidefinite, unknown names, a wrong size and a second prior distribution are errors', okB, '');
+[plQ, plE] = eig(plR);
+plE(1, 1) = -1e-8;                           % indefinite by a rounding error
+plRn = plQ * plE * plQ';
+plRn = plRn ./ (sqrt(diag(plRn)) * sqrt(diag(plRn))');
+plN = plG;
+plN.model.priorCovariance = struct('names', {plNames}, 'matrix', ((plRn + plRn') / 2) .* (plSd' * plSd));
+Cn = dd_compile(plN);
+dn = dd_draws(Cn, 8192, 1, 3, plO.DrawType);
+T = add(T, 'pilot', 'A covariance matrix that is indefinite by a rounding error is replaced by the nearest valid one, with a note; the variances stay', ...
+    any(contains(Cn.notes, 'was not positive semidefinite, by a rounding error')) && max(abs(Cn.model.pcov.sd - plSd) ./ plSd) < 1e-12 && ...
+    max(abs(cov(dn.B') - plN.model.priorCovariance.matrix) ./ (plSd' * plSd), [], 'all') < 0.01, '');
+% a mixed logit: the spread of a random coefficient in the correlated prior; the multinomial-logit surrogate keeps the means
+plX = struct('alternatives', {{'a', 'b'}}, 'rows', 12, 'blocks', 3, 'dominance', false);
+plX.attributes = struct('x', [0 1 2], 'p', [1 2 3]);
+plVx = [0.0225 0.003 -0.004; 0.003 0.0064 0.002; -0.004 0.002 0.01];        % bx, bp, sd(bx)
+plX.model = struct('type', 'rppanel', 'utility', struct('a', 'bx*x + bp*p', 'b', 'bx*x + bp*p'), 'priors', struct('bx', 0.5, 'bp', -0.4), ...
+    'random', struct('bx', 'normal(0.4)'), 'priorCovariance', struct('names', {{'sd(bx)', 'bp', 'bx'}}, 'matrix', plVx([3 2 1], [3 2 1])));
+Cx = dd_compile(plX);
+dx = dd_draws(Cx, 4096, 4, 3, plO.DrawType);
+sx = sqrt(diag(plVx));
+Cm = dd_searchmodel(Cx, setfield(plO, 'PanelSurrogate', 'mnl')); %#ok<SFLD>
+dm = dd_draws(Cm, 4096, 4, 3, plO.DrawType);
+plXd = [0 1 1 2; 1 3 2 1; 2 2 0 3; 0 3 2 2; 1 1 0 2; 2 3 1 1; 0 2 1 3; 1 2 2 3; 2 1 0 1; 0 1 2 3; 1 3 0 2; 2 2 1 1];
+ex = dce_evaluate(plX, plXd, 'Blocks', repelem((1:3)', 4), 'Verbose', 0);
+T = add(T, 'pilot', 'priorCovariance over means and a spread (sd(name)) of a panel mixed logit; the multinomial-logit surrogate keeps the block of the means', ...
+    max(abs(cov([dx.B; dx.Sg]') - plVx) ./ (sx * sx'), [], 'all') < 0.02 && isequal(Cm.model.pcov.names, {'bx', 'bp'}) && ...
+    max(abs(cov(dm.B') - plVx(1:2, 1:2)) ./ (sx(1:2) * sx(1:2)'), [], 'all') < 0.02 && isfinite(ex.models.Derror) && ex.models.bayes.draws == 16, ...
+    sprintf('Bayesian D-error %.4f', ex.models.Derror));
+
+% ---- dce_update: priors from the estimates of a pilot, old design against new design
+plEst = struct('names', {{'Quality medium', 'Quality high', 'b_acc', 'minus cost in tens', 'ASC_SQ'}}, 'estimates', [0.15 1.05 0.55 0.5 -0.25], ...
+    'covariance', plV .* ([1 1 1 -10 1]' * [1 1 1 -10 1]), 'source', 'self-test');
+plMap = {'b_q[1]', 'Quality medium', 1; 'b_q[2]', 'Quality high', 1; 'b_cost', 'minus cost in tens', -0.1};
+up = dce_update(plG, plEst, plOld, 'Map', plMap, 'Restarts', 2, 'Kicks', 2, 'BlockRestarts', 3, 'Verbose', 0);
+upM = up.spec.model;
+T = add(T, 'pilot', 'dce_update: estimates matched to the coefficients by name (also without regard to case) and by a map with a scale; the specification holds them with their covariance', ...
+    isequal(upM.priors.b_q, [0.15 1.05]) && abs(upM.priors.b_cost + 0.05) < 1e-15 && upM.priors.asc_sq == -0.25 && isequal(upM.priorCovariance.names, plNames) && ...
+    max(abs(upM.priorCovariance.matrix - plV), [], 'all') < 1e-15 && isequal(up.coefficients.EstimateName', plEst.names) && up.correlated && strcmp(up.priors, 'bayesian'), '');
+reOld = dce_evaluate(up.spec, plOld.design, 'Verbose', 0);
+cu = up.comparison;
+T = add(T, 'pilot', 'dce_update: the old design is evaluated under the new priors, and the new design is no worse', ...
+    isequal(up.old.models.Derror, reOld.models.Derror) && up.new.objective <= up.old.objective && up.startUsed && up.new.checks.constraintsOK && ...
+    cu.DerrorOld == up.old.models.Derror && cu.DerrorNew == up.new.models.Derror && cu.respondentsNew == up.new.sampleSize.respondents, ...
+    sprintf('D-error %.5f -> %.5f%s', up.old.models.Derror, up.new.models.Derror, ternary(up.kept, ' (old cards kept)', '')));
+T = add(T, 'pilot', 'dce_update: the comparison over the prior draws uses the draws of the reported values (their mean is the Bayesian D-error)', ...
+    cu.draws.n == 2048 && abs(cu.draws.DerrorMeanOld / up.old.models.Derror - 1) < 1e-12 && abs(cu.draws.DerrorMeanNew / up.new.models.Derror - 1) < 1e-12 && ...
+    cu.draws.shareNewBetter >= 0 && cu.draws.shareNewBetter <= 1 && (up.kept || cu.draws.DerrorMeanNew < cu.draws.DerrorMeanOld) && cu.draws.ratioQ05 <= cu.draws.ratioMedian, ...
+    sprintf('new design better in %.0f%% of the draws, median ratio %.3f', 100 * cu.draws.shareNewBetter, cu.draws.ratioMedian));
+upJ = jsondecode(jsonencode(up.spec));
+T = add(T, 'pilot', 'dce_update: the updated specification survives JSON unchanged', ...
+    strcmp(dd_spechash(upJ), dd_spechash(jsondecode(jsonencode(upJ)))) && isequal(dce_evaluate(upJ, plOld.design, 'Verbose', 0).models.Derror, reOld.models.Derror), '');
+% fixed priors, standard errors only, a table, inline priors, partial updates
+plT = table({'b_q_1'; 'B_Q_2'; 'b_acc'; 'b_cost'; 'asc_sq'}, [0.15; 1.05; 0.55; -0.05; -0.25], plSd', 'VariableNames', {'Parameter', 'Estimate', 'Std. err.'});
+plGi = plG;
+plGi.model.utility.a = strrep(plU, 'b_cost', 'b_cost[-0.03]');
+plGi.model.priors = rmfield(plGi.model.priors, 'b_cost');
+uf = dce_update(plGi, plT, plOld, 'Priors', 'fixed', 'Restarts', 2, 'Kicks', 2, 'BlockRestarts', 3, 'Verbose', 0);
+ui = dce_update(plGi, plT, plOld, 'SEMultiplier', 2, 'Search', false, 'Verbose', 0);
+upp = dce_update(plG, struct('names', {{'b_q[1]', 'b_q[2]', 'b_cost', 'zzz'}}, 'estimates', [0.4 0.7 -0.03 9], 'se', [0.1 0.1 0.01 NaN]), plOld, 'Partial', true, 'Search', false, 'Verbose', 0);
+T = add(T, 'pilot', 'dce_update with fixed priors: numbers in the specification, no inline prior left, and still a comparison over draws of the estimates', ...
+    isequal(uf.spec.model.priors.b_q, [0.15 1.05]) && uf.spec.model.priors.b_cost == -0.05 && ~contains(uf.spec.model.utility.a, '[') && ~isfield(uf.spec.model, 'priorCovariance') && ...
+    isempty(uf.old.models.bayes) && uf.comparison.draws.n == 2048 && uf.new.objective <= uf.old.objective, sprintf('D-error %.5f -> %.5f', uf.old.models.Derror, uf.new.models.Derror));
+T = add(T, 'pilot', 'dce_update with standard errors only: independent normal priors, wider by SEMultiplier; Partial keeps the priors of coefficients without an estimate', ...
+    isequal(ui.spec.model.priors.b_q, {'N(0.15, 0.22)', 'N(1.05, 0.274)'}) && strcmp(ui.spec.model.priors.b_cost, 'N(-0.05, 0.0082)') && isempty(ui.new) && ~ui.correlated && ...
+    upp.spec.model.priors.b_acc == 0.3 && upp.spec.model.priors.asc_sq == 0.2 && strcmp(upp.spec.model.priors.b_cost, 'N(-0.03, 0.01)') && any(contains(upp.notes, 'no estimate for b_acc, asc_sq')) && any(contains(upp.notes, 'zzz')), '');
+% several models: the estimates of a multinomial logit as the means of the multinomial logit and of the mixed logit
+plM2 = rmfield(plX, 'model');
+plM2.models = {struct('name', 'MNL', 'type', 'mnl', 'utility', plX.model.utility, 'priors', plX.model.priors), ...
+    setfield(rmfield(plX.model, 'priorCovariance'), 'name', 'MXL')}; %#ok<SFLD>
+plE2 = struct('names', {{'bx', 'bp'}}, 'estimates', [0.62 -0.36], 'se', [0.1 0.05]);
+u2 = dce_update(plM2, plE2, plXd, 'Blocks', repelem((1:3)', 4), 'Model', {'MNL', 'MXL'}, 'Search', false, 'Verbose', 0);
+u1 = dce_update(plM2, plE2, plXd, 'Blocks', repelem((1:3)', 4), 'Search', false, 'Verbose', 0);
+T = add(T, 'pilot', 'dce_update with several models: the estimates become the priors of the models named in Model (by default of the first); spreads without an estimate are kept, with a note', ...
+    strcmp(u2.spec.models{1}.priors.bx, 'N(0.62, 0.1)') && strcmp(u2.spec.models{2}.priors.bp, 'N(-0.36, 0.05)') && strcmp(u2.spec.models{2}.random.bx, 'normal(0.4)') && ...
+    numel(u2.comparison) == 2 && height(u2.coefficients) == 5 && any(contains(u2.notes, 'no spread for sd(bx)')) && isequal(u2.models, {'MNL', 'MXL'}) && ...
+    u2.comparison(2).draws.n == 16 && strcmp(u1.spec.models{1}.priors.bp, 'N(-0.36, 0.05)') && u1.spec.models{2}.priors.bx == 0.5 && ~u1.comparison(2).updated, '');
+% the old cards are kept when nothing better exists, and are no start when they break the constraints under the new priors
+plS = struct('alternatives', {{'a', 'b'}}, 'rows', 4);
+plS.attributes = struct('x', [0 1], 'p', [1 2 3 4]);
+plS.model.utility = struct('a', 'bx*x + bp*p', 'b', 'bx*x + bp*p');
+plS.model.priors = struct('bx', 0.8, 'bp', -0.5);
+plBest = dce_design(plS, 'Verbose', 0, 'Method', 'exhaustive');
+uk = dce_update(plS, struct('names', {{'bx', 'bp'}}, 'estimates', [0.8 -0.5]), plBest, 'Verbose', 0, 'Restarts', 2, 'Kicks', 2);
+ux = dce_update(plS, struct('names', {{'bx', 'bp'}}, 'estimates', [-0.8 -0.5]), plBest, 'Verbose', 0, 'Restarts', 2, 'Kicks', 2);
+T = add(T, 'pilot', 'dce_update keeps the old cards when the search finds nothing better, and does not start from cards that break the constraints under the new priors', ...
+    uk.kept && isequal(uk.new.levels, plBest.levels) && ~isempty(uk.searched) && strcmp(uk.priors, 'fixed') && ...
+    ~ux.startUsed && ~ux.kept && ~ux.old.checks.constraintsOK && ux.new.checks.constraintsOK && any(contains(ux.notes, 'does not satisfy the specification')), '');
+% errors
+plE5 = @(b, extra) struct('names', {[plNames extra]}, 'estimates', [b 9 * ones(1, numel(extra))], 'se', [plSd ones(1, numel(extra))]);
+plB = [0.4 0.7 0.2 -0.03 0.3];
+okE = throws(@() dce_update(plG, plEst, plOld, 'Verbose', 0, 'Map', plMap(1:2, :)), 'dce:update:missing') && ...
+    throws(@() dce_update(plG, plE5(plB, {'b_other'}), [], 'Verbose', 0), 'dce:update:unknown') && ...
+    throws(@() dce_update(plG, plE5([0.4 0.7 0.2 -3 0.3], {}), [], 'Verbose', 0), 'dce:update:unit') && ...
+    throws(@() dce_update(plG, struct('names', {plNames}, 'estimates', plB), [], 'Priors', 'bayesian', 'Verbose', 0), 'dce:update:se') && ...
+    throws(@() dce_update(plG, struct('names', {plNames}, 'estimates', plB(1:4)), [], 'Verbose', 0), 'dce:update:estimates') && ...
+    throws(@() dce_update(plG, fullfile(tmp, 'no_estimates.json'), [], 'Verbose', 0), 'dce:update:estimates') && ...
+    throws(@() dce_update(plG, struct('names', {plNames}, 'estimates', plB, 'covariance', (plR + 2 * (1 - eye(5))) .* (plSd' * plSd)), [], 'Verbose', 0), 'dce:update:estimates') && ...
+    throws(@() dce_update(plG, plE5(plB, {}), [], 'Model', 'MXL', 'Verbose', 0), 'dce:update:model') && ...
+    throws(@() dce_update(plG, plE5(plB, {}), [], 'Map', {'b_nothing', 'asc_sq'}, 'Verbose', 0), 'dce:update:map') && ...
+    throws(@() dce_update(setfield(plG, 'type', 'orthogonal'), plE5(plB, {}), [], 'Verbose', 0), 'dce:update:type') && ...
+    throws(@() dce_update(plG, plE5(plB, {}), [], 'Restartz', 3, 'Verbose', 0), 'dce:options:unknown'); %#ok<SFLD>
+T = add(T, 'pilot', 'dce_update: missing and unknown names, an estimate in an impossible unit, Bayesian priors without standard errors, unreadable estimates, an unknown model and a bad map are errors', okE, '');
+% a result of the estimation package DCE: multinomial logit, and mixed logit with uncorrelated coefficients
+plRes = struct('bhat', [0.15 1.05 0.55 0.5 -0.25]', 'ihess', plEst.covariance, 'std', sqrt(diag(plEst.covariance)), ...
+    'EstimOpt', struct('NVarA', 5, 'NamesA', {plEst.names'}, 'WTP_space', 0, 'NVarM', 0, 'NVarS', 0, 'NVarNLT', 0, 'NP', 120));
+ur = dce_update(plG, struct('MNL0', struct('bhat', 1, 'EstimOpt', struct()), 'MNL', plRes), plOld, 'Map', plMap, 'Search', false, 'Verbose', 0);
+plResW = plRes;
+plResW.EstimOpt.WTP_space = 1;
+plXs = rmfield(plX, 'model');
+plXs.model = rmfield(plX.model, 'priorCovariance');
+plMx = struct('bhat', [0.62 0.36 -0.5 0]', 'ihess', diag([0.1 0.02 0.12 1].^2), 'EstimOpt', struct('NVarA', 2, 'NamesA', {{'x'; 'minus price'}}, 'Dist', [0; -1], 'FullCov', 0));
+um = dce_update(plXs, plMx, [], 'Map', {'bx', 'x', 1; 'bp', 'minus price', -1; 'sd(bx)', 'sd(x)', 1}, 'Search', false, 'Verbose', 0);
+T = add(T, 'pilot', 'dce_update reads results of the package DCE (MNL; MXL with uncorrelated coefficients: a negative standard deviation is its absolute value); WTP space is an error', ...
+    isequal(ur.spec.model.priors, up.spec.model.priors) && max(abs(ur.spec.model.priorCovariance.matrix - plV), [], 'all') < 1e-15 && ur.estimates.respondents == 120 && ...
+    throws(@() dce_update(plG, plResW, [], 'Map', plMap, 'Verbose', 0), 'dce:update:results') && ...
+    um.spec.model.priors.bx == 0.62 && um.spec.model.priors.bp == -0.36 && strcmp(um.spec.model.random.bx, 'normal(0.5)') && ...
+    isequal(um.spec.model.priorCovariance.names, {'bx', 'bp', 'sd(bx)'}) && max(abs(diag(um.spec.model.priorCovariance.matrix)' - [0.1 0.02 0.12].^2)) < 1e-15, '');
+% files and the command line
+plEst.map = struct('coefficient', {'b_q[1]', 'b_q[2]', 'b_cost'}, 'estimate', {'Quality medium', 'Quality high', 'minus cost in tens'}, 'scale', {1, 1, -0.1});
+fid = fopen(fullfile(tmp, 'pilot_estimates.json'), 'w'); fprintf(fid, '%s', jsonencode(plEst)); fclose(fid);
+fid = fopen(fullfile(tmp, 'pilot_spec.json'), 'w'); fprintf(fid, '%s', jsonencode(plG)); fclose(fid);
+writetable(plOld.design, fullfile(tmp, 'pilot_design.csv'));
+txt = evalc('su = dce_cli(fullfile(tmp, ''pilot_spec.json''), fullfile(tmp, ''update''), ''Update'', fullfile(tmp, ''pilot_estimates.json''), ''Start'', fullfile(tmp, ''pilot_design.csv''), ''Restarts'', 2, ''Kicks'', 2, ''BlockRestarts'', 3);');
+lines = splitlines(strtrim(txt));
+ju = jsondecode(extractAfter(char(lines(end)), 'DCE_RESULT '));
+T = add(T, 'pilot', 'dce_cli with Update and Start: the same design as dce_update, the comparison in DCE_RESULT, the updated specification and the summary as files', ...
+    ju.ok && isequal(readmatrix(su.files.design), up.new.design{:, :}) && abs(ju.update.comparison.DerrorOld - up.old.models.Derror) < 1e-12 && ...
+    abs(ju.update.comparison.draws.shareNewBetter - cu.draws.shareNewBetter) < 1e-12 && numel(ju.update.coefficients) == 5 && islogical(ju.update.oldDesignKept) && ...
+    isfile(su.files.spec) && isfile(su.files.update) && strcmp(dce_check(su.files.spec).specHash, dd_spechash(up.spec)) && ...
+    contains(fileread(su.files.update), 'old design') && startsWith(lines{1}, 'Updated specification saved to: ') && startsWith(lines{end - 1}, 'Results saved to: '), '');
+fclose(fopen(fullfile(tmp, 'update', 'second_spec.json'), 'w'));
+plF = {fullfile(tmp, 'pilot_spec.json'), fullfile(tmp, 'pilot_estimates.json'), fullfile(tmp, 'update')};
+txt = evalc(['e1 = throws(@() dce_cli(plF{1}, plF{3}, ''Name'', ''first'', ''Priors'', ''fixed''), ''dce:options:value''); ' ...
+    'e2 = throws(@() dce_cli(plF{1}, plF{3}, ''Name'', ''second'', ''Update'', plF{2}), ''dce:export:exists''); ' ...
+    'e3 = throws(@() dce_cli(plF{1}, plF{3}, ''Name'', ''third'', ''Update'', plF{2}, ''Start'', fullfile(tmp, ''no.csv'')), ''dce:design:file'');']); %#ok<NASGU>
+T = add(T, 'pilot', 'dce_cli: an option of the update without Update, an existing file of an earlier update and an old design that is not there are errors', e1 && e2 && e3, '');
 
 
 % ======================= 12. speed of the search =================================================
