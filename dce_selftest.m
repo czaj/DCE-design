@@ -1537,6 +1537,195 @@ T = add(T, 'dominance', 'A status quo with a constant only is compared at its fi
 
 % ======================= 10. simulation of the survey with a mixed logit =========================
 % (checks of this feature go between this line and the next section)
+% the simulated log-likelihood against a direct computation, and its analytic gradient against
+% numerical derivatives: four distributions, a panel in two blocks of unequal size, and a cross-section
+sx = struct('alternatives', {{'a', 'b', 'sq'}}, 'rows', 12, 'blocks', 2, 'balance', 'none', 'dominance', false);
+sx.attributes = struct('x', [0 1 2], 'q', [0 1], 'cost', [1 2 3]);
+ux = 'b_x*x + b_q*q + b_c*cost';
+sx.model = struct('type', 'rppanel', 'utility', struct('a', ux, 'b', ux, 'sq', 'asc'), ...
+    'priors', struct('b_x', 0.5, 'b_q', 0.4, 'b_c', log(0.6), 'asc', 0.3), ...
+    'random', struct('b_x', 'normal(0.4)', 'b_q', 'uniform(0.5)', 'b_c', '-lognormal(0.5)', 'asc', 'triangular(0.6)'));
+rsx = RandStream('mt19937ar', 'Seed', 3);
+Vx = [randi(rsx, 3, 12, 1) - 1, randi(rsx, 2, 12, 1) - 1, randi(rsx, 3, 12, 1), randi(rsx, 3, 12, 1) - 1, randi(rsx, 2, 12, 1) - 1, randi(rsx, 3, 12, 1)];
+bx = repelem([1; 2], [7; 5]);
+Cx = dd_compile(sx, true, [7; 5]);
+Mq = Cx.model(1);
+Xx = dd_X(Mq, dd_tolevels(Cx, Vx, 'The design'));
+nx = [21; 13];
+Kx = dd_mxlsetup(Cx, 1, Xx, bx, nx, 64, 1, 'sobol', 4);
+Yx = {randi(rsx, 3, 7, 21), randi(rsx, 3, 5, 13)};
+Wx = {randi(rsx, 3, 1, 21), randi(rsx, 3, 1, 13)};         % respondents counted one to three times
+thx = [Mq.b0; Mq.s0(Mq.ridx)] .* (1 + 0.1 * randn(rsx, Mq.Pt, 1));
+hx = 1e-6;
+% the log-likelihood of every respondent at thx and at thx +- hx in every parameter, computed sequence by sequence
+lx = zeros(sum(nx), 2 * Mq.Pt + 1);
+for c = 1:2 * Mq.Pt + 1
+    tc = thx;
+    if c > 1
+        tc(ceil((c - 1) / 2)) = tc(ceil((c - 1) / 2)) + hx * (2 * mod(c, 2) - 1);
+    end
+    i0 = 0;
+    for b = 1:2
+        rowsB = find(bx == b);
+        for i = 1:nx(b)
+            pd = softmaxP(Xx(:, :, rowsB), betas(Mq, tc, Kx.eta(:, :, mod(i - 1, 4) + 1)));      % J-by-1-by-T-by-draws
+            L = 1;
+            for t = 1:numel(rowsB)
+                L = L .* pd(Yx{b}(t, i), 1, t, :);
+            end
+            lx(i0 + i, c) = log(mean(L));
+        end
+        i0 = i0 + nx(b);
+    end
+end
+[llx, gx, Bx, essx] = dd_mxlloglik(Mq, Kx, Yx, thx);
+[llw, gw, Bw] = dd_mxlloglik(Mq, Kx, Yx, thx, Wx);
+Sx = (lx(:, 3:2:end) - lx(:, 2:2:end)) / (2 * hx);            % numerical scores of the respondents
+wx = [Wx{:}]';
+T = add(T, 'simulate', 'Simulated log-likelihood of the panel mixed logit (four distributions, 4 sets of draws) = direct computation by respondent', ...
+    abs(llx - sum(lx(:, 1))) < 1e-9 * abs(llx) && abs(llw - wx' * lx(:, 1)) < 1e-9 * abs(llw) && Kx.sets == 4 && essx > 1 && essx < 64, ...
+    sprintf('%.6f, %.0f effective draws of 64', llx, essx));
+eg = max(abs(gx - sum(Sx, 1)') ./ max(abs(gx), 1));
+T = add(T, 'simulate', 'Its analytic gradient and the outer product of the scores = numerical derivatives, also with weights', ...
+    eg < 1e-6 && relErr(Bx, Sx' * Sx) < 1e-6 && max(abs(gw - Sx' * wx) ./ max(abs(gw), 1)) < 1e-6 && relErr(Bw, Sx' * (wx .* Sx)) < 1e-6, ...
+    sprintf('rel. errors %.1e, %.1e', eg, relErr(Bx, Sx' * Sx)));
+Cr = Cx;
+Cr.model(1).type = 'rp';
+Mr = Cr.model(1);
+Kr = dd_mxlsetup(Cr, 1, Xx, bx, nx, 200, 1, 'sobol');
+cx = randi(rsx, 30, 3, 12);
+[llr, gr, Br] = dd_mxlloglik(Mr, Kr, cx, thx);
+gnr = zeros(Mr.Pt, 1);
+lr0 = 0;
+for c = 1:2 * Mr.Pt + 1
+    tc = thx;
+    if c > 1
+        tc(ceil((c - 1) / 2)) = tc(ceil((c - 1) / 2)) + hx * (2 * mod(c, 2) - 1);
+    end
+    lc = sum(cx .* log(reshape(mean(softmaxP(Xx, betas(Mr, tc, Kr.eta)), 4), 3, 12)), 'all');
+    if c == 1
+        lr0 = lc;
+    else
+        gnr(ceil((c - 1) / 2)) = gnr(ceil((c - 1) / 2)) + (2 * mod(c, 2) - 1) * lc / (2 * hx);
+    end
+end
+er = max(abs(gr - gnr) ./ max(abs(gr), 1));
+T = add(T, 'simulate', 'The same for the cross-sectional mixed logit', ...
+    abs(llr - lr0) < 1e-9 * abs(llr) && er < 1e-6 && all(eig(Br) > 0), sprintf('rel. error of the gradient %.1e', er));
+
+% dce_simulate with the mixed logit estimated: a panel of 6 tasks in each of 3 blocks, two random coefficients
+sm = struct('alternatives', {{'a', 'b', 'sq'}}, 'rows', 18, 'blocks', 3, 'balance', 'none', 'dominance', false);
+sm.attributes = struct('quality', [0 1 2], 'access', [0 1], 'cost', [0 10 20 30 40]);
+sm.altLevels = struct('a', struct('cost', [10 20 30 40]), 'b', struct('cost', [10 20 30 40]));
+sm.fixed.sq = struct('quality', 0, 'access', 0, 'cost', 0);
+um = 'b_q*quality + b_acc*access + b_cost*cost';
+sm.model = struct('type', 'rppanel', 'utility', struct('a', um, 'b', um, 'sq', 'asc_sq'), ...
+    'priors', struct('b_q', 0.6, 'b_acc', 0.5, 'b_cost', -0.04, 'asc_sq', 0.3), 'random', struct('b_q', 'normal(0.8)', 'b_acc', 'normal(1.0)'));
+rsq = RandStream('mt19937ar', 'Seed', 10);
+Vm = [randi(rsq, 3, 18, 1) - 1, randi(rsq, 2, 18, 1) - 1, 10 * randi(rsq, 4, 18, 1), randi(rsq, 3, 18, 1) - 1, randi(rsq, 2, 18, 1) - 1, 10 * randi(rsq, 4, 18, 1)];
+rm = dce_evaluate(sm, Vm, 'Blocks', repelem((1:3)', 6), 'Verbose', 0);
+% one large sample, twice: the estimates are at the true values within their standard errors, and both starts find the same maximum
+ml = dce_simulate(rm, 'Respondents', 3000, 'Replications', 2, 'Estimate', 'mxl', 'Draws', 500, 'Seed', 2, 'Verbose', 0);
+ms = dce_simulate(rm, 'Respondents', 3000, 'Replications', 2, 'Estimate', 'mxl', 'Draws', 500, 'Seed', 2, 'StartValues', 'mnl', 'Verbose', 0);
+zl = abs(ml.estimation.estimates - ml.parameters.Truth) ./ ml.estimation.standardErrors;
+T = add(T, 'simulate', 'dce_simulate with Estimate ''mxl'': maximum simulated likelihood recovers means and spreads on a sample of 3000 respondents', ...
+    ml.converged == 1 && strcmp(ml.estimated, 'mxl') && isequal(ml.parameters.Parameter', rm.models.parameters') && all(zl < 3.5, 'all') && ...
+    all(abs(ml.estimation.estimates ./ ml.parameters.Truth - 1) < 0.25, 'all') && ml.estimation.drawSets == 8, sprintf('largest deviation %.2f standard errors', max(zl, [], 'all')));
+dl = max(abs(ms.estimation.estimates - ml.estimation.estimates) ./ ml.estimation.standardErrors, [], 'all');
+T = add(T, 'simulate', 'Starting from the multinomial logit instead of the true values gives the same estimates and standard errors', ...
+    ms.converged == 1 && dl < 1e-3 && max(abs(ms.estimation.standardErrors ./ ml.estimation.standardErrors - 1), [], 'all') < 1e-3 && ...
+    strcmp(ms.estimation.startValues, 'mnl'), sprintf('%.1e standard errors apart', dl));
+rtm = ml.parameters.MeanSE ./ ml.parameters.PredictedSE;
+T = add(T, 'simulate', 'Predicted standard errors of the mixed logit = those of dce_evaluate for the respondents per block; observed-Hessian standard errors agree with them', ...
+    max(abs(ml.parameters.PredictedSE ./ (rm.models.se / sqrt(1000)) - 1)) < 1e-9 && all(abs(rtm - 1) < 0.1), sprintf('MeanSE / PredictedSE %.3f-%.3f', min(rtm), max(rtm)));
+% reproducible, and the default is still the multinomial logit
+m1 = dce_simulate(rm, 'Respondents', 150, 'Replications', 4, 'Estimate', 'auto', 'Draws', 100, 'Cost', 'b_cost', 'Verbose', 0);
+m2 = dce_simulate(rm, 'Respondents', 150, 'Replications', 4, 'Estimate', 'mxl', 'Draws', 100, 'Cost', 'b_cost', 'Parallel', false, 'Verbose', 0);
+m3 = dce_simulate(rm, 'Respondents', 150, 'Replications', 4, 'Estimate', 'mxl', 'Draws', 200, 'Cost', 'b_cost', 'Verbose', 0);
+T = add(T, 'simulate', 'Estimate ''mxl'': the same call gives the same result, ''auto'' takes the type of the model, other draws give slightly other estimates', ...
+    isequaln(m1.parameters, m2.parameters) && isequaln(m1.wtp, m2.wtp) && isequaln(m1.estimation.estimates, m2.estimation.estimates) && ...
+    ~isequal(m1.parameters.MeanEstimate, m3.parameters.MeanEstimate) && max(abs(m1.parameters.MeanEstimate - m3.parameters.MeanEstimate) ./ m1.parameters.MeanSE) < 0.3 && ...
+    m1.estimation.draws == 100 && m1.estimation.drawSets == 1 && height(m1.wtp) == 2 && abs(m1.wtp.Truth(1) - 15) < 1e-12, '');
+sn = sm;
+sn.model = rmfield(sm.model, 'random');
+sn.model.type = 'mnl';
+d0 = dce_simulate(rm, 'Respondents', 150, 'Replications', 4, 'Cost', 'b_cost', 'Verbose', 0);
+d1 = dce_simulate(rm, 'Respondents', 150, 'Replications', 4, 'Cost', 'b_cost', 'Estimate', 'mnl', 'Verbose', 0);
+dA = dce_simulate(sn, rm.design, 'Respondents', 150, 'Replications', 4, 'Estimate', 'auto', 'Verbose', 0);
+dM = dce_simulate(sn, rm.design, 'Respondents', 150, 'Replications', 4, 'Verbose', 0);
+T = add(T, 'simulate', 'Without Estimate the multinomial logit is estimated, with the numbers of version 0.5.0; ''auto'' on a multinomial logit is the same', ...
+    isequaln(d0, d1) && strcmp(d0.estimated, 'mnl') && height(d0.parameters) == 4 && all(isnan(d0.parameters.Coverage)) && ~isfield(d0, 'estimation') && ...
+    isequaln(dA, dM) && strcmp(dA.estimated, 'mnl') && max(abs(d0.parameters.MeanEstimate - [0.54427678202315266; 0.51553643680194072; -0.035206845707576206; 0.43178465789297649])) < 1e-12 && ...
+    max(abs(dM.parameters.MeanEstimate - [0.65726284411280655; 0.50746115519822488; -0.04160672706273788; 0.33728619319313191])) < 1e-12, ...
+    sprintf('%.15g ', d0.parameters.MeanEstimate));
+% options that do not fit
+T = add(T, 'simulate', 'Estimate, Draws, StartValues and Parallel with values or combinations that do not fit are errors', ...
+    throws(@() dce_simulate(rm, 'Estimate', 'probit', 'Verbose', 0), 'dce:simulate:estimate') && ...
+    throws(@() dce_simulate(sn, rm.design, 'Estimate', 'mxl', 'Verbose', 0), 'dce:simulate:estimate') && ...
+    throws(@() dce_simulate(rm, 'Draws', 200, 'Verbose', 0), 'dce:simulate:estimate') && ...
+    throws(@() dce_simulate(rm, 'StartValues', 'mnl', 'Verbose', 0), 'dce:simulate:estimate') && ...
+    throws(@() dce_simulate(rm, 'Estimate', 'mxl', 'Draws', 8, 'Verbose', 0), 'dce:simulate:draws') && ...
+    throws(@() dce_simulate(rm, 'Estimate', 'mxl', 'Draws', 'many', 'Verbose', 0), 'dce:simulate:draws') && ...
+    throws(@() dce_simulate(rm, 'Estimate', 'mxl', 'StartValues', 'zero', 'Verbose', 0), 'dce:simulate:start') && ...
+    throws(@() dce_simulate(rm, 'Estimate', 'mxl', 'Parallel', 'yes', 'Verbose', 0), 'dce:simulate:parallel'), '');
+sc10 = sm;
+sc10.model.random = struct('b_q', 'normal(0.8)', 'b_cost', 'normal(0.01)');
+T = add(T, 'simulate', 'Estimate ''mxl'' with a random cost coefficient: Cost is an error that says why', ...
+    throws(@() dce_simulate(sc10, rm.design, 'Estimate', 'mxl', 'Cost', 'b_cost', 'Verbose', 0), 'dce:simulate:cost'), '');
+% the estimator on its own: choices drawn here, the search started at the truth and with all spreads at zero,
+% where the likelihood has a stationary point that is no maximum
+Cm = dd_compile(rm.spec, true, [6; 6; 6]);
+Mz = Cm.model(1);
+Xz = dd_X(Mz, rm.levels);
+nz = [400; 400; 400];
+Yz = cell(1, 3);
+for b = 1:3
+    Bz = dd_betas(Mz, Mz.b0, Mz.s0(Mz.ridx), randn(rsq, Mz.Pr, nz(b)));
+    Uz = reshape(pagemtimes(Xz(:, :, rm.blocks == b), reshape(Bz, Mz.P, 1, 1, [])), 3, 6, []);
+    [~, yz] = max(Uz - log(-log(rand(rsq, 3, 6, nz(b)))), [], 1);
+    Yz{b} = reshape(yz, 6, nz(b));
+end
+Kz = dd_mxlsetup(Cm, 1, Xz, rm.blocks, nz, 500, 1, 'sobol');
+thT = [Mz.b0; Mz.s0(Mz.ridx)];
+[th1, V1, ok1, f1] = dd_mxlfit(Mz, Kz, Yz, thT);
+[th2, ~, ok2, f2] = dd_mxlfit(Mz, Kz, Yz, [Mz.b0; 0; 0]);
+[~, gz] = dd_mxlloglik(Mz, Kz, Yz, th1);
+T = add(T, 'simulate', 'dd_mxlfit: zero gradient and a positive definite Hessian at the estimates; started with the spreads at zero it finds the same maximum', ...
+    ok1 && ok2 && isempty(f1.reason) && max(abs(gz) .* sqrt(diag(V1))) < 1e-3 && all(eig(V1) > 0) && max(abs(abs(th2) - abs(th1)) ./ sqrt(diag(V1))) < 1e-3 && ...
+    abs(f1.loglik - f2.loglik) < 1e-6 && all(abs(th1 - thT) < 4 * sqrt(diag(V1))), ...
+    sprintf('%d and %d evaluations of the likelihood, %.1e standard errors apart', f1.evaluations, f2.evaluations, max(abs(abs(th2) - abs(th1)) ./ sqrt(diag(V1)))));
+% Halton draws (what the toolbox uses without the Statistics and Machine Learning Toolbox)
+mh = dce_simulate(setfield(sm, 'search', struct('DrawType', 'halton')), rm.design, 'Respondents', 150, 'Replications', 4, 'Estimate', 'mxl', 'Draws', 200, 'Verbose', 0); %#ok<SFLD>
+T = add(T, 'simulate', 'Estimate ''mxl'' with Halton draws: estimated, and close to the estimates with Sobol draws', ...
+    strcmp(mh.estimation.drawType, 'halton') && mh.converged == 1 && max(abs(mh.estimation.estimates - m3.estimation.estimates) ./ m3.estimation.standardErrors, [], 'all') < 0.5, ...
+    sprintf('at most %.2f standard errors apart', max(abs(mh.estimation.estimates - m3.estimation.estimates) ./ m3.estimation.standardErrors, [], 'all')));
+% few respondents and weak heterogeneity: what could not be estimated and the spreads at zero are reported
+sw = sm;
+sw.model.random = struct('b_q', 'normal(0.3)', 'b_acc', 'normal(0.4)');
+fs = dce_simulate(sw, rm.design, 'Respondents', 30, 'Replications', 30, 'Estimate', 'mxl', 'Draws', 200, 'Seed', 3, 'Verbose', 0);
+nf = sum(cell2mat(struct2cell(fs.estimation.failures)));
+T = add(T, 'simulate', 'Few respondents and weak heterogeneity: the share estimated, the reasons and the spreads at zero are reported', ...
+    fs.successfulFits + nf == 30 && fs.converged == fs.successfulFits / 30 && all(fs.estimation.spreadAtZero.Share > 0.05) && ...
+    any(contains(fs.notes, 'Spreads estimated at zero')) && any(contains(fs.notes, 'power is below 80%')) && ...
+    all(sum(isnan(fs.estimation.estimates), 2) == 30 - fs.successfulFits), ...
+    sprintf('%d of 30 estimated, at zero %.0f%% and %.0f%%', fs.successfulFits, 100 * fs.estimation.spreadAtZero.Share));
+% the options through dce_cli
+fm = fullfile(tmp, 'mxl.json');
+fid = fopen(fm, 'w'); fprintf(fid, '%s', jsonencode(sm)); fclose(fid);
+writetable(rm.design, fullfile(tmp, 'mxl_design.csv'));
+txt = evalc(['sc = dce_cli(fm, fullfile(tmp, ''mxl''), ''Evaluate'', fullfile(tmp, ''mxl_design.csv''), ''Simulate'', true, ''Estimate'', ''mxl'', ' ...
+    '''Respondents'', 150, ''Replications'', 3, ''Draws'', 100, ''StartValues'', ''mnl'', ''Cost'', ''b_cost'');']);
+T = add(T, 'simulate', 'dce_cli passes Estimate, Draws and StartValues to the simulation, and DCE_RESULT says which model was estimated', ...
+    contains(txt, '"estimated":"mxl"') && strcmp(sc.simulation.estimated, 'mxl') && numel(sc.simulation.parameters) == 6 && sc.simulation.estimation.draws == 100 && ...
+    strcmp(sc.simulation.estimation.startValues, 'mnl') && numel(sc.simulation.wtp) == 2 && ...
+    throws(@() dce_cli(fm, fullfile(tmp, 'mxl2'), 'Evaluate', fullfile(tmp, 'mxl_design.csv'), 'Estimate', 'mxl'), 'dce:options:value'), '');
+if ~quick
+    mc = dce_simulate(rm, 'Respondents', 300, 'Replications', 60, 'Estimate', 'mxl', 'Draws', 500, 'Seed', 4, 'Verbose', 0);
+    rt = mc.parameters.EmpiricalSD ./ mc.parameters.PredictedSE;
+    zb = abs(mc.parameters.MeanEstimate - mc.parameters.Truth) ./ (mc.parameters.EmpiricalSD / sqrt(60));
+    T = add(T, 'monte carlo', 'Panel mixed logit estimated on 60 simulated surveys of 300 respondents: estimates centred, spread as the panel information predicts', ...
+        mc.converged == 1 && all(rt > 0.7 & rt < 1.4) && all(zb < 4) && all(mc.parameters.Coverage > 0.85), sprintf('SD ratios %.2f-%.2f', min(rt), max(rt)));
+end
 
 
 % ======================= 11. update of a design after a pilot ====================================

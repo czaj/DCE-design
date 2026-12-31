@@ -22,9 +22,11 @@ function summary = dce_cli(specFile, outFolder, varargin)
 %   design (.csv, .xlsx or .ngd) instead of searching.
 %
 %   DCE_CLI(..., 'Simulate', true) also simulates the survey with dce_simulate
-%   (options 'Respondents', 'Replications', 'Cost') and puts the result under
-%   simulation: for every coefficient the bias, standard error and power, and
-%   with 'Cost' the willingness to pay.
+%   (options 'Respondents', 'Replications', 'Cost', 'Estimate', 'Draws',
+%   'StartValues') and puts the result under simulation: which model was
+%   estimated ('mnl', or 'mxl' with 'Estimate', 'mxl': the mixed logit of the
+%   specification itself), for every parameter the bias, standard error and
+%   power, and with 'Cost' the willingness to pay.
 %
 %   DCE_CLI(specFile, '', 'Check', true) only checks the specification (see
 %   dce_check) and writes nothing. DCE_RESULT then holds how the specification
@@ -46,6 +48,7 @@ try
     evalFile = '';
     simulate = false;
     simArgs = {};
+    simPar = {};
     checkOnly = false;
     exportArgs = {};
     given = struct('name', '', 'overwrite', false);
@@ -72,9 +75,11 @@ try
                 end
                 simulate = logical(simulate);
                 keep([i i + 1]) = false;
-            case {'respondents', 'replications', 'cost'}
+            case {'respondents', 'replications', 'cost', 'estimate', 'draws', 'startvalues'}
                 simArgs = [simArgs varargin(i:i + 1)]; %#ok<AGROW>
                 keep([i i + 1]) = false;
+            case 'parallel'
+                simPar = varargin(i:i + 1);      % for the search and for the simulation
             case {'name', 'overwrite'}
                 exportArgs = [exportArgs varargin(i:i + 1)]; %#ok<AGROW>
                 given.(lower(char(varargin{i}))) = varargin{i + 1};
@@ -87,7 +92,7 @@ try
     end
     spec = dd_readspec(specFile);
     if ~simulate && ~isempty(simArgs)
-        error('dce:options:value', 'Respondents, Replications and Cost require Simulate=true.');
+        error('dce:options:value', 'Respondents, Replications, Cost, Estimate, Draws and StartValues require Simulate=true.');
     end
     if checkOnly
         if simulate || ~isempty(evalFile) || ~isempty(args) || ~isempty(exportArgs)
@@ -117,7 +122,7 @@ try
         r = dce_evaluate(spec, evalFile, 'Verbose', 0, args{:});
     end
     if simulate
-        sim = dce_simulate(r, simArgs{:}, 'Verbose', 0);
+        sim = dce_simulate(r, simArgs{:}, simPar{:}, 'Verbose', 0);
     end
     files = dce_export(r, outFolder, exportArgs{:});
     summary = struct('ok', true, 'name', r.name, 'rows', r.rows, 'blocks', max(r.blocks), ...
@@ -142,7 +147,7 @@ try
         summary.construction = r.search.construction;
     end
     if simulate
-        summary.simulation = struct('model', sim.model, 'respondents', sim.respondents, 'replications', sim.replications, ...
+        summary.simulation = struct('model', sim.model, 'estimated', sim.estimated, 'respondents', sim.respondents, 'replications', sim.replications, ...
             'converged', sim.converged, 'parameters', table2struct(sim.parameters), 'wtp', table2struct(sim.wtp), 'notes', {sim.notes});
     end
     if simulate
@@ -151,6 +156,11 @@ try
     end
     if simulate && isfield(sim, 'costNotNegative')
         summary.simulation.costNotNegative = sim.costNotNegative;
+    end
+    if simulate && isfield(sim, 'estimation')
+        e = sim.estimation;
+        summary.simulation.estimation = struct('method', e.method, 'draws', e.draws, 'drawSets', e.drawSets, 'drawType', e.drawType, ...
+            'startValues', e.startValues, 'effectiveDraws', e.effectiveDraws, 'failures', e.failures, 'spreadAtZero', table2struct(e.spreadAtZero));
     end
     if ~isempty(r.blocking)
         summary.blockBalancePsi = r.blocking.Psi;
