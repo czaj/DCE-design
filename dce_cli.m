@@ -21,6 +21,18 @@ function summary = dce_cli(specFile, outFolder, varargin)
 %   DCE_CLI(specFile, outFolder, 'Evaluate', designFile) evaluates an existing
 %   design (.csv, .xlsx or .ngd) instead of searching.
 %
+%   DCE_CLI(specFile, outFolder, 'Update', estimatesFile, 'Start', designFile)
+%   updates a design after a pilot (see dce_update): the estimates in
+%   estimatesFile (.json, .csv, .xlsx or .mat) become the priors, the old
+%   design in designFile is evaluated under them, and a new design is searched
+%   with the old cards as one of the starts. The files written are those of
+%   the new design (of the old one when the search finds nothing better), with
+%   <name>_spec.json, the updated specification, and <name>_update.txt, the
+%   summary of dce_update; DCE_RESULT has the field update with the priors
+%   before and after and the comparison of the two designs. The options
+%   'Model', 'Priors', 'SEMultiplier', 'Correlated', 'Map', 'Partial',
+%   'MaxEffect', 'Field' and 'Search' are those of dce_update.
+%
 %   DCE_CLI(..., 'Simulate', true) also simulates the survey with dce_simulate
 %   (options 'Respondents', 'Replications', 'Cost') and puts the result under
 %   simulation: for every coefficient the bias, standard error and power, and
@@ -48,6 +60,9 @@ try
     simArgs = {};
     checkOnly = false;
     exportArgs = {};
+    updFile = [];
+    updArgs = {};
+    oldDesign = [];
     given = struct('name', '', 'overwrite', false);
     keep = true(1, numel(varargin));
     for i = 1:2:numel(varargin)
@@ -57,6 +72,15 @@ try
                 if isempty(evalFile)
                     error('dce:options:value', 'Option Evaluate needs the name of a design file; it is empty.');
                 end
+                keep([i i + 1]) = false;
+            case 'update'
+                updFile = varargin{i + 1};
+                if isempty(updFile)
+                    error('dce:options:value', 'Option Update needs the file with the estimates of the pilot; it is empty.');
+                end
+                keep([i i + 1]) = false;
+            case {'model', 'priors', 'semultiplier', 'correlated', 'map', 'partial', 'maxeffect', 'field', 'search'}
+                updArgs = [updArgs varargin(i:i + 1)]; %#ok<AGROW>
                 keep([i i + 1]) = false;
             case 'check'
                 checkOnly = varargin{i + 1};
@@ -89,6 +113,23 @@ try
     if ~simulate && ~isempty(simArgs)
         error('dce:options:value', 'Respondents, Replications and Cost require Simulate=true.');
     end
+    if isempty(updFile) && ~isempty(updArgs)
+        error('dce:options:value', 'Option %s belongs to an update after a pilot: it requires ''Update'' with the file of the estimates.', char(updArgs{1}));
+    end
+    if ~isempty(updFile)
+        if checkOnly
+            error('dce:options:value', 'Check must be used on its own.');
+        end
+        if ~isempty(evalFile)
+            error('dce:options:value', 'Update and Evaluate cannot be combined: an update evaluates the old design given in ''Start''.');
+        end
+        % the old cards: evaluated under the new priors and used as a start
+        hit = find(strcmpi(args(1:2:end), 'Start'));
+        if ~isempty(hit)
+            oldDesign = args{2 * hit(end)};
+            args([2 * hit - 1, 2 * hit]) = [];
+        end
+    end
     if checkOnly
         if simulate || ~isempty(evalFile) || ~isempty(args) || ~isempty(exportArgs)
             error('dce:options:value', 'Check must be used on its own.');
@@ -111,7 +152,24 @@ try
         end
         dd_checkfree(dd_fullpath(outFolder), stem, {'csv', 'xlsx', 'json', 'mat', 'txt'});
     end
-    if isempty(evalFile)
+    up = [];
+    if ~isempty(updFile)
+        % update after a pilot: two more files, looked for before the search as well
+        stem = fileStem(given.name, spec);
+        extra = struct('spec', fullfile(dd_fullpath(outFolder), [stem '_spec.json']), 'update', fullfile(dd_fullpath(outFolder), [stem '_update.txt']));
+        fe = struct2cell(extra);
+        for i = 1:numel(fe)
+            if isfile(fe{i}) && ~given.overwrite
+                error('dce:export:exists', '%s already exists. Choose another Name or folder, or set Overwrite to true.', fe{i});
+            end
+        end
+        up = dce_update(spec, updFile, oldDesign, updArgs{:}, 'Verbose', 0, args{:});
+        r = up.new;
+        if isempty(r), r = up.old; end
+        if isempty(r)
+            error('dce:options:value', 'With ''Search'' false an update needs the old design in ''Start'': there is nothing to evaluate.');
+        end
+    elseif isempty(evalFile)
         r = dce_design(spec, 'Verbose', 0, args{:});
     else
         r = dce_evaluate(spec, evalFile, 'Verbose', 0, args{:});
@@ -119,7 +177,21 @@ try
     if simulate
         sim = dce_simulate(r, simArgs{:}, 'Verbose', 0);
     end
+    if ~isempty(up)
+        if ~isfolder(dd_fullpath(outFolder)), mkdir(dd_fullpath(outFolder)); end
+        sp = up.spec;
+        if isfield(sp, 'source'), sp = rmfield(sp, 'source'); end          % the file it was read from; this is a new file
+        if isfield(sp, 'start') && ~(ischar(sp.start) || isstring(sp.start)), sp = rmfield(sp, 'start'); end
+        writeText(extra.spec, jsonencode(sp, 'PrettyPrint', true));
+        writeText(extra.update, up.text);
+        dd_saved('Updated specification', extra.spec);
+        dd_saved('Summary of the update', extra.update);
+    end
     files = dce_export(r, outFolder, exportArgs{:});
+    if ~isempty(up)
+        files.spec = extra.spec;
+        files.update = extra.update;
+    end
     summary = struct('ok', true, 'name', r.name, 'rows', r.rows, 'blocks', max(r.blocks), ...
         'criterion', r.criterion, 'objective', r.objective, ...
         'models', {arrayfun(@(m) struct('name', m.name, 'type', m.type, 'Derror', m.Derror, 'DerrorAtPriorMeans', m.DerrorFixed, ...
@@ -131,6 +203,12 @@ try
     summary.warnings = arrayfun(@(a) a.text, r.advice(strcmp({r.advice.level}, 'warning')), 'UniformOutput', false);
     if isfield(r, 'sampleSize') && ~isempty(r.sampleSize)
         summary.sampleSize = r.sampleSize;
+    end
+    if ~isempty(up)
+        % the fields above describe the design to field: the new one, or the old cards when they were kept
+        summary.update = struct('models', {up.models}, 'priors', up.priors, 'correlated', up.correlated, 'seMultiplier', up.seMultiplier, ...
+            'coefficients', table2struct(up.coefficients), 'comparison', up.comparison, 'oldDesignUsedAsStart', up.startUsed, ...
+            'oldDesignKept', up.kept, 'notes', {up.notes});
     end
     if ~isempty(r.search) && isfield(r.search, 'starts')
         summary.seconds = r.search.seconds;
@@ -178,9 +256,32 @@ for m = 1:numel(info.models)
     mm = info.models{m};
     s.models{m} = struct('name', mm.name, 'type', mm.type, 'stat', mm.stat, 'weight', mm.weight, ...
         'coefficients', table2struct(mm.coefficients), 'reading', {mm.reading});
+    if isfield(mm, 'priorCorrelation')
+        s.models{m}.priorCorrelation = mm.priorCorrelation;      % correlated normal prior (priorCovariance)
+    end
 end
 s.advice = arrayfun(@(a) sprintf('%s (%s): %s', a.topic, a.level, a.text), info.advice, 'UniformOutput', false);
 s.warnings = arrayfun(@(a) a.text, info.advice(strcmp({info.advice.level}, 'warning')), 'UniformOutput', false);
+end
+
+function stem = fileStem(name, spec)
+% Stem of the names of the files that dce_export writes.
+stem = char(name);
+if isempty(stem)
+    stem = 'design';
+    if isfield(spec, 'name') && ~isempty(spec.name)
+        stem = regexprep(char(spec.name), '[^A-Za-z0-9_\-]', '_');
+    end
+end
+end
+
+function writeText(file, txt)
+[fid, message] = fopen(file, 'w', 'n', 'UTF-8');
+if fid < 0
+    error('dce:export:write', 'Cannot write %s: %s', file, message);
+end
+closeFile = onCleanup(@() fclose(fid));
+fprintf(fid, '%s\n', txt);
 end
 
 function v = simSE(m)

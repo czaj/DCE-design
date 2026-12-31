@@ -12,7 +12,10 @@ function [DR, C] = dd_draws(C, nBayes, nRand, seed, method, nSim, nIS)
 %                 points for the importance sampling of dd_panelis, which
 %                 uses nIS/2 points per choice sequence from each pool
 %   Draws are scrambled Sobol points ('sobol', default) or randomised Halton
-%   points ('halton'), fully determined by seed.
+%   points ('halton'), fully determined by seed. The parameters of a
+%   correlated normal prior (C.model(m).pcov, from priorCovariance) use the
+%   same points as independent priors would; the triangular factor of their
+%   covariance matrix ties them together.
 
 if nargin < 5 || isempty(method)
     method = 'sobol';
@@ -48,6 +51,35 @@ for m = 1:C.M
         for i = 1:numel(is)
             % a normal prior can give a spread below zero; the smallest value is relative to its prior mean, so that it does not depend on units
             Sg(is(i), :) = max(fromPrior(u(:, numel(ib) + i)', Mm.sdist(is(i)), Mm.sa(is(i)), Mm.sb(is(i))), 1e-8 * Mm.s0(is(i)));
+        end
+        if ~isempty(Mm.pcov)
+            % Correlated normal prior (priorCovariance): the factor L of the
+            % covariance matrix, V = L*L', applied to the standard normal points
+            % of these parameters, mean - L*sqrt(2)*erfcinv(2u). Written as in
+            % fromPrior, so that a diagonal matrix gives the draws of
+            % independent normal priors bit for bit.
+            pc = Mm.pcov;
+            n = numel(pc.par);
+            col = zeros(1, n);
+            for i = 1:n
+                if pc.spread(i)
+                    col(i) = numel(ib) + find(is == pc.par(i));
+                else
+                    col(i) = find(ib == pc.par(i));
+                end
+            end
+            E = erfcinv(2 * u(:, col))';
+            for i = 1:n
+                dev = zeros(1, R);
+                for j = find(pc.L(i, 1:i))
+                    dev = dev + pc.L(i, j) * sqrt(2) * E(j, :);
+                end
+                if pc.spread(i)
+                    Sg(pc.par(i), :) = max(Mm.s0(pc.par(i)) - dev, 1e-8 * Mm.s0(pc.par(i)));
+                else
+                    B(pc.par(i), :) = Mm.b0(pc.par(i)) - dev;
+                end
+            end
         end
         d.R = R;
         d.B = B;
