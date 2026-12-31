@@ -1,8 +1,12 @@
-function out = dd_measures(C, D, y, o)
+function out = dd_measures(C, D, y, o, only)
 %DD_MEASURES Full evaluation of a design. Internal.
 %   D is S-by-K (level indices), y the block of each row ([] if none).
 %   Uses the evaluation draw sets (o.EvalBayesDraws, o.EvalRandomDraws,
 %   o.EvalPanelDraws, o.EvalPanelRespondents).
+%   out = DD_MEASURES(C, D, y, o, only) evaluates only the models listed in
+%   only and returns only out.models (elements of other models are empty):
+%   the same computation with the same draws, without the rest. This is what
+%   dd_evalnoise repeats with other seeds.
 
 S = size(D, 1);
 out = struct();
@@ -34,6 +38,9 @@ for m = 1:C.M
 end
 obj = 0;
 for m = 1:C.M
+    if nargin > 4 && ~any(m == only)
+        continue
+    end
     Mm = C.model(m);
     r = struct();
     r.name = Mm.name;
@@ -113,6 +120,9 @@ for m = 1:C.M
     end
 end
 out.objective = obj;
+if nargin > 4
+    return
+end
 
 % ---- choice probabilities at the prior means of model 1 ---------------------------
 Mm = C.model(1);
