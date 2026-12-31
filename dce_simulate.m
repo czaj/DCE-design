@@ -99,7 +99,7 @@ function out = dce_simulate(spec, design, varargin)
 %   willingness to pay, and for a normal, uniform or triangular coefficient
 %   also the mean.
 %
-%   See also dce_design, dce_evaluate, dce_report.
+%   See also dce_design, dce_evaluate, dce_update, dce_report.
 
 if isstruct(spec) && isfield(spec, 'design') && isfield(spec, 'spec')
     result = spec;

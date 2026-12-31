@@ -1,4 +1,4 @@
-% EXAMPLE_UPDATE_AFTER_PILOT  Update a design after a pilot.
+% EXAMPLE_6_UPDATE_AFTER_PILOT  Update a design after a pilot.
 %
 % The pilot used the design of pilot.json (12 cards in 3 blocks, two
 % programmes and the current state, priors from the literature). Its choices

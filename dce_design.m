@@ -94,8 +94,9 @@ function result = dce_design(spec, varargin)
 %
 %   The same seed and specification always give the same design.
 %
-%   See also dce_check, dce_evaluate, dce_advise, dce_block, dce_full,
-%   dce_orthogonal, dce_report, dce_export, dce_ngene, dce_cli.
+%   See also dce_check, dce_evaluate, dce_simulate, dce_update, dce_advise,
+%   dce_block, dce_full, dce_orthogonal, dce_report, dce_export, dce_ngene,
+%   dce_cli.
 
 t0 = tic;
 spec = dd_readspec(spec);
