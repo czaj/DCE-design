@@ -54,7 +54,11 @@ function result = dce_design(spec, varargin)
 %     objective       weighted criterion; models(m).Derror etc. per model
 %     models(m)       parameters, priors, D-error, A-error, information matrix,
 %                     covariance, standard errors and S-estimates for one
-%                     replication of the design, Bayesian summary
+%                     replication of the design, Bayesian summary; for a panel
+%                     mixed logit, panelIntegration.se: how much the simulated
+%                     criterion moves with the seed (relative standard
+%                     deviation of one evaluation, from 'EvalNoiseReps'
+%                     repetitions of the final evaluation; see dce_evaluate)
 %     probabilities   predicted choice shares of every task at the prior means
 %     checks          constraints, duplicate tasks, level frequencies
 %     blocking        balance of the blocks (see dce_block)
@@ -429,6 +433,7 @@ elseif o.PanelPolish > 0
         end
     end
 end
+meas = dd_evalnoise(C, D, y, o, meas);       % panel models: how far the reported values move with the seed
 result = dd_result(C, D, y, o, meas);
 result.blocking = bout;
 

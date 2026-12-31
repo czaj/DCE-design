@@ -51,14 +51,22 @@ for m = 1:numel(result.models)
         if isfield(r, 'panelIntegration') && ~isempty(r.panelIntegration)
             if strcmp(r.panelIntegration.integration, 'importance')
                 how = sprintf('%s; coefficients integrated by importance sampling for each sequence (%.0f%% effective draws)', how, 100 * r.panelIntegration.ess);
-                if isfield(r.panelIntegration, 'se') && isfinite(r.panelIntegration.se)
-                    how = sprintf('%s; approximate simulation noise in D-error at the prior means: %.2g%% (diagnostic only)', how, 100 * r.panelIntegration.se);
-                end
             else
                 how = sprintf('%s; coefficients integrated with the same draws for all sequences', how);
             end
         end
         L{end + 1} = add('  Information: %s', how);
+        pg = [];
+        if isfield(r, 'panelIntegration'), pg = r.panelIntegration; end
+        if ~isempty(pg) && isfield(pg, 'seMethod') && strcmp(pg.seMethod, 'repetitions') && isfinite(pg.se)
+            % how far the reported value moves with the seed (dd_evalnoise)
+            txt = add('  Simulation noise: one evaluation of the %s-error has a relative standard deviation of %.2g%% (%d evaluations with independent draws%s; 95%% interval %.2g%% to %.2g%%)', ...
+                upper(result.criterion), 100 * pg.se, pg.repetitions.df + 1, ternary(isempty(r.bayes), '', ', also of the priors'), 100 * pg.seInterval(1), 100 * pg.seInterval(2));
+            if ~isempty(r.bayes) && isfinite(pg.seFixed)
+                txt = add('%s; at the prior means %.2g%% (%.2g%% to %.2g%%)', txt, 100 * pg.seFixed, 100 * pg.seFixedInterval(1), 100 * pg.seFixedInterval(2));
+            end
+            L{end + 1} = txt;
+        end
     end
     if ~r.identified
         L{end + 1} = '  NOT IDENTIFIED at the prior means: the information matrix is singular.';

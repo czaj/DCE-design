@@ -35,6 +35,7 @@ o = struct( ...
     'PanelRespondents', 500, ...   % simulated respondents of the PanelPolish stage, when sequences are not enumerated
     'EvalPanelRespondents', 8000, ... % simulated respondents for the reported values
     'PanelBayesDraws', 16, ...     % prior draws used for panel evaluations
+    'EvalNoiseReps', 2, ...        % panel models: repetitions of the final evaluation with independent draws, from which the noise of the reported values is estimated (0 = none; each costs one evaluation)
     'Normalize', [], ...           % scale each model by its own best value ([] = when several models)
     'Candidates', 3, ...           % best distinct designs that are blocked and fully evaluated
     'Block', true, ...             % assign blocks when spec.blocks > 1
@@ -81,6 +82,9 @@ end
 if ~isnumeric(o.PanelRespondents) || ~isscalar(o.PanelRespondents) || o.PanelRespondents < 0 || ...
         ~isnumeric(o.EvalPanelRespondents) || ~isscalar(o.EvalPanelRespondents) || o.EvalPanelRespondents < 0
     dd_err('options:value', 'Options PanelRespondents and EvalPanelRespondents must be non-negative integers.');
+end
+if ~isnumeric(o.EvalNoiseReps) || ~isscalar(o.EvalNoiseReps) || ~(o.EvalNoiseReps >= 0) || o.EvalNoiseReps ~= round(o.EvalNoiseReps) || ~isfinite(o.EvalNoiseReps)
+    dd_err('options:value', 'Option EvalNoiseReps must be a non-negative integer (0 switches the repetitions of the evaluation off).');
 end
 if ~isnumeric(o.Seed) || ~isscalar(o.Seed) || o.Seed < 0 || o.Seed ~= round(o.Seed)
     dd_err('options:value', 'Option Seed must be a non-negative integer.');

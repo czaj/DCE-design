@@ -81,7 +81,7 @@ addParameter(p, 'Verbose', 1);
 parse(p, varargin{:});
 q = p.Results;
 if isempty(result)
-    result = dce_evaluate(spec, design, 'Verbose', 0);
+    result = dce_evaluate(spec, design, 'Verbose', 0, 'EvalNoiseReps', 0);       % the noise of a panel criterion is not used here
 end
 blocks = result.blocks(:);
 S = result.rows;

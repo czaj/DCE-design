@@ -123,7 +123,8 @@ try
     summary = struct('ok', true, 'name', r.name, 'rows', r.rows, 'blocks', max(r.blocks), ...
         'criterion', r.criterion, 'objective', r.objective, ...
         'models', {arrayfun(@(m) struct('name', m.name, 'type', m.type, 'Derror', m.Derror, 'DerrorAtPriorMeans', m.DerrorFixed, ...
-        'Aerror', m.Aerror, 'identified', m.identified, 'simulationSE', simSE(m)), r.models)}, ...
+        'Aerror', m.Aerror, 'identified', m.identified, 'simulationSE', simSE(m, 'se'), 'simulationSEInterval', simSE(m, 'seInterval'), ...
+        'simulationSEAtPriorMeans', simSE(m, 'seFixed'), 'simulationSEEvaluations', simSE(m, 'n')), r.models)}, ...
         'constraintsOK', r.checks.constraintsOK, 'duplicateTasks', numel(r.checks.duplicateTasks), ...
         'frequenciesOK', r.checks.frequenciesOK, 'seed', r.seed, 'specHash', r.specHash, ...
         'notes', {r.notes}, 'files', files);
@@ -183,10 +184,17 @@ s.advice = arrayfun(@(a) sprintf('%s (%s): %s', a.topic, a.level, a.text), info.
 s.warnings = arrayfun(@(a) a.text, info.advice(strcmp({info.advice.level}, 'warning')), 'UniformOutput', false);
 end
 
-function v = simSE(m)
-% Relative standard error of a simulated panel D-error ([] for models without one).
+function v = simSE(m, what)
+% Noise of a simulated panel criterion: the relative standard deviation of one
+% evaluation ('se'), its 95% interval, the figure at the prior means and the
+% number of evaluations it rests on ([] for models without it).
 v = [];
-if isfield(m, 'panelIntegration') && ~isempty(m.panelIntegration) && isfield(m.panelIntegration, 'se') && isfinite(m.panelIntegration.se)
-    v = m.panelIntegration.se;
+if isfield(m, 'panelIntegration') && ~isempty(m.panelIntegration) && isfield(m.panelIntegration, 'seMethod') && ...
+        strcmp(m.panelIntegration.seMethod, 'repetitions') && isfinite(m.panelIntegration.se)
+    if strcmp(what, 'n')
+        v = m.panelIntegration.repetitions.df + 1;
+    else
+        v = m.panelIntegration.(what);
+    end
 end
 end

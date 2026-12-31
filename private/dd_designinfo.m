@@ -10,7 +10,9 @@ function [It, how, pdg] = dd_designinfo(C, m, D, y, d, o, rsub)
 %   pdg (rppanel only, otherwise []): how the expectation over the coefficients
 %   was taken: .integration 'importance' or 'prior', .tasks (most tasks per
 %   respondent), and for importance sampling .ess, .noise and .pooled (see
-%   dd_panelis; mean, largest and any over blocks and prior draws).
+%   dd_panelis; mean, largest and any over blocks and prior draws) and
+%   .drawsPerSetByBlock. How much the criterion moves with the seed is not
+%   estimated here but from repetitions of the whole evaluation (dd_evalnoise).
 
 Mm = C.model(m);
 how = 'analytical';
@@ -42,7 +44,6 @@ else
 end
 It = zeros(Mm.Pt, Mm.Pt, 1, numel(rsub));
 used = {};
-parts = struct('S', {}, 'wy', {}, 'exact', {});
 ess = [];
 perSet = nan(1, numel(groups));
 noise = [];
@@ -57,9 +58,8 @@ for i = 1:numel(rsub)
             ess(end + 1) = dg.ess; %#ok<AGROW>
             noise(end + 1) = dg.noise; %#ok<AGROW>
             Ipool(:, :, i) = Ipool(:, :, i) + dg.pooled;
-            if i == 1 && isfield(dg, 'S')
+            if i == 1
                 perSet(g) = dg.draws;
-                parts(end + 1) = struct('S', dg.S, 'wy', dg.wy, 'exact', dg.exact); %#ok<AGROW>
             end
         end
     end
@@ -70,16 +70,13 @@ for i = 1:numel(rsub)
         pooled = true;
     end
 end
-pdg = struct('integration', 'prior', 'tasks', max(cellfun(@numel, groups)), 'ess', NaN, 'noise', NaN, 'pooled', false, 'se', NaN);
+pdg = struct('integration', 'prior', 'tasks', max(cellfun(@numel, groups)), 'ess', NaN, 'noise', NaN, 'pooled', false);
 if ~isempty(ess)
     pdg.integration = 'importance';
     pdg.drawsPerSetByBlock = perSet;
     pdg.ess = mean(ess);
     pdg.noise = max(noise);
     pdg.pooled = pooled;
-    if ~isempty(parts) && ~pooled
-        pdg.se = simulationError(It(:, :, 1, 1), Mm, parts);
-    end
 end
 if all(strcmp(used, 'exact'))
     how = 'exact over choice sequences';
@@ -88,49 +85,6 @@ elseif all(strcmp(used, 'simulated'))
 else
     how = sprintf('exact or %d simulated respondents, by block', size(d.etaSim, 2));
 end
-end
-
-function se = simulationError(I, Mm, parts)
-% Heuristic noise diagnostic for fixed priors, relative to the
-% D-error (delta method). parts: for every block the scores of the choice
-% sequences from the two sets of draws (S, Pt-by-n-by-2), their weights and
-% whether all sequences are listed.
-%   Omitted: noise in sequence weights and dependence from reused points.
-%   Listed sequences: only the integral over the coefficients is simulated. The
-%   two sets of draws of a sequence differ by its simulation error, which
-%   enters the information through the cross product of the two scores.
-%   Simulated respondents (the same persons answer every block): the D-error
-%   is, to first order, a mean over respondents; its standard error follows
-%   from their spread, which contains the error of the integral as well.
-se = NaN;
-G = dd_critgrad(reshape(I, size(I, 1), size(I, 2)), Mm, 'd');
-D = dd_crit(I, Mm, 'd');
-if isempty(G) || ~isfinite(D)
-    return
-end
-v = 0;
-c = [];
-for b = 1:numel(parts)
-    SA = parts(b).S(:, :, 1);
-    SB = parts(b).S(:, :, 2);
-    if parts(b).exact
-        t = sum((G * ((SA + SB) / 2)) .* (SA - SB), 1);
-        v = v + sum(parts(b).wy.^2 .* t.^2);
-    else
-        cb = sum((G * SA) .* SB, 1);
-        if isempty(c)
-            c = cb;
-        elseif numel(cb) == numel(c)
-            c = c + cb;
-        else
-            v = v + var(cb) / numel(cb);
-        end
-    end
-end
-if ~isempty(c)
-    v = v + var(c) / numel(c);
-end
-se = sqrt(v) / D;
 end
 
 function d = subDraws(d, rsub)

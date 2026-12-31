@@ -116,6 +116,7 @@ if C.B > 1
         'extremesOK', isempty(b.extremes) || all(b.extremes.HasLowest & b.extremes.HasHighest), 'informationShare', [], 'leaveOneBlockOut', []);
 end
 meas = dd_measures(C, D, y, o);
+meas = dd_evalnoise(C, D, y, o, meas);
 result = dd_result(C, D, y, o, meas);
 spec.type = 'full';
 if ~isempty(nRows)
