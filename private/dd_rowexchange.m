@@ -15,6 +15,10 @@ function [D, obj, st] = dd_rowexchange(C, D, DR, o, rs, cand)
 %   gradient ranks them, and the best 16*o.ScreenTop are evaluated). With many
 %   prior draws those are first ranked on the draws stored in cand, and the
 %   best are evaluated on all draws.
+%
+%   The D-error and its gradient are computed by dd_dfast and dd_dgrad where
+%   C.fast (dd_fastplan) has their constants: the same numbers as dd_crit and
+%   dd_critgrad, which are used for everything else.
 
 S = C.S;
 K = C.K;
@@ -22,6 +26,10 @@ M = C.M;
 w = C.w;
 crit = {C.model.crit};         % every model has its own criterion
 act = find(w > 0)';
+if ~isfield(C, 'fast')
+    C = dd_fastplan(C, DR);
+end
+F = C.fast.crit;                         % per model: constants of the quick D-error (dd_dfast, dd_dgrad), or empty
 X = cell(1, M);
 Is = cell(1, M);
 It = cell(1, M);
@@ -30,7 +38,7 @@ for m = act
     X{m} = dd_X(C.model(m), D);
     Is{m} = dd_rowinfo(C.model(m), X{m}, DR(m));
     It{m} = sum(Is{m}, 3);
-    fm(m) = dd_crit(It{m}, C.model(m), crit{m}, DR(m));
+    fm(m) = critOf(It{m}, m);
 end
 obj = sum(w(act) .* fm(act));
 cnt = cell(1, K);
@@ -39,17 +47,13 @@ for k = 1:K
 end
 hw = C.hashW;
 h = D * hw;
-mw = {};
+nMir = 0;                               % hash values of the mirror images of the candidates
 if C.unique && C.mirror
-    for i = 1:numel(C.mirrorPairs)
-        pm = 1:K;
-        pm([C.mirrorPairs(i).ka C.mirrorPairs(i).kb]) = [C.mirrorPairs(i).kb C.mirrorPairs(i).ka];
-        mw{i} = hw(pm); %#ok<AGROW>
-    end
+    nMir = size(C.mirrorW, 2);
 end
-candM = cell(1, numel(mw));
-for i = 1:numel(mw)
-    candM{i} = cand.D * mw{i};
+candM = cell(1, nMir);
+for i = 1:nMir
+    candM{i} = cand.D * C.mirrorW(:, i);
 end
 st = struct('passes', 0, 'evaluations', 0, 'moves', 0, 'timedOut', false);
 nCand = size(cand.D, 1);
@@ -77,7 +81,7 @@ for pass = 1:o.MaxPasses
             hOther = h;
             hOther(s) = NaN;
             ok = ok & ~ismember(cand.hash, hOther);
-            for i = 1:numel(mw)
+            for i = 1:nMir
                 ok = ok & ~ismember(candM{i}, hOther);
             end
         end
@@ -103,7 +107,7 @@ for pass = 1:o.MaxPasses
             fs = zeros(numel(idx), 1);
             for m = act
                 rsub = cand.rsub{m};
-                fs = fs + w(m) * dd_crit(It{m}(:, :, 1, rsub) - Is{m}(:, :, s, rsub) + cand.I{m}(:, :, idx, :), C.model(m), crit{m}, DR(m), rsub);
+                fs = fs + w(m) * critOf(It{m}(:, :, 1, rsub) - Is{m}(:, :, s, rsub) + cand.I{m}(:, :, idx, :), m, rsub);
             end
             st.evaluations = st.evaluations + numel(idx);
             [~, os] = sort(fs);
@@ -139,7 +143,7 @@ for pass = 1:o.MaxPasses
                 else
                     Ii{m} = dd_rowinfo(C.model(m), cand.X{m}(:, :, ii), DR(m));
                 end
-                f = f + w(m) * dd_crit(It{m} - Is{m}(:, :, s, :) + Ii{m}, C.model(m), crit{m}, DR(m));
+                f = f + w(m) * critOf(It{m} - Is{m}(:, :, s, :) + Ii{m}, m);
             end
             st.evaluations = st.evaluations + numel(ii);
             [fi, ii1] = min(f);
@@ -161,7 +165,7 @@ for pass = 1:o.MaxPasses
                 It{m} = It{m} - Is{m}(:, :, s, :) + In{m}(:, :, ib, :);
                 Is{m}(:, :, s, :) = In{m}(:, :, ib, :);
                 X{m}(:, :, s) = cand.X{m}(:, :, c);
-                fm(m) = dd_crit(It{m}, C.model(m), crit{m}, DR(m));
+                fm(m) = critOf(It{m}, m);
             end
             obj = sum(w(act) .* fm(act));
             improved = true;
@@ -172,14 +176,14 @@ for pass = 1:o.MaxPasses
     st.passes = pass;
     for m = act
         It{m} = sum(Is{m}, 3);
-        fm(m) = dd_crit(It{m}, C.model(m), crit{m}, DR(m));
+        fm(m) = critOf(It{m}, m);
     end
     gC = [];
     obj = sum(w(act) .* fm(act));
     if ~improved
         break
     end
-    if posixtime(datetime('now')) > o.deadline
+    if o.deadline < Inf && posixtime(datetime('now')) > o.deadline
         st.timedOut = true;
         break
     end
@@ -189,7 +193,11 @@ end
         a = zeros(nCand, 1);
         b = zeros(S, 1);
         for mm = act
-            Gm = dd_critgrad(It{mm}, C.model(mm), crit{mm}, DR(mm));
+            if isempty(F{mm}) || ~F{mm}.grad
+                Gm = dd_critgrad(It{mm}, C.model(mm), crit{mm}, DR(mm));
+            else
+                Gm = dd_dgrad(It{mm}, F{mm});
+            end
             if isempty(Gm)
                 a = [];
                 return
@@ -200,6 +208,19 @@ end
             rr = cand.rsub{mm};
             Rc = numel(rr);
             a = a + w(mm) * R / Rc * reshape(sum(pagemtimes(reshape(Gm(:, :, rr), 1, p * p, Rc), reshape(cand.I{mm}, p * p, nCand, Rc)), 3), nCand, 1);
+        end
+    end
+
+    function f = critOf(A, mm, rsub)
+        % criterion of model mm for the information matrices A (on the prior draws rsub; all without rsub)
+        if isempty(F{mm})
+            if nargin < 3
+                f = dd_crit(A, C.model(mm), crit{mm}, DR(mm));
+            else
+                f = dd_crit(A, C.model(mm), crit{mm}, DR(mm), rsub);
+            end
+        else
+            f = dd_dfast(A, F{mm});
         end
     end
 end

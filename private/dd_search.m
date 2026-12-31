@@ -23,7 +23,13 @@ function [cand, log, nLeftOut, info] = dd_search(C, DR, o, D0, nRestarts, pool)
 %   Starts for which dd_initial finds no design within the constraints and level
 %   frequencies are left out (nLeftOut: how many). It is an error when that
 %   happens to the first third of them, at least four (each takes long to fail).
+%   info: how the rounds were shared (schedule, rounds, kickRounds, agreed,
+%   extended, chains) and the seconds that the search took.
+%
+%   dd_fastplan prepares, once for the search, what the local searches would
+%   otherwise work out again at every call (C.fast).
 
+tSearch = tic;
 if nargin < 5 || isempty(nRestarts)
     nRestarts = o.Restarts;
 end
@@ -48,6 +54,9 @@ elseif ischar(o.Parallel) && strcmpi(o.Parallel, 'auto')
     catch
     end
 end
+% what the local searches can work out once (see dd_fastplan); with a pool the table of
+% all tasks travels to the workers with C, so it is kept smaller
+C = dd_fastplan(C, DR, true, nW > 0);
 Dall = cell(nRestarts, 1);
 fall = inf(nRestarts, 1);
 st = cell(nRestarts, 1);
@@ -207,6 +216,7 @@ end
 Dall(go) = Dq;
 fall(go) = fq;
 st(go) = sq;
+info.seconds = toc(tSearch);            % of this search, all its stages
 log = [st{:}];
 ord = distinctBest(Dall, fall, nRestarts);
 cand = struct('D', Dall(ord)', 'f', num2cell(fall(ord))');
@@ -260,7 +270,7 @@ function [D, f, s, idle] = kickRounds(C, D, f, s, DR, o, rs, pool, n, idle, idle
 tStart = tic;
 cache = {};
 for q = 1:n
-    if posixtime(datetime('now')) > o.deadline
+    if o.deadline < Inf && posixtime(datetime('now')) > o.deadline
         s.timedOut = true;          % the remaining rounds are dropped
         break
     end
