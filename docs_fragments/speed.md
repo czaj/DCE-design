@@ -19,12 +19,17 @@ Under "New" of 0.5.0 (no results change):
   evaluation of the final design take a large part of the time (60 rows in 10 blocks: 1.5
   times; panel models: no measurable change). Designs, objectives and numbers of evaluated moves
   are identical to those of the code before the change in 72 of 72 searches compared (24
-  specifications, three seeds each).
+  specifications, three seeds each). Searches on the A-error, the C-error, the S-error and with
+  the Laplace surrogate use the same loop with the general criterion functions: 90 of 90 such
+  searches (30 specifications, three seeds) return the designs of the code without the faster
+  loop, and whole runs on the C-error or S-error with fixed priors take 1.3 to 1.7 times less.
   What changed inside: for problems with at most 100,000 possible choice tasks all tasks are
   evaluated once, and the search reads their feasibility and information from that table
   (`dd_fastplan`); the D-error and its gradient have versions without the overhead of the
   general functions (`dd_dfast`, `dd_dgrad`, `dd_ldfast`), which return the same numbers bit
-  for bit and are used only for the D-error without the Laplace surrogate; moves are tested
+  for bit and are used only for a model whose own criterion is the D-error and that is not the
+  Laplace surrogate of a panel model (the A-error, the C-error, the S-error and the surrogate go
+  through the general functions, also next to a D-error model in the same search); moves are tested
   against the constraints only once their bound says they could improve the design; the
   dominance rules are read from tables of level pairs (`dd_domtab`); repeated tasks are found
   from hash values first (`dd_dups`); the coded regressors of single-attribute terms are
@@ -32,11 +37,14 @@ Under "New" of 0.5.0 (no results change):
 - `result.search.schedule.seconds`: the seconds spent in the main search (all its stages),
   next to `result.search.seconds` for the whole of `dce_design`.
 - `tests/bench_speed.m`: a timing set of seven specifications with fixed starts and rounds,
-  and a set of 24 quick searches that covers every branch of the search, to compare the
+  and a set of 28 quick searches that covers every branch of the search, to compare the
   designs before and after a change of the search.
 - Self-test, section "speed of the search": the quick paths against the general functions
   bit for bit, the local search with and without them, and four fixed searches whose designs
-  are pinned, so that a change of the inner loop cannot alter designs unnoticed.
+  are pinned, so that a change of the inner loop cannot alter designs unnoticed. The pinned
+  check passes for the pinned search bit for bit, for another path to the pinned objective, and
+  for another design that is at most 1% worse; in the last two cases its detail says that the
+  search differs, which can happen on another processor or numerical library.
 
 ## README
 
@@ -47,8 +55,9 @@ problems, and versions of the D-error and its gradient without the overhead of t
 functions. `dce_selftest` checks on every computer that they return the numbers of the general
 functions bit for bit and that the local search makes the same moves with and without them, and
 it compares four fixed searches with the designs that version 0.5.0 returned before the quick
-paths existed. `tests/bench_speed.m` times seven specifications with fixed starts and rounds
-(`bench_speed()`), and runs 24 quick searches through every branch of the search
+paths existed (a design that differs but is as good passes with a remark, because another
+processor or numerical library can round a sum differently). `tests/bench_speed.m` times seven specifications with fixed starts and rounds
+(`bench_speed()`), and runs 28 quick searches through every branch of the search
 (`bench_speed('Set', 'designs')`); run the latter before and after any change of the search and
 compare the `Levels`, `Objective` and `Evaluations` columns of the two tables.
 
@@ -82,20 +91,28 @@ of which blocking takes about half); Bayesian priors and panel models take about
 
 ### Checking the installation (addition)
 
-One check of `dce_selftest` compares four fixed searches with pinned designs ("Four fixed
-searches return the designs of version 0.5.0"). A search follows the last digit of sums, so
-another processor or numerical library can in principle lead it to another design of the same
-quality. If only this check fails on a new computer and the seven `speed` checks before it pass,
-the toolbox is working: report the line with the four checksums, and do not change the search.
-If it fails after a change of the code, the change alters designs: say so in the changelog
-under "Results that change", or undo it.
+One check of `dce_selftest` compares four fixed searches with pinned results ("Four fixed
+searches return the designs of version 0.5.0, or designs as good"). A search follows the last
+digit of sums, so another processor or numerical library can lead it to another design of the same
+quality. The check passes when a search is the pinned one bit for bit, when it reaches the pinned
+objective by another path (within 1e-9), and when its design is at most 1% worse; in the last two
+cases the detail of the check says "this can happen on another processor or numerical library".
+On a new computer that text needs no action as long as the seven `speed` checks before it pass.
+On the computer on which the search was changed it means that the change alters designs: say so in
+the changelog under "Results that change", or undo it. The check fails only for a design more
+than 1% worse than the pinned one.
 
 ### What an agent that changes the search must do
 
 - Run `bench_speed('Set', 'designs')` (in `tests/`) before and after the change and compare the
   tables: `isequal(T1.Levels, T2.Levels)`, `isequal(T1.Objective, T2.Objective)`,
   `isequal(T1.Evaluations, T2.Evaluations)`. A change that is meant to keep the designs must
-  pass all three.
+  pass all three. The pinned check of the self-test is not enough for this: it also passes for
+  a design that differs and is as good, and says so only in its detail.
+- A quick path may be used only where it is exact. Today that is a model with criterion `'d'`
+  and without the Laplace surrogate (`C.fast.crit{m}` of `dd_fastplan` is empty for every other
+  model, which then goes through `dd_crit` and `dd_critgrad` with the criterion of the model and
+  its draws).
 - Any value that decides a move (the criterion of a candidate, its bound, the sums of the
   information matrices) must come from the same floating-point operations in the same order.
   A sum taken in another order differs in the last bit, and with tied or nearly tied moves

@@ -2491,6 +2491,14 @@ for iz = 1:size(pinZ, 1)
     okPin = okPin && okZ1;
 end
 T = add(T, 'speed', 'Four fixed searches return the designs of version 0.5.0, or designs as good (fixed and Bayesian priors, whole tasks replaced, no table of tasks)', okPin, strjoin(gotZ, ', '));
+% the three ways to pass, and the one to fail, with made-up results (on the reference computer only the first way is ever taken)
+[p1Z, t1Z] = pinnedSearch('ffffffff', 2, 0.1, 'ffffffff', 2, 0.1);
+[p2Z, t2Z] = pinnedSearch('00000000', 1, 0.1 * (1 + 5e-10), 'ffffffff', 2, 0.1);
+[p3Z, t3Z] = pinnedSearch('00000000', 1, 0.1005, 'ffffffff', 2, 0.1);
+[p4Z, t4Z] = pinnedSearch('00000000', 1, 0.102, 'ffffffff', 2, 0.1);
+T = add(T, 'speed', 'Comparison with a pinned search: another path to its objective and a design at most 1% worse pass with a remark, a worse design fails', ...
+    p1Z && strcmp(t1Z, 'ffffffff 2') && p2Z && contains(t2Z, 'but its objective') && contains(t2Z, 'another processor') && ...
+    p3Z && contains(t3Z, 'differs from the pinned one') && contains(t3Z, 'another processor') && ~p4Z && contains(t4Z, 'is worse'), '');
 
 
 % ======================= end of the feature sections =============================================

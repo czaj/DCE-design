@@ -14,7 +14,8 @@ function T = bench_speed(varargin)
 %   median), a panel model with each surrogate, a cross-sectional mixed logit,
 %   two models, constraints, a limit on the choice probabilities, level
 %   frequencies with room (whole tasks are replaced), Schedule 'adaptive', a
-%   starting design, the A-error, parameters left out of the criterion,
+%   starting design, the A-error, the C-error and the S-error (also next to
+%   the D-error in one search), parameters left out of the criterion,
 %   FullCheck. Run it before and after a change of
 %   the search and compare the tables: isequal(T1.Levels, T2.Levels) says
 %   whether the designs are the same, T1.Objective == T2.Objective and
@@ -172,6 +173,24 @@ hotel.model.utility = struct('hotel1', u, 'hotel2', u);
 hotel.model.priors = struct('b_price', -0.02, 'b_stars', [0.4 0.7], 'b_meals', [0.3 0.8], 'b_pool', 0.3);
 hotel.reject = {'hotel1.price == 120 & hotel1.stars == 5', 'hotel2.price == 120 & hotel2.stars == 5'};
 
+cerr = t01;                                  % C-error (willingness to pay) and S-error (sample size): general functions
+cerr.criterion = 'c';
+cerr.wtp = 'b_cost';
+serr = t01;
+serr.criterion = 's';
+mD = t01.model;                              % the same model with two criteria: quick and general path in one search
+mD.name = 'D';
+mC = t01.model;
+mC.name = 'C';
+mC.criterion = 'c';
+dc = rmfield(t01, 'model');
+dc.models = {mD, mC};
+dc.weights = [1 1];
+dc.wtp = 'b_cost';
+bayesC = t05;                                % Bayesian C-error (median over the prior draws)
+bayesC.criterion = 'c';
+bayesC.wtp = 'b_cost';
+
 cases = {
     'fixed',          t01,          quick
     'bayes',          t05,          {'Restarts', 2, 'Kicks', 6}
@@ -183,6 +202,10 @@ cases = {
     'labelled',       gold('t08'),  quick
     'maxprob',        gold('t19'),  quick
     'a_error',        aerr,         quick
+    'c_error',        cerr,         quick
+    's_error',        serr,         quick
+    'd_plus_c',       dc,           {'Restarts', 3, 'Kicks', 12}
+    'bayes_c',        bayesC,       {'Restarts', 2, 'Kicks', 6}
     'nuisance',       nuis,         quick
     'room',           room,         quick
     'no_balance',     none,         quick
