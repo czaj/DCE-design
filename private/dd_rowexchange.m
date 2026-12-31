@@ -20,7 +20,7 @@ S = C.S;
 K = C.K;
 M = C.M;
 w = C.w;
-crit = C.criterion;
+crit = {C.model.crit};         % every model has its own criterion
 act = find(w > 0)';
 X = cell(1, M);
 Is = cell(1, M);
@@ -30,7 +30,7 @@ for m = act
     X{m} = dd_X(C.model(m), D);
     Is{m} = dd_rowinfo(C.model(m), X{m}, DR(m));
     It{m} = sum(Is{m}, 3);
-    fm(m) = dd_crit(It{m}, C.model(m), crit);
+    fm(m) = dd_crit(It{m}, C.model(m), crit{m}, DR(m));
 end
 obj = sum(w(act) .* fm(act));
 cnt = cell(1, K);
@@ -103,7 +103,7 @@ for pass = 1:o.MaxPasses
             fs = zeros(numel(idx), 1);
             for m = act
                 rsub = cand.rsub{m};
-                fs = fs + w(m) * dd_crit(It{m}(:, :, 1, rsub) - Is{m}(:, :, s, rsub) + cand.I{m}(:, :, idx, :), C.model(m), crit);
+                fs = fs + w(m) * dd_crit(It{m}(:, :, 1, rsub) - Is{m}(:, :, s, rsub) + cand.I{m}(:, :, idx, :), C.model(m), crit{m}, DR(m), rsub);
             end
             st.evaluations = st.evaluations + numel(idx);
             [~, os] = sort(fs);
@@ -139,7 +139,7 @@ for pass = 1:o.MaxPasses
                 else
                     Ii{m} = dd_rowinfo(C.model(m), cand.X{m}(:, :, ii), DR(m));
                 end
-                f = f + w(m) * dd_crit(It{m} - Is{m}(:, :, s, :) + Ii{m}, C.model(m), crit);
+                f = f + w(m) * dd_crit(It{m} - Is{m}(:, :, s, :) + Ii{m}, C.model(m), crit{m}, DR(m));
             end
             st.evaluations = st.evaluations + numel(ii);
             [fi, ii1] = min(f);
@@ -161,7 +161,7 @@ for pass = 1:o.MaxPasses
                 It{m} = It{m} - Is{m}(:, :, s, :) + In{m}(:, :, ib, :);
                 Is{m}(:, :, s, :) = In{m}(:, :, ib, :);
                 X{m}(:, :, s) = cand.X{m}(:, :, c);
-                fm(m) = dd_crit(It{m}, C.model(m), crit);
+                fm(m) = dd_crit(It{m}, C.model(m), crit{m}, DR(m));
             end
             obj = sum(w(act) .* fm(act));
             improved = true;
@@ -172,7 +172,7 @@ for pass = 1:o.MaxPasses
     st.passes = pass;
     for m = act
         It{m} = sum(Is{m}, 3);
-        fm(m) = dd_crit(It{m}, C.model(m), crit);
+        fm(m) = dd_crit(It{m}, C.model(m), crit{m}, DR(m));
     end
     gC = [];
     obj = sum(w(act) .* fm(act));
@@ -189,7 +189,7 @@ end
         a = zeros(nCand, 1);
         b = zeros(S, 1);
         for mm = act
-            Gm = dd_critgrad(It{mm}, C.model(mm), crit);
+            Gm = dd_critgrad(It{mm}, C.model(mm), crit{mm}, DR(mm));
             if isempty(Gm)
                 a = [];
                 return

@@ -2,8 +2,10 @@ function result = dce_design(spec, varargin)
 %DCE_DESIGN Generate an efficient design for a discrete choice experiment.
 %
 %   result = DCE_DESIGN(spec) searches for the design that minimises the
-%   D-error (or A-error) of the model(s) in spec, subject to its constraints,
-%   assigns blocks, evaluates the design and returns everything in one struct.
+%   D-error of the model(s) in spec (or, with spec.criterion, the A-error 'a',
+%   the C-error 'c' of the willingness to pay or the S-error 's' of the sample
+%   size), subject to its constraints, assigns blocks, evaluates the design and
+%   returns everything in one struct.
 %   spec is a struct, a JSON file with the same fields, or an Ngene script
 %   (.ngs file, translated by dce_ngene). SPEC.md documents every field; the
 %   essentials are:
@@ -20,6 +22,18 @@ function result = dce_design(spec, varargin)
 %     spec.model.priors.b_price = -0.05;          % fixed prior
 %     spec.model.priors.b_q     = {'N(0.3,0.1)', 'N(0.6,0.1)'};   % Bayesian priors
 %     spec.model.priors.asc_sq  = 0.2;
+%     spec.wtp.cost = 'b_price';                  % cost coefficient of the willingness to pay
+%
+%   spec.criterion = 'c' minimises the sum of the variances of the ratios
+%   -b / b_cost (delta method; spec.wtp names the cost coefficient and, if not
+%   all of them, the coefficients and their weights). 's' minimises the number
+%   of replications of the design that gives every coefficient of the
+%   criterion with a non-zero prior a t-ratio of 1.96. A model can have a
+%   criterion of its own (model.criterion): the same model listed twice in
+%   spec.models with two criteria and spec.weights gives a weighted sum of
+%   them, each scaled by its own optimum. Whatever the criterion, the result
+%   holds the S-error of every model and, when a cost coefficient is declared
+%   or found by its name, the C-error and the willingness to pay.
 %
 %   spec.type selects another kind of design: 'full' (all feasible choice
 %   tasks, or a random fraction of spec.rows of them; see dce_full),
@@ -54,7 +68,12 @@ function result = dce_design(spec, varargin)
 %     objective       weighted criterion; models(m).Derror etc. per model
 %     models(m)       parameters, priors, D-error, A-error, information matrix,
 %                     covariance, standard errors and S-estimates for one
-%                     replication of the design, Bayesian summary; for a panel
+%                     replication of the design, Bayesian summary; Serror
+%                     (with Sweakest, the coefficient that needs the most
+%                     replications) and, when a cost coefficient is known,
+%                     Cerror and the table wtp (ratio, value at the prior
+%                     means, standard error for one replication, replications
+%                     for t = 1.96, standard error at the S-error); for a panel
 %                     mixed logit, panelIntegration.se: how much the simulated
 %                     criterion moves with the seed (relative standard
 %                     deviation of one evaluation, from 'EvalNoiseReps'
@@ -244,7 +263,7 @@ elseif numel(act) > 1 && ~isempty(panelIdx) && ~strcmp(method, 'exhaustive')
     [Dk, yk] = blockDesign(C, c0(1).D, o);
     mk = dd_measures(C, Dk, yk, o);
     for m = panelIdx
-        fsur = dd_crit(dd_designinfo(Cs, m, Dk, [], DR(m), o), Cs.model(m), C.criterion);
+        fsur = dd_crit(dd_designinfo(Cs, m, Dk, [], DR(m), o), Cs.model(m), Cs.model(m).crit, DR(m));
         kappa(m) = mk.models(m).criterion / fsur;
     end
     Cs.w = C.w .* kappa;
@@ -569,7 +588,7 @@ function f = searchObjective(Cs, D, DR)
 f = 0;
 for m = find(Cs.w > 0)'
     Mm = Cs.model(m);
-    f = f + Cs.w(m) * dd_crit(sum(dd_rowinfo(Mm, dd_X(Mm, D), DR(m)), 3), Mm, Cs.criterion);
+    f = f + Cs.w(m) * dd_crit(sum(dd_rowinfo(Mm, dd_X(Mm, D), DR(m)), 3), Mm, Mm.crit, DR(m));
 end
 end
 
@@ -579,7 +598,7 @@ s = 0;
 for m = bayes(:)'
     Mm = Cs.model(m);
     if strcmp(Mm.stat, 'mean')
-        [~, fr] = dd_crit(sum(dd_rowinfo(Mm, dd_X(Mm, D), DR(m)), 3), Mm, Cs.criterion);
+        [~, fr] = dd_crit(sum(dd_rowinfo(Mm, dd_X(Mm, D), DR(m)), 3), Mm, Mm.crit, DR(m));
         s = max(s, sum(maxk(fr(:), ceil(0.01 * numel(fr)))) / sum(fr));
     end
 end
@@ -597,7 +616,7 @@ for i = 1:numel(panelIdx)
     Mm = CL.model(panelIdx(i));
     I = dd_lapdesign(Mm, dd_X(Mm, D), DRL(panelIdx(i)), groups);
     Mm.lap = [];
-    f(i) = dd_crit(I, Mm, C.criterion);
+    f(i) = dd_crit(I, Mm, Mm.crit, DRL(panelIdx(i)));
 end
 end
 

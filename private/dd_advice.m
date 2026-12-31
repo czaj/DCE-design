@@ -184,8 +184,7 @@ for m = 1:C.M
             'alternatives are almost equally likely and the design is close to one for zero priors. If the coefficients are expected to be ' ...
             'larger, check their units (per unit of the attribute as coded here).'], Mm.name, max(nz)));
     end
-    costly = {'cost', 'costs', 'price', 'prices', 'fee', 'fees', 'tax', 'taxes', 'fare', 'fares', 'rent', 'bill', 'payment', 'toll', ...
-        'koszt', 'koszty', 'cena', 'ceny', 'oplata', 'oplaty', 'podatek', 'czynsz', 'bid'};
+    costly = dd_costnames();
     wrongSign = {};
     for p = 1:Mm.P
         isLinear = strcmp(Mm.reg(cellfun(@(ix) any(ix == p), {Mm.reg.idx})).coding, 'linear');
@@ -247,6 +246,27 @@ for m = 1:numel(result.models)
                 100 * max(pg.noise, 0), ternary(pg.pooled, '; the noise-corrected estimate was not positive definite', '')));
         end
     end
+    % ---- the mean of the S-error or of the C-error over prior draws that rests on the draws nearest zero
+    for nm = {'Serror', 'Cerror'}
+        if ~isfield(r, 'bayes') || isempty(r.bayes) || ~isfield(r.bayes, nm{1}) || isempty(r.bayes.(nm{1})) || ~strcmp(r.stat, 'mean')
+            continue
+        end
+        bs = r.bayes.(nm{1});
+        if ~(bs.topShare > 0.2)
+            continue
+        end
+        label = [nm{1}(1) '-error'];
+        if strcmpi(r.criterionName, nm{1}(1))
+            adv = add(adv, 'priors', 'warning', sprintf(['Model %s has the mean %s over the prior draws as its criterion, but %.0f%% of that mean comes from the ' ...
+                'largest 1%% of the draws, those with a coefficient near zero (mean %.4g, median %.4g, at the prior means %.4g). A design for this mean is ' ...
+                'tuned to those few draws and can be worse for typical values, and the mean itself changes with the draws. Set stat = ''median'' for this ' ...
+                'model, or use priors that stay away from zero, and search again.'], r.name, label, 100 * bs.topShare, bs.mean, bs.median, r.([nm{1} 'Fixed'])));
+        else
+            adv = add(adv, 'priors', 'info', sprintf(['Model %s: the mean %s over the prior draws (%.4g) rests on the largest 1%% of the draws (%.0f%% of it), ' ...
+                'those with a coefficient near zero. Read the median over the draws (%.4g) or the value at the prior means (%.4g) instead.'], ...
+                r.name, label, bs.mean, 100 * bs.topShare, bs.median, r.([nm{1} 'Fixed'])));
+        end
+    end
     sest = r.Sestimate;
     sest(~r.inCriterion) = NaN;
     if any(isfinite(sest))
@@ -284,7 +304,7 @@ for m = 1:numel(result.models)
             'designs that differ in a few levels then share nearly all of this noise. Designs with little in common share much less of it; to rank those, use more draws ' ...
             '(%s; panelIntegration.drawsPerSetByBlock shows what was used) or the mean over several seeds. More repetitions (EvalNoiseReps in dce_evaluate) ' ...
             'narrow the interval of the figure itself.'], ...
-            r.name, upper(result.criterion), 100 * pg.se, pg.repetitions.df + 1, 100 * pg.seInterval(1), 100 * pg.seInterval(2), atMeans, more));
+            r.name, upper(r.criterionName), 100 * pg.se, pg.repetitions.df + 1, 100 * pg.seInterval(1), 100 * pg.seInterval(2), atMeans, more));
     end
 end
 % ---- designed alternatives that are no better than a fixed one (status quo) on any attribute
@@ -331,7 +351,7 @@ if shareMax > 0.7 && size(P, 2) > 2
 end
 
 % ---- efficiency bound -------------------------------------------------------------
-if enumerable && ~isempty(Dfeas) && size(Dfeas, 1) <= 5000 && strcmp(M1.type, 'mnl') && all(M1.eff) && strcmp(C.criterion, 'd') && result.models(1).identified
+if enumerable && ~isempty(Dfeas) && size(Dfeas, 1) <= 5000 && strcmp(M1.type, 'mnl') && all(M1.eff) && strcmp(M1.crit, 'd') && result.models(1).identified
     bound = dBound(M1, Dfeas, S);
     eff = bound / result.models(1).DerrorFixed;
     if isfinite(eff) && eff > 0 && eff <= 1 + 1e-6

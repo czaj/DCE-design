@@ -9,6 +9,9 @@ function summary = dce_cli(specFile, outFolder, varargin)
 %
 %     DCE_RESULT {"ok":true,"name":"wave2","objective":0.0862,...}
 %
+%   For every model it holds the D-error, the A-error, the S-error (sample
+%   size, with the weakest coefficient) and, when a cost coefficient is known,
+%   the C-error and the willingness-to-pay ratios (wtp).
 %   Its field files holds the full paths of the files written. On failure it
 %   prints DCE_RESULT {"ok":false,"error":"dce:spec:...","message":"..."}
 %   and rethrows, so that  matlab -batch  exits with a non-zero status. Output
@@ -122,9 +125,7 @@ try
     files = dce_export(r, outFolder, exportArgs{:});
     summary = struct('ok', true, 'name', r.name, 'rows', r.rows, 'blocks', max(r.blocks), ...
         'criterion', r.criterion, 'objective', r.objective, ...
-        'models', {arrayfun(@(m) struct('name', m.name, 'type', m.type, 'Derror', m.Derror, 'DerrorAtPriorMeans', m.DerrorFixed, ...
-        'Aerror', m.Aerror, 'identified', m.identified, 'simulationSE', simSE(m, 'se'), 'simulationSEInterval', simSE(m, 'seInterval'), ...
-        'simulationSEAtPriorMeans', simSE(m, 'seFixed'), 'simulationSEEvaluations', simSE(m, 'n')), r.models)}, ...
+        'models', {arrayfun(@modelSummary, r.models)}, ...
         'constraintsOK', r.checks.constraintsOK, 'duplicateTasks', numel(r.checks.duplicateTasks), ...
         'frequenciesOK', r.checks.frequenciesOK, 'seed', r.seed, 'specHash', r.specHash, ...
         'notes', {r.notes}, 'files', files);
@@ -177,11 +178,24 @@ s = struct('ok', true, 'mode', 'check', 'name', info.name, 'rows', info.rows, 'b
     'feasibleShare', info.feasibleShare, 'specHash', info.specHash, 'notes', {info.notes});
 for m = 1:numel(info.models)
     mm = info.models{m};
-    s.models{m} = struct('name', mm.name, 'type', mm.type, 'stat', mm.stat, 'weight', mm.weight, ...
-        'coefficients', table2struct(mm.coefficients), 'reading', {mm.reading});
+    s.models{m} = struct('name', mm.name, 'type', mm.type, 'stat', mm.stat, 'weight', mm.weight, 'criterion', mm.criterion, ...
+        'coefficients', table2struct(mm.coefficients), 'reading', {mm.reading}, 'costCoefficient', mm.costCoefficient, 'wtp', {mm.wtp});
 end
 s.advice = arrayfun(@(a) sprintf('%s (%s): %s', a.topic, a.level, a.text), info.advice, 'UniformOutput', false);
 s.warnings = arrayfun(@(a) a.text, info.advice(strcmp({info.advice.level}, 'warning')), 'UniformOutput', false);
+end
+
+function s = modelSummary(m)
+% One model for the DCE_RESULT line: the criteria, the willingness to pay when a cost coefficient is known,
+% and the noise of a simulated panel criterion.
+s = struct('name', m.name, 'type', m.type, 'criterion', m.criterionName, 'Derror', m.Derror, 'DerrorAtPriorMeans', m.DerrorFixed, ...
+    'Aerror', m.Aerror, 'Serror', m.Serror, 'SerrorAtPriorMeans', m.SerrorFixed, 'weakest', m.Sweakest, 'Cerror', m.Cerror, ...
+    'CerrorAtPriorMeans', m.CerrorFixed, 'costCoefficient', m.costCoefficient, 'wtp', [], ...
+    'identified', m.identified, 'simulationSE', simSE(m, 'se'), 'simulationSEInterval', simSE(m, 'seInterval'), ...
+    'simulationSEAtPriorMeans', simSE(m, 'seFixed'), 'simulationSEEvaluations', simSE(m, 'n'));
+if ~isempty(m.wtp)
+    s.wtp = table2struct(m.wtp(:, {'Ratio', 'Value', 'SE', 'Replications', 'SEatSerror'}));
+end
 end
 
 function v = simSE(m, what)

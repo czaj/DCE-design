@@ -74,7 +74,6 @@ if isequal(o.Parallel, true) || (ischar(o.Parallel) && any(strcmpi(o.Parallel, {
 end
 
 seeds = o.Seed + (1:K) * 1000003;
-crit = C.criterion;
 V = nan(nq, numel(act), K);
 t0 = tic;
 parfor (k = 1:K, nW)
@@ -83,7 +82,7 @@ parfor (k = 1:K, nW)
     mk = dd_measures(C, D, y, ok, act);
     v = nan(nq, numel(act));
     for j = 1:numel(act)
-        v(:, j) = quantities(mk.models(act(j)), crit); %#ok<PFBNS>
+        v(:, j) = quantities(mk.models(act(j))); %#ok<PFBNS>
     end
     V(:, :, k) = v;
 end
@@ -91,7 +90,7 @@ sec = toc(t0);
 
 for j = 1:numel(act)
     m = act(j);
-    X = [quantities(meas.models(m), crit), reshape(V(:, j, :), nq, K)]';      % evaluations by quantities; the reported values first
+    X = [quantities(meas.models(m)), reshape(V(:, j, :), nq, K)]';      % evaluations by quantities; the reported values first
     rep = struct('count', K, 'evaluations', K + 1, 'df', NaN, 'factor95', [NaN NaN], 'seeds', [o.Seed seeds]');
     rel = struct();
     ci = nan(nq, 2);
@@ -119,10 +118,11 @@ if o.Verbose >= 2
 end
 end
 
-function v = quantities(r, crit)
-% The values whose noise is estimated, in the order of names.
+function v = quantities(r)
+% The values whose noise is estimated, in the order of names. The criterion is that of
+% the model (models(m).criterionName: 'd', 'a', 'c' or 's'), and so is its value at the prior means.
 cf = NaN;
-f = [upper(crit) 'errorFixed'];
+f = [upper(r.criterionName) 'errorFixed'];
 if isfield(r, f)
     cf = r.(f);
 end

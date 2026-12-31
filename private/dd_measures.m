@@ -63,6 +63,7 @@ for m = 1:C.M
     Ie = If(est, est);
     xs = Mf.xs(est);
     ld = dd_logdet(Ie, xs);
+    Om = [];
     if isfinite(ld)
         if rcond(Ie) > eps
             Om = inv(Ie);
@@ -84,11 +85,45 @@ for m = 1:C.M
         r.Sestimate = nan(Mm.Pt, 1);
     end
     r.identified = isfinite(ld);
+    % ---- sample size and willingness to pay at the prior means (reported whatever the criterion of the search is)
+    % S-error: the largest S-estimate among the parameters of the criterion with a non-zero prior
+    r.SerrorFixed = dd_crit(If, Mf, 's', DRf(m));
+    r.Sweakest = '';
+    sest = r.Sestimate;
+    sest(~r.inCriterion) = NaN;
+    if any(isfinite(sest))
+        [~, iw] = max(sest);
+        r.Sweakest = r.parameters{iw};
+    end
+    % C-error: the sum of the variances of the ratios -b / b_cost; empty when no cost coefficient is known
+    W = Mm.wtp;
+    hasWtp = W.cost > 0 && ~isempty(W.num);
+    r.costCoefficient = W.costName;
+    r.CerrorFixed = [];
+    r.wtp = table();
+    if hasWtp
+        r.CerrorFixed = dd_crit(If, Mf, 'c', DRf(m));
+        [V, wk, iNum] = dd_critvec(Mf, 'c', DRf(m));
+        b = dd_beta0(Mf);
+        val = -b(iNum(:)) / b(W.cost);
+        seW = nan(numel(iNum), 1);
+        if ~isempty(Om)
+            v = V(est, :);
+            seW = sqrt(max(sum(v .* (Om * v), 1), 0))';
+        end
+        rep = (1.96 * seW ./ abs(val)).^2;          % replications of the design for a t-ratio of 1.96 on the ratio
+        rep(val == 0) = NaN;
+        ratio = cellfun(@(nm) sprintf('-%s / %s', nm, W.costName), Mm.parNames(iNum(:)), 'UniformOutput', false);
+        r.wtp = table(ratio(:), reshape(Mm.parNames(iNum), [], 1), val, seW, abs(val) ./ seW, rep, seW / sqrt(r.SerrorFixed), wk(:), ...
+            'VariableNames', {'Ratio', 'Parameter', 'Value', 'SE', 'tRatio', 'Replications', 'SEatSerror', 'Weight'});
+    end
     % over the prior draws
     r.stat = Mm.stat;
     if strcmp(Mm.stat, 'fixed')
         r.Derror = r.DerrorFixed;
         r.Aerror = r.AerrorFixed;
+        r.Serror = r.SerrorFixed;
+        r.Cerror = r.CerrorFixed;
         r.bayes = [];
     else
         rsub = 1:DRe(m).R;
@@ -100,15 +135,23 @@ for m = 1:C.M
         [fa, ~] = dd_crit(Ie, Mm, 'a');
         r.Derror = fd;
         r.Aerror = fa;
+        [r.Serror, frs] = dd_crit(Ie, Mm, 's', DRe(m), rsub);
+        r.Cerror = [];
+        frc = [];
+        if hasWtp
+            [r.Cerror, frc] = dd_crit(Ie, Mm, 'c', DRe(m), rsub);
+        end
         fin = frd(isfinite(frd));
         r.bayes = struct('draws', numel(rsub), 'mean', mean(frd), 'median', median(frd), ...
             'sd', std(fin), 'min', min(frd), 'max', max(frd), 'q05', quant(fin, 0.05), 'q95', quant(fin, 0.95), ...
-            'shareNotIdentified', mean(~isfinite(frd)));
+            'shareNotIdentified', mean(~isfinite(frd)), 'Serror', overDraws(frs), 'Cerror', overDraws(frc));
     end
-    if strcmp(C.criterion, 'd')
-        r.criterion = r.Derror;
-    else
-        r.criterion = r.Aerror;
+    r.criterionName = Mm.crit;
+    switch Mm.crit
+        case 'd', r.criterion = r.Derror;
+        case 'a', r.criterion = r.Aerror;
+        case 'c', r.criterion = r.Cerror;
+        case 's', r.criterion = r.Serror;
     end
     if C.w(m) > 0
         obj = obj + C.w(m) * r.criterion;
@@ -173,6 +216,21 @@ rules = {'reject expression', 'require expression', 'dominated alternative', 'id
 out.checks = struct('constraintsOK', all(ok), 'violations', {[find(~ok) why(~ok)]}, ...
     'violationRules', {rules}, 'duplicateTasks', find(dup)', 'frequenciesOK', freqOK, ...
     'identified', all([out.models.identified]));
+end
+
+function s = overDraws(fr)
+% Summary of a criterion over the prior draws: the mean of the C-error and of the
+% S-error can rest on the few draws with a coefficient near zero (topShare: the
+% part of the mean that the largest 1% of the draws make up).
+s = [];
+if isempty(fr)
+    return
+end
+fin = fr(isfinite(fr));
+s = struct('mean', mean(fr), 'median', median(fr), 'q05', quant(fin, 0.05), 'q95', quant(fin, 0.95), 'topShare', NaN);
+if ~isempty(fin) && sum(fin) > 0
+    s.topShare = sum(maxk(fin(:), ceil(0.01 * numel(fin)))) / sum(fin);
+end
 end
 
 function q = quant(x, p)

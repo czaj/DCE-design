@@ -11,7 +11,9 @@ function files = dce_export(result, folder, varargin)
 %                         not have the attribute)
 %     <name>.xlsx         sheets Design, Long, Labels (when spec.labels is
 %                         given), Models (an infinite D-error is an empty cell,
-%                         explained in Notes), Probabilities, LevelCounts, Notes
+%                         explained in Notes), WTP (the willingness-to-pay
+%                         ratios, when a cost coefficient is known),
+%                         Probabilities, LevelCounts, Notes
 %     <name>.json         everything in machine-readable form, including the
 %                         specification, so that the design can be reproduced
 %     <name>.mat          the result struct
@@ -139,12 +141,30 @@ if any(strcmp(fmt, 'xlsx'))
         n = numel(r.parameters);
         M = [M; table(repmat({r.name}, n, 1), repmat({r.type}, n, 1), r.parameters(:), r.prior(:), r.se(:), r.tRatio(:), ...
             r.Sestimate(:), r.inCriterion(:), repmat(r.Derror, n, 1), repmat(r.Aerror, n, 1), ...
-            'VariableNames', {'Model', 'Type', 'Parameter', 'Prior', 'SE_N1', 't_N1', 'N_for_t196', 'InCriterion', 'Derror', 'Aerror'})]; %#ok<AGROW>
+            repmat(numberOf(r, 'Serror'), n, 1), repmat(numberOf(r, 'Cerror'), n, 1), ...
+            'VariableNames', {'Model', 'Type', 'Parameter', 'Prior', 'SE_N1', 't_N1', 'N_for_t196', 'InCriterion', 'Derror', 'Aerror', 'Serror', 'Cerror'})]; %#ok<AGROW>
     end
     % a workbook has no Inf (writetable would store 65535): the cell stays empty and the Notes sheet says why
     M.Derror(isinf(M.Derror)) = NaN;
     M.Aerror(isinf(M.Aerror)) = NaN;
+    M.Serror(isinf(M.Serror)) = NaN;
+    M.Cerror(isinf(M.Cerror)) = NaN;
     writetable(M, files.xlsx, 'Sheet', 'Models');
+    Wt = table();
+    for m = 1:numel(result.models)
+        r = result.models(m);
+        if isfield(r, 'wtp') && ~isempty(r.wtp)
+            w = r.wtp;
+            Wt = [Wt; table(repmat({r.name}, height(w), 1), repmat({r.costCoefficient}, height(w), 1), w.Ratio, w.Parameter, w.Value, w.SE, w.tRatio, ...
+                w.Replications, w.SEatSerror, w.Weight, 'VariableNames', {'Model', 'CostCoefficient', 'Ratio', 'Parameter', 'Value', 'SE_N1', 't_N1', ...
+                'N_for_t196', 'SE_at_Serror', 'Weight'})]; %#ok<AGROW>
+        end
+    end
+    if ~isempty(Wt)
+        Wt.SE_N1(isinf(Wt.SE_N1)) = NaN;
+        Wt.N_for_t196(isinf(Wt.N_for_t196)) = NaN;
+        writetable(Wt, files.xlsx, 'Sheet', 'WTP');
+    end
     Pt = array2table([(1:S)' result.blocks result.probabilities], 'VariableNames', ...
         [{'Task', 'Block'}, strcat('P_', result.alternatives(:)')]);
     writetable(Pt, files.xlsx, 'Sheet', 'Probabilities');
@@ -187,6 +207,14 @@ if isfile(f)
 end
 end
 
+function v = numberOf(r, name)
+% A criterion of a model as one number for the workbook (NaN when it is not there).
+v = NaN;
+if isfield(r, name) && ~isempty(r.(name))
+    v = r.(name);
+end
+end
+
 function spec = evalSpec(result)
 % Specification compiled as in dce_evaluate (level frequencies not enforced).
 spec = result.spec;
@@ -219,6 +247,9 @@ J.blocking = result.blocking;
 mm = result.models;
 for m = 1:numel(mm)
     mm(m).information = squeeze(mm(m).information);
+    if isfield(mm, 'wtp') && istable(mm(m).wtp)
+        mm(m).wtp = table2struct(mm(m).wtp);
+    end
 end
 J.models = mm;
 if ~isempty(result.search)

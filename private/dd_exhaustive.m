@@ -69,7 +69,7 @@ for c0 = 1:chunk:nValid
         for t = 1:S
             It = It + pool.I{m}(:, :, combos(ii, t), :);
         end
-        fc = fc + C.w(m) * dd_crit(It, Mm, C.criterion);
+        fc = fc + C.w(m) * dd_crit(It, Mm, Mm.crit, DR(m));
     end
     [fb, ib] = min(fc);
     if fb < f

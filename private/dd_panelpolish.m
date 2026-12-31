@@ -27,7 +27,7 @@ function [D, st] = dd_panelpolish(C, D, y, o, scale, Cs, DRs)
 M = C.M;
 w = C.w;
 act = find(w > 0)';
-crit = C.criterion;
+crit = {C.model.crit};         % every model has its own criterion
 Cp = C;
 for m = act
     if strcmp(C.model(m).type, 'rppanel')
@@ -101,7 +101,7 @@ if confirm
             Igc{m}(:, :, g) = dd_panelinfo(Mm, X{m}(:, :, grpRows{g}), DRc(m), 1, o.PanelExactMax);
         end
         Itc{m} = sum(Igc{m}, 3);
-        fc(m) = dd_crit(Itc{m}, Mm, crit);
+        fc(m) = dd_crit(Itc{m}, Mm, crit{m}, DRc(m));
     end
 end
 objc = sum(w(act) .* fc(act) ./ scale(act));
@@ -181,7 +181,7 @@ for pass = 1:maxPass
                         Xg(:, :, [s1 s2]) = Xn{m};
                         newc{m} = dd_panelinfo(Cp.model(m), Xg(:, :, grpRows{g}), DRc(m), 1, o.PanelExactMax);
                         Itcn{m} = Itc{m} - Igc{m}(:, :, g) + newc{m};
-                        fcn(m) = dd_crit(Itcn{m}, Cp.model(m), crit);
+                        fcn(m) = dd_crit(Itcn{m}, Cp.model(m), crit{m}, DRc(m));
                     end
                     st.evaluations = st.evaluations + 1;
                     objcn = sum(w(act) .* fcn(act) ./ scale(act));
@@ -241,6 +241,6 @@ st.after = fc';
     function v = critOf(m, I)
         Mc = Cp.model(m);
         Mc.lap = [];                 % I already is the information of means and spreads
-        v = dd_crit(I, Mc, crit);
+        v = dd_crit(I, Mc, crit{m}, DR(m));
     end
 end
