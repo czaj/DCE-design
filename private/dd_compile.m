@@ -578,9 +578,14 @@ C.unique = flagOf(spec, 'unique');
 C.mirror = flagOf(spec, 'mirror');
 C.mirrorPairs = mirrorPairs(C);
 
-rsH = RandStream('mt19937ar', 'Seed', 12345);
-C.hashW = randi(rsH, 2^20, K, 1);
-% hash of the mirror image of a task: D * C.mirrorW(:, i) for the i-th pair of interchangeable alternatives
+% Key of a task: D * C.hashW. Two tasks have the same key only if they are the same task (dd_rowkeys),
+% so the search can tell a repeated task from its key alone.
+[C.hashW, keysExact] = dd_rowkeys(C.L);
+if ~keysExact
+    C.notes{end + 1} = ['With this many possible choice tasks a task is recognised by two hash values and not by an exact number. ' ...
+        'Two different tasks share them with a probability of about 1e-15; the search then leaves out a move, and never admits a repeated task.'];
+end
+% key of the mirror image of a task: D * C.mirrorW(:, i) for the i-th pair of interchangeable alternatives
 C.mirrorW = zeros(K, numel(C.mirrorPairs));
 for i = 1:numel(C.mirrorPairs)
     pm = 1:K;

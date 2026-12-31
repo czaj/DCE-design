@@ -80,9 +80,9 @@ for pass = 1:o.MaxPasses
         if C.unique
             hOther = h;
             hOther(s) = NaN;
-            ok = ok & ~ismember(cand.hash, hOther);
+            ok = ok & ~dd_iskey(cand.hash, hOther);
             for i = 1:nMir
-                ok = ok & ~ismember(candM{i}, hOther);
+                ok = ok & ~dd_iskey(candM{i}, hOther);
             end
         end
         if isempty(gC) && isfinite(obj)

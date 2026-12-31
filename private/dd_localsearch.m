@@ -478,9 +478,9 @@ end
         end
         okv = Qok;
         if C.unique
-            okv = okv & ~isin(Qh, h0);
+            okv = okv & ~dd_iskey(Qh, h0);
             if nMir > 0
-                okv = okv & ~any(reshape(isin(Qhm, h0), S, Lk, nMir), 3);
+                okv = okv & ~any(reshape(dd_iskey(Qhm, h0), S, Lk, nMir), 3);
             end
         end
     end
@@ -540,15 +540,6 @@ else
 end
 end
 
-function tf = isin(a, b)
-% ismember(a, b) for numeric arrays, without its overhead where both are small
-if numel(a) * numel(b) <= 2e5
-    tf = reshape(any(a(:) == b(:).', 2), size(a));
-else
-    tf = ismember(a, b);
-end
-end
-
 function [Q, cache] = columnInfo(C, D, DR, act, k, cache, keepCache, tab, hasCol)
 % Every row with every level of column k: whether the task is allowed (ok, S-by-L)
 % and its information (I{m}, P-by-P-by-S*L-by-R; row s with level l is page
@@ -559,11 +550,14 @@ Lk = C.L(k);
 Q = cache{k};
 cache{k} = [];
 if isempty(Q)
+    % nothing is known yet: every row is computed, also when there is no other column to differ in
     Q = struct('D', nan(size(D)), 'ok', false(S, Lk), 'I', {cell(1, C.M)});
+    s = (1:S)';
+else
+    differs = Q.D ~= D;
+    differs(:, k) = false;
+    s = find(any(differs, 2));
 end
-differs = Q.D ~= D;
-differs(:, k) = false;
-s = find(any(differs, 2));
 if ~isempty(s)
     n = numel(s);
     if n == S

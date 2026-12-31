@@ -2521,6 +2521,99 @@ T = add(T, 'speed', 'Comparison with a pinned search: another path to its object
     p1Z && strcmp(t1Z, 'ffffffff 2') && p2Z && contains(t2Z, 'but its objective') && contains(t2Z, 'another processor') && ...
     p3Z && contains(t3Z, 'differs from the pinned one') && contains(t3Z, 'another processor') && ~p4Z && contains(t4Z, 'is worse'), '');
 
+% Row keys. The search recognises a repeated task by its key, D * C.hashW. Until 0.6.0 the
+% key was a hash value that two different tasks shared about once in ten million pairs, so the search
+% took some moves for repeats and left them out. The keys are exact now (dd_rowkeys). The pair of tasks
+% below is the one that the Python port of the search found in a specification with 15 columns.
+spK = speedSpec(9);
+CK = dd_compile(spK);
+oK = dd_options(CK.spec, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0);
+CsK = dd_searchmodel(CK, oK);
+[DRK, CsK] = dd_draws(CsK, oK.BayesDraws, oK.RandomDraws, oK.Seed, oK.DrawType, 0);
+taskA = [3 2 1 3 6 3 2 1 2 5 1 3 2 1 1];
+taskB = [1 1 2 3 3 2 2 2 3 6 4 3 1 1 1];
+wOld = randi(RandStream('mt19937ar', 'Seed', 12345), 2^20, CK.K, 1);       % the weights of the hash until 0.6.0
+rsK = RandStream('mt19937ar', 'Seed', 5);
+okK = taskA * wOld == taskB * wOld && taskA * CK.hashW ~= taskB * CK.hashW && isreal(CK.hashW) && all(dd_rowok(CK, [taskA; taskB]));
+nK = [0 0 0];
+LK = {CK.L(:), 4 * ones(28, 1), 4 * ones(60, 1)};        % one number, two numbers (a complex key), more than two (hash values)
+for iz = 1:3
+    [wK, exK] = dd_rowkeys(LK{iz});
+    DK = zeros(20000, numel(wK));
+    for k = 1:numel(wK)
+        DK(:, k) = randi(rsK, LK{iz}(k), 20000, 1);
+    end
+    DK = unique(DK, 'rows');
+    hK = DK * wK;
+    nK(iz) = size(DK, 1) - size(unique([real(hK) imag(hK)], 'rows'), 1);
+    pmK = [numel(wK) / 2 + 1:numel(wK), 1:floor(numel(wK) / 2)];
+    if iz > 1
+        okK = okK && ~isreal(wK) && exK == (iz == 2) && isequal(DK(:, pmK) * wK, DK * wK(pmK)) && ...
+            isequal(dd_iskey(hK(1:300), hK(200:400)), (1:300)' >= 200) && ~any(dd_iskey(hK(1:50), [hK(60:70); NaN]));
+        % repeated and mirrored tasks through such keys
+        CfK = struct('unique', true, 'mirror', true, 'mirrorPairs', struct('ka', 1:numel(wK) / 2, 'kb', numel(wK) / 2 + 1:numel(wK)), 'hashW', wK, 'mirrorW', wK(pmK));
+        DdK = DK(1:30, :);
+        DdK(7, :) = DdK(3, :);
+        DdK(12, :) = DdK(5, pmK);
+        okK = okK && isequal(dd_dups(CfK, DdK), refDups(CfK, DdK)) && nnz(dd_dups(CfK, DdK)) == 2;
+    end
+end
+T = add(T, 'speed', 'Row keys are exact: two different tasks never share one (also the pair that shared a hash value until 0.6.0, and keys of two numbers)', ...
+    okK && all(nK == 0), sprintf('%d, %d, %d pairs with the same key among 20000 random tasks', nK));
+% the collision in a search: the design holds task B, and task A is the only candidate for a replacement
+spK.balance = 'none';
+CbK = dd_compile(spK);
+CsbK = dd_searchmodel(CbK, oK);
+[DRbK, CsbK] = dd_draws(CsbK, oK.BayesDraws, oK.RandomDraws, oK.Seed, oK.DrawType, 0);
+DbK = dd_initial(CsbK, RandStream('mrg32k3a', 'Seed', 11));
+DbK(1, :) = taskB;
+MK = CsbK.model(1);
+candK = struct('D', taskA, 'all', false, 'hash', taskA * CsbK.hashW, 'X', {{dd_X(MK, taskA)}}, 'I', {{dd_rowinfo(MK, dd_X(MK, taskA), DRbK(1))}}, 'rsub', {{1}}, 'full', true);
+[D1K, ~, s1K] = dd_rowexchange(CsbK, DbK, DRbK, oK, RandStream('mrg32k3a', 'Seed', 2), candK);
+ColdK = CsbK;                           % the same search with the hash of 0.6.0
+ColdK.hashW = wOld;
+for iz = 1:numel(ColdK.mirrorPairs)
+    pmK = 1:ColdK.K;
+    pmK([ColdK.mirrorPairs(iz).ka ColdK.mirrorPairs(iz).kb]) = [ColdK.mirrorPairs(iz).kb ColdK.mirrorPairs(iz).ka];
+    ColdK.mirrorW(:, iz) = wOld(pmK);
+end
+candK.hash = taskA * wOld;
+[~, ~, s0K] = dd_rowexchange(ColdK, DbK, DRbK, oK, RandStream('mrg32k3a', 'Seed', 2), candK);
+T = add(T, 'speed', 'A task whose old hash value is that of a row of the design is not taken for a repeat: the row exchange uses it (with the hash of 0.6.0 it was hidden)', ...
+    ~any(dd_dups(CsbK, DbK)) && ~ismember(taskA, DbK, 'rows') && s1K.moves == 1 && ismember(taskA, D1K, 'rows') && s0K.moves == 0, ...
+    sprintf('%d move with exact keys, %d with the old hash', s1K.moves, s0K.moves));
+% the local search of the case in which the collision was found (start of dd_initial, 60 rows): with the old
+% hash 13 swaps of one column were left out and the search went another way. Like the pinned searches, the
+% numbers can differ on another processor or numerical library; then the objectives must be close.
+D0K = dd_initial(CsK, RandStream('mt19937ar', 'Seed', 21));
+[~, f1K, s1K] = dd_localsearch(CsK, D0K, DRK, oK, RandStream('mt19937ar', 'Seed', 1402));
+ColdK = CsK;
+ColdK.hashW = wOld;
+for iz = 1:numel(ColdK.mirrorPairs)
+    pmK = 1:ColdK.K;
+    pmK([ColdK.mirrorPairs(iz).ka ColdK.mirrorPairs(iz).kb]) = [ColdK.mirrorPairs(iz).kb ColdK.mirrorPairs(iz).ka];
+    ColdK.mirrorW(:, iz) = wOld(pmK);
+end
+[~, f0K, s0K] = dd_localsearch(ColdK, D0K, DRK, oK, RandStream('mt19937ar', 'Seed', 1402));
+asPinnedK = s1K.moves == 377 && abs(f1K / 0.003300900012 - 1) < 1e-9 && s0K.moves == 387 && abs(f0K / 0.003299922546 - 1) < 1e-9;
+T = add(T, 'speed', 'Local search of the case with the collision: 377 moves with exact keys, as the search with exact row codes of the Python port; 387 with the old hash', ...
+    asPinnedK || (abs(f1K / 0.003300900012 - 1) < 0.01 && abs(f0K / 0.003299922546 - 1) < 0.01), ...
+    sprintf('%d moves, objective %.7g; old hash %d moves, %.7g%s', s1K.moves, f1K, s0K.moves, f0K, ...
+    ternary(asPinnedK, '', ' (not the pinned numbers, but objectives within 1%: this can happen on another processor or numerical library)')));
+% a design with a single column is searched (it was not, without the table of all tasks: no row was ever computed)
+sp1K = struct('alternatives', {{'a', 'none'}}, 'rows', 6, 'balance', 'none', 'unique', false);
+sp1K.attributes = struct('x', [1 2 3 4]);
+sp1K.model = struct('type', 'mnl', 'utility', struct('a', 'asc + b_x.dummy*x'), 'priors', struct('asc', 0.2, 'b_x', [0.3 0.5 0.9]));
+C1K = dd_compile(sp1K);
+Cs1K = dd_searchmodel(C1K, oK);
+DR1K = dd_draws(Cs1K, 1, 1, 1, 'sobol', 0);
+[D1K, f1K, s1K] = dd_localsearch(Cs1K, [1; 1; 1; 2; 3; 4], DR1K, oK, RandStream('mt19937ar', 'Seed', 1), {}, false);
+[D2K, f2K, s2K] = dd_localsearch(dd_fastplan(Cs1K, DR1K, true), [1; 1; 1; 2; 3; 4], DR1K, oK, RandStream('mt19937ar', 'Seed', 1), {}, false);
+fStartK = dd_crit(sum(dd_rowinfo(Cs1K.model(1), dd_X(Cs1K.model(1), [1; 1; 1; 2; 3; 4]), DR1K(1)), 3), Cs1K.model(1), 'd');
+T = add(T, 'speed', 'A design with a single column is searched, with and without the table of all tasks', ...
+    C1K.K == 1 && s1K.moves >= 1 && f1K < fStartK * 0.95 && isequal(D1K, D2K) && f1K == f2K && isequal(s1K, s2K), ...
+    sprintf('%.6g -> %.6g, %d move(s)', fStartK, f1K, s1K.moves));
+
 
 % ======================= end of the feature sections =============================================
 clear cleanup
@@ -2694,6 +2787,15 @@ switch i
     case 8                              % level frequencies with room: whole tasks are replaced
         spec.frequency.quality = struct('min', 4, 'max', 8);
         spec.frequency.cost = struct('min', 4, 'max', 8);
+    case 9                              % 15 design columns, 60 rows: the specification in which two tasks shared a hash value
+        spec = struct('alternatives', {{'a', 'b', 'c', 'sq'}}, 'rows', 60, 'blocks', 10);
+        spec.attributes = struct('forest', [0 1 2 3], 'water', [0 1 2], 'paths', [0 1], 'jobs', [0 50 100], 'cost', [0 10 20 40 60 80 100]);
+        lv = struct('cost', [10 20 40 60 80 100]);
+        spec.altLevels = struct('a', lv, 'b', lv, 'c', lv);
+        spec.fixed.sq = struct('forest', 0, 'water', 0, 'paths', 0, 'jobs', 0, 'cost', 0);
+        u = 'b_f*forest + b_w*water + b_p*paths + b_j*jobs + b_c*cost';
+        spec.model.utility = struct('a', u, 'b', u, 'c', u, 'sq', 'asc_sq');
+        spec.model.priors = struct('b_f', 0.20, 'b_w', 0.35, 'b_p', 0.30, 'b_j', 0.004, 'b_c', -0.015, 'asc_sq', 0.30);
 end
 end
 
