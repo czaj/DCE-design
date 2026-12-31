@@ -184,8 +184,7 @@ for m = 1:C.M
             'alternatives are almost equally likely and the design is close to one for zero priors. If the coefficients are expected to be ' ...
             'larger, check their units (per unit of the attribute as coded here).'], Mm.name, max(nz)));
     end
-    costly = {'cost', 'costs', 'price', 'prices', 'fee', 'fees', 'tax', 'taxes', 'fare', 'fares', 'rent', 'bill', 'payment', 'toll', ...
-        'koszt', 'koszty', 'cena', 'ceny', 'oplata', 'oplaty', 'podatek', 'czynsz', 'bid'};
+    costly = dd_costnames();
     wrongSign = {};
     for p = 1:Mm.P
         isLinear = strcmp(Mm.reg(cellfun(@(ix) any(ix == p), {Mm.reg.idx})).coding, 'linear');
@@ -199,6 +198,20 @@ for m = 1:C.M
             '(unless an interaction offsets it). A cost coefficient is normally negative: check the pilot estimates and the coding before changing it. ' ...
             'If it is a sign error, the dominance check and the design are wrong with it.'], ...
             Mm.name, strjoin(wrongSign, ', ')));
+    end
+    % ---- willingness to pay: an unweighted C-error over ratios of very different size
+    W = Mm.wtp;
+    if strcmp(Mm.crit, 'c') && ~W.weighted && numel(W.num) > 1
+        val = abs(b(W.num(:)) / b(W.cost));
+        [vmax, imax] = max(val);
+        val(val == 0) = Inf;
+        [vmin, imin] = min(val);
+        if vmax > 10 * vmin
+            adv = add(adv, 'priors', 'suggestion', sprintf(['Model %s is optimised for the C-error without weights, and its ratios at the prior means differ by a factor ' ...
+                'of %.0f in absolute size (%s: %.4g; %s: %.4g). The C-error is a sum of variances in squared units of the cost attribute, so the largest ratios ' ...
+                'decide and the design can make the small ones less precise. wtp.weights = ''relative'' weights every ratio by 1 / value^2: the criterion is ' ...
+                'then the sum of the squared relative standard errors of the ratios.'], Mm.name, vmax / vmin, Mm.parNames{W.num(imax)}, vmax, Mm.parNames{W.num(imin)}, vmin));
+        end
     end
 end
 % ---- coefficients that no design can tell apart
@@ -247,6 +260,18 @@ for m = 1:numel(result.models)
                 100 * max(pg.noise, 0), ternary(pg.pooled, '; the noise-corrected estimate was not positive definite', '')));
         end
     end
+    % ---- a mean of the S-error or of the C-error over the prior draws as the criterion, when it rests on the draws nearest zero
+    % (asked for with stat = 'mean': the default statistic of these two criteria is the median)
+    if isfield(r, 'criterionName') && any(strcmp(r.criterionName, {'c', 's'})) && strcmp(r.stat, 'mean') && ~isempty(r.bayes)
+        nm = [upper(r.criterionName) 'error'];
+        bs = r.bayes.(nm);
+        if ~isempty(bs) && bs.topShare > 0.2
+            adv = add(adv, 'priors', 'warning', sprintf(['Model %s has the mean %s-error over the prior draws as its criterion, but %.0f%% of that mean comes from the ' ...
+                'largest 1%% of the draws, those with a coefficient near zero (mean %.4g, median %.4g, at the prior means %.4g). A design for this mean is ' ...
+                'tuned to those few draws and can be worse for typical values, and the mean itself changes with the draws. Set stat = ''median'' for this ' ...
+                'model (the default), or use priors that stay away from zero, and search again.'], r.name, upper(r.criterionName), 100 * bs.topShare, bs.mean, bs.median, r.([nm 'Fixed'])));
+        end
+    end
     sest = r.Sestimate;
     sest(~r.inCriterion) = NaN;
     if any(isfinite(sest))
@@ -269,12 +294,22 @@ for m = 1:numel(result.models)
                 each, r.parameters{iw}));
         end
     end
-    if isfield(r, 'panelIntegration') && ~isempty(r.panelIntegration) && isfield(r.panelIntegration, 'se') && r.panelIntegration.se > 0.01
+    if isfield(r, 'panelIntegration') && ~isempty(r.panelIntegration) && isfield(r.panelIntegration, 'seMethod') && ...
+            strcmp(r.panelIntegration.seMethod, 'repetitions') && r.panelIntegration.se > 0.01
         pg = r.panelIntegration;
-        adv = add(adv, 'parameters', 'warning', sprintf(['Model %s: the reported panel D-error is simulated; its approximate relative simulation noise at the prior means is %.1f%% ' ...
-            '(a diagnostic: it leaves out the noise in the weights of the choice sequences and the dependence from shared draws). Differences between designs or ' ...
-            'seeds of that order say nothing. To rank close designs, evaluate both with the same seeds and more draws (EvalPanelRespondents where choice ' ...
-            'sequences are simulated, EvalPanelDraws where all of them are listed; panelIntegration.drawsPerSetByBlock shows what was used).'], r.name, 100 * pg.se));
+        atMeans = '';
+        more = 'EvalPanelRespondents where choice sequences are simulated, EvalPanelDraws where all of them are listed';
+        if ~isempty(r.bayes)
+            atMeans = sprintf(' At the prior means the figure is %.1f%%.', 100 * pg.seFixed);
+            more = ['PanelBayesDraws for the prior draws, ' more];
+        end
+        adv = add(adv, 'parameters', 'warning', sprintf(['Model %s: the reported panel %s-error is simulated, and one evaluation of it has a relative standard deviation of %.1f%% ' ...
+            '(the spread of %d evaluations of this design with independent draws; 95%% interval %.1f%% to %.1f%%).%s A difference of that order between two seeds, ' ...
+            'or between two designs, says nothing by itself. Evaluate designs that are to be compared with the same Seed and the same numbers of draws: ' ...
+            'designs that differ in a few levels then share nearly all of this noise. Designs with little in common share much less of it; to rank those, use more draws ' ...
+            '(%s; panelIntegration.drawsPerSetByBlock shows what was used) or the mean over several seeds. More repetitions (EvalNoiseReps in dce_evaluate) ' ...
+            'narrow the interval of the figure itself.'], ...
+            r.name, upper(r.criterionName), 100 * pg.se, pg.repetitions.df + 1, 100 * pg.seInterval(1), 100 * pg.seInterval(2), atMeans, more));
     end
 end
 % ---- designed alternatives that are no better than a fixed one (status quo) on any attribute
@@ -321,7 +356,7 @@ if shareMax > 0.7 && size(P, 2) > 2
 end
 
 % ---- efficiency bound -------------------------------------------------------------
-if enumerable && ~isempty(Dfeas) && size(Dfeas, 1) <= 5000 && strcmp(M1.type, 'mnl') && all(M1.eff) && strcmp(C.criterion, 'd') && result.models(1).identified
+if enumerable && ~isempty(Dfeas) && size(Dfeas, 1) <= 5000 && strcmp(M1.type, 'mnl') && all(M1.eff) && strcmp(M1.crit, 'd') && result.models(1).identified
     bound = dBound(M1, Dfeas, S);
     eff = bound / result.models(1).DerrorFixed;
     if isfinite(eff) && eff > 0 && eff <= 1 + 1e-6

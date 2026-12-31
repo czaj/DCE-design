@@ -8,7 +8,9 @@ function [spec, notes] = dce_ngene(src, varargin)
 %
 %   Supported: ;alts (with * for the dominance and repetition checks), ;rows,
 %   ;block, ;eff with one or several weighted models of type mnl, rp or
-%   rppanel and measure d or a (statistic fixed, mean or median), ;model with
+%   rppanel and measure d, a, s (S-error, sample size) or wtp(name) (C-error
+%   of the ratios that ;wtp = name(...) lists), statistic fixed, mean or
+%   median, also as a weighted sum of several measures of one model, ;model with
 %   generic and alternative-specific parameters, constants, fixed, Bayesian
 %   ((n,..), (u,..)) and random (n,.. and u,..) priors, dummy and effects
 %   coding, interactions, level lists, level frequencies such as (8,8,8) or
@@ -98,13 +100,18 @@ if ~isempty(unsupported)
     error('dce:ngene:unsupported', 'Ngene properties not supported by this toolbox: %s.', strjoin(strcat(';', unsupported), ', '));
 end
 ignored = intersect(unique(names), {'store', 'prec', 'bseed', 'rseed', 'trimdist', 'wtp', 'eval'});
+% ;wtp is read when ;eff optimises for it; a ;wtp that no measure uses is ignored as before
+ie = find(strcmp(names, 'eff'), 1);
+if ~isempty(ie) && ~isempty(regexpi(P(ie).value, '\<wtp\s*\(', 'once'))
+    ignored = setdiff(ignored, {'wtp'});
+end
 ignored = [ignored unique(names(strncmp(names, 'format', 6)))];
 if ~isempty(ignored)
     notes{end + 1} = sprintf(['Ignored Ngene properties: %s (seeds are set with the Seed option; ' ...
         'an existing design is evaluated with dce_evaluate).'], strjoin(strcat(';', ignored), ', '));
 end
 known = {'alts', 'rows', 'block', 'eff', 'alg', 'model', 'cond', 'reject', 'require', 'con', 'bdraws', 'rdraws', 'rep', 'start', ...
-    'fact', 'rand', 'orth'};
+    'fact', 'rand', 'orth', 'wtp'};
 other = setdiff(unique(names), [known unsupported ignored]);
 if ~isempty(other)
     error('dce:ngene:unsupported', 'Unknown Ngene properties: %s.', strjoin(strcat(';', other), ', '));
@@ -188,9 +195,9 @@ end
 
 % ---- efficiency: models, weights, statistics ---------------------------------------
 ie = find(strcmp(names, 'eff'), 1);
-E = struct('w', {}, 'name', {}, 'type', {}, 'measure', {}, 'stat', {});
+E = struct('w', {}, 'name', {}, 'type', {}, 'measure', {}, 'stat', {}, 'tval', {}, 'wtp', {});
 if isempty(ie)
-    E(1) = struct('w', 1, 'name', '', 'type', 'mnl', 'measure', 'd', 'stat', 'fixed');
+    E(1) = struct('w', 1, 'name', '', 'type', 'mnl', 'measure', 'd', 'stat', 'fixed', 'tval', 1.96, 'wtp', '');
 else
     terms = splitTop(P(ie).value, '+');
     for i = 1:numel(terms)
@@ -222,8 +229,21 @@ else
             error('dce:ngene:unsupported', 'Model type ''%s'' in ;eff is not supported (mnl, rp and rppanel are).', ty);
         end
         me = lower(arg{2});
-        if ~any(strcmp(me, {'d', 'a'}))
-            error('dce:ngene:unsupported', 'Efficiency measure ''%s'' in ;eff is not supported (d and a are).', me);
+        tval = 1.96;
+        wname = '';
+        tkS = regexp(me, '^s\s*\(\s*([\d\.]+)\s*\)$', 'tokens', 'once');
+        tkW = regexp(arg{2}, '^wtp\s*\(\s*(\w+)\s*\)$', 'tokens', 'once', 'ignorecase');
+        if ~isempty(tkS)                 % S-error for another t-ratio than 1.96
+            me = 's';
+            tval = str2double(tkS{1});
+            if ~(tval > 0)
+                error('dce:ngene:syntax', 'Cannot read the t-ratio in the ;eff term ''%s''.', t);
+            end
+        elseif ~isempty(tkW)             % C-error of the ratios that ;wtp lists under this name
+            me = 'c';
+            wname = tkW{1};
+        elseif ~any(strcmp(me, {'d', 'a', 's'}))
+            error('dce:ngene:unsupported', 'Efficiency measure ''%s'' in ;eff is not supported (d, a, s and wtp(name) are).', me);
         end
         stt = 'fixed';
         if numel(arg) >= 3
@@ -235,13 +255,15 @@ else
         if numel(arg) >= 4 && ~strcmpi(arg{4}, 'rum')
             error('dce:ngene:unsupported', 'Decision rule ''%s'' in ;eff is not supported.', arg{4});
         end
-        E(end + 1) = struct('w', w, 'name', nm, 'type', ty, 'measure', me, 'stat', stt); %#ok<AGROW>
+        E(end + 1) = struct('w', w, 'name', nm, 'type', ty, 'measure', me, 'stat', stt, 'tval', tval, 'wtp', wname); %#ok<AGROW>
     end
 end
-if numel(unique({E.measure})) > 1
-    error('dce:ngene:unsupported', 'Mixing D- and A-error in one ;eff is not supported.');
-end
+% the first measure is the criterion of the specification; a term with another one gets a criterion of its own
 spec.criterion = E(1).measure;
+for e = find([E.tval] ~= 1.96)
+    notes{end + 1} = sprintf(['The ;eff term with s(%g) asks for a t-ratio of %g. The S-error here is for 1.96: the design that minimises it is ' ...
+        'the same, and the sample sizes for %g are those reported times %.3g.'], E(e).tval, E(e).tval, E(e).tval, (E(e).tval / 1.96)^2); %#ok<AGROW>
+end
 
 % ---- models --------------------------------------------------------------------------
 im = find(strcmp(names, 'model'));
@@ -251,6 +273,7 @@ end
 A = struct('name', {}, 'defs', {}, 'defAlt', {}, 'freq', {}, 'scenario', {}, 'copyAlt', {}, 'plainAlt', {}, 'coded', {});
 constants = {};
 models = cell(1, numel(E));
+blockOf = zeros(1, numel(E));
 for e = 1:numel(E)
     if isempty(E(e).name)
         hit = im(cellfun(@isempty, {P(im).model}));
@@ -269,13 +292,36 @@ for e = 1:numel(E)
     if numel(hit) ~= 1
         error('dce:ngene:syntax', 'Cannot match the ;eff term %d to exactly one ;model block.', e);
     end
-    [models{e}, A, cst, nt] = parseModel(P(hit).value, alts, A);
-    notes = [notes nt]; %#ok<AGROW>
-    constants = union(constants, cst, 'stable');
+    blockOf(e) = hit;
+    again = find(blockOf(1:e - 1) == hit, 1);
+    if isempty(again)
+        [models{e}, A, cst, nt] = parseModel(P(hit).value, alts, A);
+        notes = [notes nt]; %#ok<AGROW>
+        constants = union(constants, cst, 'stable');
+    else
+        models{e} = models{again};      % several measures of one model: the same ;model block
+    end
     if isempty(E(e).name)
         models{e}.name = upper(E(e).type);
     else
         models{e}.name = E(e).name;
+    end
+end
+modelNames = cellfun(@(q) q.name, models, 'UniformOutput', false);
+for e = 1:numel(E)
+    if nnz(strcmp(modelNames{e}, modelNames)) > 1
+        models{e}.name = sprintf('%s-%s', modelNames{e}, E(e).measure);     % MNL-d, MNL-s
+    end
+end
+% ---- willingness to pay: ;wtp = name(a, b / cost) or name(* / cost)
+wtpDecl = cell(1, numel(E));
+for e = find(~cellfun(@isempty, {E.wtp}))
+    wtpDecl{e} = parseWtp(P(strcmp(names, 'wtp')), E(e).wtp, models{e}.parNames);
+end
+for e = 1:numel(E)                      % the other measures of the same model report the same ratios
+    src = find(blockOf == blockOf(e) & ~cellfun(@isempty, wtpDecl), 1);
+    if isempty(wtpDecl{e}) && ~isempty(src)
+        wtpDecl{e} = wtpDecl{src};
     end
 end
 
@@ -350,26 +396,51 @@ for e = 1:numel(E)
         if emulate
             notes{end + 1} = sprintf(['Model %s has Bayesian priors, but ;eff does not ask for mean or median: as in Ngene, ' ...
                 'the design is evaluated at the prior means only.'], m.name); %#ok<AGROW>
+        elseif any(strcmp(E(e).measure, {'c', 's'}))
+            % the mean of these two measures does not exist for a prior that reaches zero: the median is the default
+            m.stat = 'median';
+            notes{end + 1} = sprintf(['Model %s has Bayesian priors, but ;eff does not ask for mean or median. Ngene would then ' ...
+                'use only the prior means; here the %s-error is the median over the prior distributions.'], m.name, upper(E(e).measure)); %#ok<AGROW>
         else
             m.stat = 'mean';
             notes{end + 1} = sprintf(['Model %s has Bayesian priors, but ;eff does not ask for mean or median. Ngene would then ' ...
                 'use only the prior means; here the D-error is averaged over the prior distributions.'], m.name); %#ok<AGROW>
         end
     end
+    if ~strcmp(E(e).measure, E(1).measure)
+        m.criterion = E(e).measure;
+    end
+    if ~isempty(wtpDecl{e}) && numel(E) > 1
+        m.wtp = wtpDecl{e};
+    end
     models{e} = m;
 end
+sameMeasure = isscalar(unique({E.measure}));
 if numel(E) == 1
     spec.model = models{1};
+    if ~isempty(wtpDecl{1})
+        spec.wtp = wtpDecl{1};
+    end
 else
     spec.models = models;
     if emulate
-        spec.weights = [E.w];
+        % an S-error for another t-ratio is the one for 1.96 times a constant, which goes into the weight
+        spec.weights = [E.w] .* ([E.tval] / 1.96).^2;
         spec.search.Normalize = false;
-        notes{end + 1} = 'The weights of ;eff multiply the raw D-errors, as in Ngene.';
+        if sameMeasure && strcmp(E(1).measure, 'd')
+            notes{end + 1} = 'The weights of ;eff multiply the raw D-errors, as in Ngene.';
+        else
+            notes{end + 1} = 'The weights of ;eff multiply the raw values of the measures, as in Ngene.';
+        end
     else
         spec.weights = ones(1, numel(E));
-        notes{end + 1} = sprintf(['The weights of ;eff (%s) multiply raw D-errors in Ngene. Here each model is scaled by its own ' ...
-            'optimum and the models are weighted equally; set spec.weights for another balance.'], strtrim(sprintf('%g ', [E.w])));
+        if sameMeasure && strcmp(E(1).measure, 'd')
+            notes{end + 1} = sprintf(['The weights of ;eff (%s) multiply raw D-errors in Ngene. Here each model is scaled by its own ' ...
+                'optimum and the models are weighted equally; set spec.weights for another balance.'], strtrim(sprintf('%g ', [E.w])));
+        else
+            notes{end + 1} = sprintf(['The weights of ;eff (%s) multiply the raw values of the measures in Ngene. Here each term is scaled by its own ' ...
+                'optimum and the terms are weighted equally; set spec.weights for another balance.'], strtrim(sprintf('%g ', [E.w])));
+        end
     end
 end
 
@@ -627,6 +698,57 @@ for u = 1:numel(utils)
     mdl.utility.(alt) = strjoin(out, ' + ');
 end
 % parameters that never received a prior default to zero in the compiler
+keys = fieldnames(seen);
+mdl.parNames = cellfun(@(k) seen.(k).name, keys(:)', 'UniformOutput', false);
+end
+
+function decl = parseWtp(Pw, name, parNames)
+% The ;wtp property called name as the wtp field of a specification: the cost
+% coefficient (the denominator) and the coefficients in the numerators (* = all).
+decl = [];
+for i = 1:numel(Pw)
+    tk = regexp(strtrim(Pw(i).value), '^(\w+)\s*\((.*)\)$', 'tokens', 'once');
+    if isempty(tk)
+        error('dce:ngene:syntax', 'Cannot read ;wtp = %s. Write it as name(parameter / cost parameter).', Pw(i).value);
+    end
+    if ~strcmpi(tk{1}, name)
+        continue
+    end
+    items = strtrim(strsplit(tk{2}, ','));
+    num = cell(1, numel(items));
+    den = {};
+    for q = 1:numel(items)
+        ab = strtrim(strsplit(items{q}, '/'));
+        if numel(ab) > 2 || any(cellfun(@isempty, ab))
+            error('dce:ngene:syntax', 'Cannot read the ratio ''%s'' in ;wtp = %s.', items{q}, Pw(i).value);
+        end
+        num{q} = ab{1};
+        if numel(ab) == 2
+            den{end + 1} = ab{2}; %#ok<AGROW>
+        end
+    end
+    if isempty(den)
+        error('dce:ngene:syntax', ';wtp = %s names no cost parameter. Write it as name(parameter / cost parameter).', Pw(i).value);
+    end
+    if numel(unique(lower(den))) > 1
+        error('dce:ngene:unsupported', ';wtp = %s divides by more than one parameter (%s); one cost parameter is supported.', Pw(i).value, strjoin(unique(den), ', '));
+    end
+    decl = struct('cost', asDeclared(den{1}, parNames, Pw(i).value));
+    if ~any(strcmp(num, '*'))
+        decl.parameters = cellfun(@(s) asDeclared(s, parNames, Pw(i).value), num, 'UniformOutput', false);
+    end
+    return
+end
+error('dce:ngene:syntax', ';eff asks for wtp(%s), but no ;wtp = %s(...) defines these ratios.', name, name);
+end
+
+function nm = asDeclared(s, parNames, where)
+% Ngene is not case sensitive: the name of a parameter as the model spells it.
+hit = find(strcmpi(s, parNames), 1);
+if isempty(hit)
+    error('dce:ngene:syntax', ';wtp = %s names %s, which is not a parameter of the model (%s).', where, s, strjoin(parNames, ', '));
+end
+nm = parNames{hit};
 end
 
 function [an, lev, frq, isCopy] = parseAttr(s)

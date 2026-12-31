@@ -15,7 +15,7 @@ end
 known = {'name', 'type', 'alternatives', 'rows', 'blocks', 'attributes', 'altLevels', 'scenario', ...
     'fixed', 'base', 'labels', 'model', 'models', 'weights', 'criterion', 'constants', 'exclude', ...
     'excludeMode', 'reject', 'require', 'dominance', 'maxProb', 'balance', 'frequency', ...
-    'unique', 'mirror', 'panelUnit', 'start', 'search', 'notes', 'source'};
+    'unique', 'mirror', 'panelUnit', 'start', 'search', 'notes', 'source', 'wtp'};
 checkFields(spec, known, 'spec');
 
 C = struct();
@@ -198,7 +198,7 @@ for m = 1:M
     if ~isstruct(mdl) || ~isscalar(mdl)
         dd_err('spec:models', '%s must be a struct.', where);
     end
-    checkFields(mdl, {'name', 'type', 'utility', 'priors', 'random', 'stat'}, where);
+    checkFields(mdl, {'name', 'type', 'utility', 'priors', 'random', 'stat', 'criterion', 'wtp', 'priorCovariance'}, where);
     ty = lower(char(getf(mdl, 'type', 'mnl')));
     switch ty
         case 'mnl'
@@ -318,10 +318,7 @@ end
 C.M = M;
 
 % ---- criterion, weights, excluded parameters ------------------------------------
-crit = lower(textOf(spec, 'criterion', 'd'));
-if ~any(strcmp(crit, {'d', 'a'}))
-    dd_err('spec:criterion', 'spec.criterion must be ''d'' (D-error) or ''a'' (A-error).');
-end
+crit = critName(textOf(spec, 'criterion', 'd'), 'spec.criterion');
 C.criterion = crit;
 w = ones(M, 1);
 if isfield(spec, 'weights') && ~isempty(spec.weights)
@@ -380,6 +377,70 @@ for m = 1:M
     C.model(m).eff = eff;
     C.model(m).exMode = exMode;
     C.model(m).Peff = nnz(eff);
+end
+
+% ---- criterion of every model; ratios of the willingness to pay --------------------
+% A model can have a criterion of its own (model.criterion), so that the same
+% model listed twice with two criteria gives a weighted sum of them. The cost
+% coefficient and the ratios come from spec.wtp, or from model.wtp for one model.
+if isfield(spec, 'wtp') && ~isempty(spec.wtp) && isstruct(spec.wtp) && ~isscalar(spec.wtp)
+    dd_err('spec:wtp', 'spec.wtp must be the name of the cost coefficient, or one struct with the fields cost, parameters and weights.');
+end
+for m = 1:M
+    cm = crit;
+    if isfield(ms{m}, 'criterion') && ~isempty(ms{m}.criterion)
+        cm = ms{m}.criterion;
+        if ~(ischar(cm) || (isstring(cm) && isscalar(cm)))
+            dd_err('spec:criterion', 'model %d: criterion must be text.', m);
+        end
+        cm = critName(char(cm), sprintf('model %d: criterion', m));
+    end
+    decl = getf(spec, 'wtp', []);
+    where = 'spec.wtp';
+    if isfield(ms{m}, 'wtp') && ~isempty(ms{m}.wtp)
+        decl = ms{m}.wtp;
+        where = sprintf('model %d: wtp', m);
+    end
+    Mm = C.model(m);
+    W = dd_wtp(C, Mm, decl, where);
+    C.model(m).crit = cm;
+    C.model(m).wtp = W;
+    if W.cost > 0 && ~isempty(W.num)
+        C.notes = [C.notes W.notes];
+    else
+        if strcmp(cm, 'c')
+            dd_err('spec:wtp', ['Model %s is to be optimised for the C-error (willingness to pay), but %s. Name the cost coefficient in spec.wtp, ' ...
+                'for example spec.wtp.cost = ''b_cost''.'], Mm.name, W.why);
+        end
+        C.notes{end + 1} = sprintf(['Model %s: no C-error and no willingness to pay are reported, because %s. Name the cost coefficient in ' ...
+            'spec.wtp to get them.'], Mm.name, W.why);
+    end
+    prior = [Mm.b0(:); reshape(Mm.s0(Mm.ridx), [], 1)];
+    if strcmp(cm, 's') && ~any(Mm.eff(:) & prior ~= 0)
+        dd_err('spec:criterion', ['Model %s is to be optimised for the S-error (sample size), but no parameter of the criterion has a non-zero prior: ' ...
+            'the sample size for a t-ratio of 1.96 is defined only for a coefficient that is expected to differ from zero.'], Mm.name);
+    end
+    % Bayesian priors: what a draw near zero does to these two criteria. The variance of a ratio grows as 1 / b_cost^4 and
+    % the sample size as 1 / b^2, so their means over a prior whose density is positive at zero (a normal one) do not
+    % exist. The default statistic of a model with one of these criteria is therefore the median.
+    if any(strcmp(cm, {'c', 's'})) && strcmp(Mm.stat, 'mean') && ~Mm.statGiven
+        Mm.stat = 'median';
+        C.model(m).stat = 'median';
+        label = struct('c', 'C-error', 's', 'S-error');
+        C.notes{end + 1} = sprintf(['Model %s: its criterion, the %s, is summarised by the median over the prior draws, because stat was not given. ' ...
+            'The mean of this criterion does not exist for a prior whose density is positive at zero, such as a normal one, and in a sample of ' ...
+            'draws it rests on the few nearest zero. stat = ''mean'' uses it all the same.'], Mm.name, label.(cm));
+    end
+    if strcmp(cm, 'c') && strcmp(Mm.stat, 'mean') && Mm.bdist(W.cost) > 0
+        C.notes{end + 1} = sprintf(['Model %s is optimised for the C-error with a Bayesian prior on the cost coefficient %s. Every prior draw enters ' ...
+            'with its own ratios, and their variances grow without bound as the cost coefficient of a draw approaches zero (%.1f%% of the prior ' ...
+            'lies between a quarter of its mean and zero, or beyond zero). Nothing is truncated, so the mean over the draws rests on few of them: ' ...
+            'stat = ''median'' is the robust summary for this model.'], Mm.name, W.costName, 100 * nearZero(Mm, W.cost));
+    elseif strcmp(cm, 's') && strcmp(Mm.stat, 'mean')
+        C.notes{end + 1} = sprintf(['Model %s is optimised for the S-error with Bayesian priors. The sample size that a prior draw asks for grows ' ...
+            'without bound as one of its coefficients approaches zero, and nothing is truncated, so the mean over the draws can rest on few of them: ' ...
+            'stat = ''median'' is the robust summary for this model.'], Mm.name);
+    end
 end
 
 % ---- identification count -------------------------------------------------------
@@ -556,6 +617,9 @@ for m = 1:M
     if ~isempty(z)
         C.notes{end + 1} = sprintf(['Model %d: no prior for the lognormal coefficient(s) %s; the mean of the underlying normal is taken as 0, ' ...
             'so the median coefficient is 1 in absolute value.'], m, strjoin(z, ', '));
+    end
+    if ~isempty(C.model(m).pcovNote)
+        C.notes{end + 1} = sprintf('Model %d: %s', m, C.model(m).pcovNote);
     end
 end
 C.spec = spec;
@@ -761,6 +825,20 @@ else
 end
 ridx = find(rdist > 0);
 
+% correlated normal prior: its coefficients become Bayesian, with the standard
+% deviations of the matrix as their own, and dd_draws ties their draws together
+[pcov, pcovNote] = priorCovariance(mdl, where, parNames, parBase, ridx, bdist, sdist);
+if ~isempty(pcov)
+    k = pcov.par(~pcov.spread);
+    bdist(k) = 1;
+    ba(k) = b0(k);
+    bb(k) = pcov.sd(~pcov.spread);
+    k = pcov.par(pcov.spread);
+    sdist(k) = 1;
+    sa(k) = s0(k);
+    sb(k) = pcov.sd(pcov.spread);
+end
+
 Mm = struct();
 Mm.name = char(getf(mdl, 'name', sprintf('M%d', m)));
 Mm.type = ty;
@@ -805,6 +883,7 @@ if ~Mm.isBayes
     st = 'fixed';
 end
 Mm.stat = st;
+Mm.statGiven = isfield(mdl, 'stat') && ~isempty(mdl.stat);      % the default depends on the criterion of the model (dd_compile)
 Mm.reg = reg;
 % a lognormal coefficient without a prior is not zero: the mean of the underlying normal is
 isLn = cellfun(@(nm) any(rdist(reg(strcmp(nm, {reg.name})).idx) == 2), zeroPrior);
@@ -814,6 +893,10 @@ Mm.eff = true(Mm.Pt, 1);
 Mm.exMode = 'nuisance';
 Mm.Peff = Mm.Pt;
 Mm.lap = [];          % filled by dd_searchmodel for the Laplace surrogate of a panel model
+Mm.crit = 'd';        % criterion and willingness-to-pay ratios: set by dd_compile once the criterion parameters are known
+Mm.wtp = [];
+Mm.pcov = pcov;       % correlated normal prior (priorCovariance); [] without one
+Mm.pcovNote = pcovNote;
 % Size of the regressor behind every parameter: its largest absolute value
 % over the levels (for a lognormal coefficient times the mean of the
 % coefficient, through which its parameters move the utility). With it
@@ -831,6 +914,137 @@ ln = rdist == 2;
 xs(ln) = xs(ln) .* exp(b0(ln) + s0(ln).^2 / 2);
 xs(~(xs > 0) | ~isfinite(xs)) = 1;
 Mm.xs = [xs; xs(ridx)];
+end
+
+% =============================================================================
+function [pc, note] = priorCovariance(mdl, where, parNames, parBase, ridx, bdist, sdist)
+% Multivariate normal prior of some parameters of a model: priorCovariance with
+% the fields names and matrix. Its means are the entries of priors (for a
+% spread, of random), which must be plain numbers there.
+%   pc.names   the parameters, in the order of the parameter vector
+%   pc.par     the coefficient of each; pc.spread: true for its spread, sd(name)
+%   pc.V, pc.sd  covariance matrix and standard deviations in that order
+%   pc.L       lower triangular factor, V = L*L'
+% Parameters with variance zero are left out: they stay fixed.
+pc = [];
+note = '';
+if ~isfield(mdl, 'priorCovariance') || isempty(mdl.priorCovariance)
+    return
+end
+in = mdl.priorCovariance;
+field = [where ', priorCovariance'];
+if ~isstruct(in) || ~isscalar(in) || ~all(isfield(in, {'names', 'matrix'}))
+    dd_err('spec:priorCovariance', ['%s must be a struct with the fields names (parameters of the model) and matrix (their covariance matrix, ' ...
+        'rows and columns in the order of names).'], field);
+end
+checkFields(in, {'names', 'matrix'}, field);
+if ~(ischar(in.names) || isstring(in.names) || iscell(in.names))
+    dd_err('spec:priorCovariance', '%s: names must be a list of parameter names.', field);
+end
+names = toCellstr(in.names, [field ': names']);
+n = numel(names);
+V = in.matrix;
+if ~isnumeric(V) || ~isreal(V) || ~ismatrix(V) || size(V, 1) ~= n || size(V, 2) ~= n || any(~isfinite(V(:)))
+    dd_err('spec:priorCovariance', '%s: matrix must be a %d-by-%d matrix of finite numbers, one row and one column for each of the %d names.', field, n, n, n);
+end
+V = double(V);
+if numel(unique(names)) < n
+    dd_err('spec:priorCovariance', '%s: a name is listed twice.', field);
+end
+P = numel(parNames);
+thNames = [parNames, cellfun(@(s) ['sd(' s ')'], parNames(ridx), 'UniformOutput', false)];
+t = zeros(1, n);
+for i = 1:n
+    hit = find(strcmp(names{i}, thNames), 1);
+    if isempty(hit)
+        hint = '';
+        if any(strcmp(names{i}, parBase))
+            hint = sprintf(' %s has one coefficient for each level: %s.', names{i}, strjoin(parNames(strcmp(names{i}, parBase)), ', '));
+        elseif strncmp(names{i}, 'sd(', 3)
+            hint = ' A spread is written sd(coefficient) and exists only for the random coefficients of the model.';
+        end
+        dd_err('spec:priorCovariance', '%s: ''%s'' is not a parameter of this model.%s Parameters: %s.', field, names{i}, hint, strjoin(thNames, ', '));
+    end
+    t(i) = hit;
+end
+[t, ord] = sort(t);
+names = names(ord);
+V = V(ord, ord);
+spread = t > P;
+par = t;
+par(spread) = ridx(t(spread) - P);
+own = false(1, n);
+own(~spread) = reshape(bdist(par(~spread)) > 0, 1, []);
+own(spread) = reshape(sdist(par(spread)) > 0, 1, []);
+if any(own)
+    dd_err('spec:priorCovariance', ['%s: %s also has a prior distribution of its own, N(...) or U(...), in priors or random. A parameter has one prior ' ...
+        'distribution: write its mean as a plain number there and leave the variance to the matrix, or take it out of names.'], field, strjoin(names(own), ', '));
+end
+v = diag(V)';
+if any(v < 0)
+    dd_err('spec:priorCovariance', '%s: the variance of %s is negative.', field, strjoin(names(v < 0), ', '));
+end
+s = sqrt(v);
+ss = s' * s;
+asym = abs(V - V');
+if any(asym(:) > 1e-8 * ss(:))
+    [~, ix] = max(asym(:) - 1e-8 * ss(:));
+    [i1, i2] = ind2sub([n n], ix);
+    dd_err('spec:priorCovariance', '%s: matrix is not symmetric (the covariance of %s and %s is %.8g in one place and %.8g in the other).', ...
+        field, names{i1}, names{i2}, V(i1, i2), V(i2, i1));
+end
+V = (V + V') / 2;
+pos = v > 0;
+if ~any(pos)
+    return
+end
+% positive semidefinite? Judged on the correlations, so that the units of the attributes do not matter.
+Rm = V(pos, pos) ./ ss(pos, pos);
+Rm = (Rm + Rm') / 2;
+lowest = min(eig(Rm));
+if lowest < -1e-6
+    off = abs(Rm) - eye(nnz(pos));
+    [worst, ix] = max(off(:));
+    pn = names(pos);
+    [i1, i2] = ind2sub(size(Rm), ix);
+    hint = '';
+    if worst > 1
+        hint = sprintf(' The covariance of %s and %s is larger than the product of their standard deviations.', pn{i1}, pn{i2});
+    end
+    dd_err('spec:priorCovariance', ['%s: matrix is not a covariance matrix: it is not positive semidefinite (smallest eigenvalue of the correlation ' ...
+        'matrix %.3g).%s Check that all of it was copied, in the order of names, and with enough digits.'], field, lowest, hint);
+elseif lowest < -1e-12
+    % indefinite by rounding (a matrix copied with few digits): the nearest positive semidefinite matrix with the same variances
+    [Q, E] = eig(Rm);
+    Rm = Q * max(E, 0) * Q';
+    Rm = (Rm + Rm') / 2;
+    d = sqrt(diag(Rm));
+    Rm = Rm ./ (d * d');
+    V(pos, pos) = Rm .* ss(pos, pos);
+    note = sprintf(['priorCovariance was not positive semidefinite, by a rounding error (smallest eigenvalue of its correlation matrix %.2g); ' ...
+        'negative eigenvalues were set to zero and the variances kept.'], lowest);
+end
+if ~all(pos)
+    % a parameter without variance is fixed; the matrix has no information on it
+    names = names(pos);
+    par = par(pos);
+    spread = spread(pos);
+    V = V(pos, pos);
+    s = s(pos);
+end
+m = numel(s);
+L = zeros(m);
+for j = 1:m
+    % Cholesky without pivoting; a direction without variance (singular matrix) gets a zero column
+    d = V(j, j) - sum(L(j, 1:j - 1).^2);
+    if d > 1e-12 * V(j, j)
+        L(j, j) = sqrt(d);
+        for i = j + 1:m
+            L(i, j) = (V(i, j) - L(i, 1:j - 1) * L(j, 1:j - 1)') / L(j, j);
+        end
+    end
+end
+pc = struct('names', {names}, 'par', par, 'spread', spread, 'V', V, 'sd', s, 'L', L);
 end
 
 % =============================================================================
@@ -1298,6 +1512,43 @@ if isfield(spec, name) && ~isempty(spec.(name))
         dd_err(['spec:' name], 'spec.%s must be text.', name);
     end
     t = char(t);
+end
+end
+
+function c = critName(txt, where)
+% Letter of a criterion from its name in the specification.
+c = lower(strtrim(char(txt)));
+switch c
+    case {'d', 'd-error', 'derror'}, c = 'd';
+    case {'a', 'a-error', 'aerror'}, c = 'a';
+    case {'c', 'c-error', 'cerror', 'wtp'}, c = 'c';
+    case {'s', 's-error', 'serror'}, c = 's';
+    otherwise
+        dd_err('spec:criterion', ['%s must be ''d'' (D-error), ''a'' (A-error), ''c'' (C-error: variances of the willingness to pay) ' ...
+            'or ''s'' (S-error: sample size).'], where);
+end
+end
+
+function p = nearZero(Mm, ic)
+% Share of the prior of a negative coefficient that lies above a quarter of its
+% mean (for a lognormal coefficient: of the prior of the mean of its logarithm
+% that gives less than a quarter of the median).
+a = Mm.ba(ic);
+b = Mm.bb(ic);
+if Mm.rdist(ic) == 2
+    lim = Mm.b0(ic) - log(4);
+    if Mm.bdist(ic) == 1
+        p = 0.5 * erfc((a - lim) / b / sqrt(2));
+    else
+        p = min(1, max(0, (lim - a) / (b - a)));
+    end
+    return
+end
+lim = Mm.b0(ic) / 4;
+if Mm.bdist(ic) == 1            % normal with mean a and standard deviation b
+    p = 0.5 * erfc((lim - a) / b / sqrt(2));
+else                            % uniform between a and b
+    p = min(1, max(0, (b - lim) / (b - a)));
 end
 end
 

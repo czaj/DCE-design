@@ -24,7 +24,7 @@ S = C.S;
 K = C.K;
 M = C.M;
 w = C.w;
-crit = C.criterion;
+crit = {C.model.crit};         % every model has its own criterion
 act = find(w > 0)';
 if ~isfield(C, 'fast')
     C = dd_fastplan(C, DR);
@@ -107,7 +107,7 @@ for pass = 1:o.MaxPasses
             fs = zeros(numel(idx), 1);
             for m = act
                 rsub = cand.rsub{m};
-                fs = fs + w(m) * critOf(It{m}(:, :, 1, rsub) - Is{m}(:, :, s, rsub) + cand.I{m}(:, :, idx, :), m);
+                fs = fs + w(m) * critOf(It{m}(:, :, 1, rsub) - Is{m}(:, :, s, rsub) + cand.I{m}(:, :, idx, :), m, rsub);
             end
             st.evaluations = st.evaluations + numel(idx);
             [~, os] = sort(fs);
@@ -194,7 +194,7 @@ end
         b = zeros(S, 1);
         for mm = act
             if isempty(F{mm}) || ~F{mm}.grad
-                Gm = dd_critgrad(It{mm}, C.model(mm), crit);
+                Gm = dd_critgrad(It{mm}, C.model(mm), crit{mm}, DR(mm));
             else
                 Gm = dd_dgrad(It{mm}, F{mm});
             end
@@ -211,10 +211,14 @@ end
         end
     end
 
-    function f = critOf(A, mm)
-        % criterion of model mm for the information matrices A
+    function f = critOf(A, mm, rsub)
+        % criterion of model mm for the information matrices A (on the prior draws rsub; all without rsub)
         if isempty(F{mm})
-            f = dd_crit(A, C.model(mm), crit);
+            if nargin < 3
+                f = dd_crit(A, C.model(mm), crit{mm}, DR(mm));
+            else
+                f = dd_crit(A, C.model(mm), crit{mm}, DR(mm), rsub);
+            end
         else
             f = dd_dfast(A, F{mm});
         end

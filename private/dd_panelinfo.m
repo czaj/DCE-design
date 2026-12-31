@@ -16,7 +16,8 @@ function [I, method, dg] = dd_panelinfo(Mm, X, d, r, exactMax)
 %     plain simulated likelihood; it overstates the information of sequences
 %     of more than a few choices unless the number of draws is very large.
 %
-%   dg (importance sampling only): diagnostics of dd_panelis.
+%   dg (importance sampling only): diagnostics of dd_panelis, and .draws, the
+%   draws per sequence and set that were used.
 
 [J, P, T] = size(X);
 dg = [];
@@ -51,9 +52,7 @@ if isfield(d, 'zIS') && ~isempty(d.zIS)
         % Cap only the automatic increase. Respect larger user requests.
         nIS = max(nIS, min(2048, 2 * floor(size(d.zIS, 2) / n / 2)));
     end
-    [I, dg, Sc] = dd_panelis(Mm, X, d.B(:, r), d.Sg(:, r), Y, exact, d.zIS, nIS, 0.8);
-    dg.S = Sc;
-    dg.exact = exact;
+    [I, dg] = dd_panelis(Mm, X, d.B(:, r), d.Sg(:, r), Y, exact, d.zIS, nIS, 0.8);
     dg.draws = nIS;
     return
 end

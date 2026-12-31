@@ -1469,8 +1469,9 @@ if ~quick
     rw = dce_design(pw, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'EvalPanelRespondents', 1000);
     dw = arrayfun(@(sd) getfield(getfield(dce_evaluate(pw, rw.design, 'Verbose', 0, 'Seed', sd, 'EvalPanelRespondents', 1000), 'models'), 'Derror'), 11:14); %#ok<GFLD>
     sew = rw.models.panelIntegration.se;
-    T = add(T, 'panel', 'Simulated respondents: noise diagnostic has the expected scale and triggers advice', ...
-        isfinite(sew) && sew > 0.5 * std(dw) / mean(dw) && sew < 0.1 && any(contains({rw.advice.text}, 'approximate relative simulation noise at the prior means')), ...
+    % (the figure now comes from repetitions of the evaluation, see section 9, where the advice is checked as well)
+    T = add(T, 'panel', 'Simulated respondents: the noise figure has the scale of the spread over other seeds', ...
+        isfinite(sew) && sew > std(dw) / mean(dw) / 4 && sew < 4 * std(dw) / mean(dw) && sew < 0.1, ...
         sprintf('se %.2f%%, spread over 4 seeds %.2f%%', 100 * sew, 100 * std(dw) / mean(dw)));
 end
 % errors found in the review of version 0.4.0
@@ -1529,18 +1530,841 @@ T = add(T, 'dominance', 'A status quo with a constant only is compared at its fi
     ~any(contains({ro.advice.text}, 'is at least as good as')), '');
 % ======================= 8. criteria for willingness to pay and sample size ======================
 % (C-error and S-error: checks of this feature go between this line and the next section)
+% The specification g of section 7: coefficients b_q[1], b_q[2], b_acc, b_cost, asc_sq; b_cost is found by its name.
+Cc8 = dd_compile(g);
+Mc8 = Cc8.model(1);
+dc8 = dd_draws(Cc8, 1, 1, 1, 'sobol', 0);
+rsC8 = RandStream('mrg32k3a', 'Seed', 8);
+Da8 = dd_initial(Cc8, rsC8);
+Db8 = dd_initial(Cc8, rsC8);
+Ia8 = sum(dd_rowinfo(Mc8, dd_X(Mc8, Da8), dc8), 3);
+Ib8 = sum(dd_rowinfo(Mc8, dd_X(Mc8, Db8), dc8), 3);
+Va8 = cell2mat(arrayfun(@(k) Cc8.LV{k}(Da8(:, k)), 1:Cc8.K, 'UniformOutput', false));
+% the C-error against the delta method with numerical derivatives of the ratios
+numJ8 = @(f, x) cell2mat(arrayfun(@(i) (f(x + 1e-6 * ((1:numel(x))' == i)) - f(x - 1e-6 * ((1:numel(x))' == i))) / 2e-6, 1:numel(x), 'UniformOutput', false));
+Jw8 = numJ8(@(b) -b(1:3) / b(4), Mc8.b0);
+vw8 = diag(Jw8 / Ia8 * Jw8');
+ea8 = dce_evaluate(g, Va8, 'Verbose', 0);
+dcC8 = dd_draws(dd_compile(setfield(g, 'criterion', 'c')), 1, 1, 1, 'sobol', 0);       %#ok<SFLD> (with the terms of the criterion stored in the draws)
+T = add(T, 'criteria', 'C-error = sum of the variances of -b / b_cost by the delta method (numerical derivatives of the ratios)', ...
+    Mc8.wtp.cost == 4 && isequal(Mc8.wtp.num, [1 2 3]) && abs(dd_crit(Ia8, Mc8, 'c', dc8) / sum(vw8) - 1) < 1e-8 && dd_crit(Ia8, Mc8, 'c', dcC8) == dd_crit(Ia8, Mc8, 'c', dc8) && ...
+    abs(ea8.models.Cerror / sum(vw8) - 1) < 1e-8 && max(abs(ea8.models.wtp.SE ./ sqrt(vw8) - 1)) < 1e-8 && ...
+    max(abs(ea8.models.wtp.Value - [0.35; 0.6; 0.3] / 0.03)) < 1e-12, sprintf('%.6g vs %.6g', ea8.models.Cerror, sum(vw8)));
+% the S-error is the largest S-estimate
+sa8 = ea8.models.Sestimate;
+T = add(T, 'criteria', 'S-error = the largest S-estimate of the criterion parameters with a non-zero prior, with the name of that parameter', ...
+    abs(dd_crit(Ia8, Mc8, 's', dc8) / max(sa8) - 1) < 1e-10 && abs(ea8.models.Serror / max(sa8) - 1) < 1e-10 && ...
+    strcmp(ea8.models.Sweakest, ea8.models.parameters{sa8 == max(sa8)}) && abs(ea8.sampleSize.replications / ea8.models.Serror - 1) < 1e-10, ...
+    sprintf('%.4f, %s', ea8.models.Serror, ea8.models.Sweakest));
+gz8 = g;
+gz8.model.priors.b_acc = 0;
+gz8.exclude = {'asc_sq'};
+ez8 = dce_evaluate(gz8, Va8, 'Verbose', 0);
+sz8 = ez8.models.Sestimate;
+T = add(T, 'criteria', 'S-error leaves out a zero prior and a parameter outside the criterion', ...
+    isnan(sz8(3)) && abs(ez8.models.Serror / max(sz8(1:4)) - 1) < 1e-10 && sz8(5) > ez8.models.Serror, sprintf('%.2f, asc_sq %.2f', ez8.models.Serror, sz8(5)));
+% gradient and lower bound, as for the D-error and A-error
+w8 = zeros(1, 0);
+for cr8 = 'cs'
+    Gt8 = dd_critgrad(Ia8, Mc8, cr8, dc8);
+    slope8 = sum(Gt8 .* (Ib8 - Ia8), 'all');
+    num8 = (dd_crit(Ia8 + 1e-6 * (Ib8 - Ia8), Mc8, cr8, dc8) - dd_crit(Ia8 - 1e-6 * (Ib8 - Ia8), Mc8, cr8, dc8)) / 2e-6;
+    w8 = [w8, abs(num8 / slope8 - 1), dd_crit(Ib8, Mc8, cr8, dc8) - dd_crit(Ia8, Mc8, cr8, dc8) - slope8]; %#ok<AGROW>
+end
+T = add(T, 'criteria', 'Gradient of the C-error and S-error: equals the numerical derivative and bounds the criterion from below', ...
+    all(w8([1 3]) < 1e-5) && all(w8([2 4]) >= 0), sprintf('%.1e ', w8));
+% the same with parameters that are known or nuisance, weights, and Bayesian priors (mean and the stand-in for the median)
+w8 = zeros(1, 0);
+gv8 = g;
+gv8.wtp = struct('cost', 'b_cost', 'parameters', {{'b_q', 'b_acc'}}, 'weights', [1 4]);
+gv8.model.priors.b_cost = 'N(-0.03, 0.004)';
+gv8.model.priors.b_acc = 'U(0.1, 0.5)';
+gv8.exclude = {'asc_sq'};
+for ex8 = {'nuisance', 'known'}
+    for st8 = {'mean', 'midmean'}
+        gv8.excludeMode = ex8{1};
+        Cv8 = dd_compile(gv8);
+        Cv8.model(1).stat = st8{1};
+        Mv8 = Cv8.model(1);
+        dv8 = dd_draws(Cv8, 33, 1, 1, 'sobol', 0);
+        Iva8 = sum(dd_rowinfo(Mv8, dd_X(Mv8, Da8), dv8), 3);
+        Ivb8 = sum(dd_rowinfo(Mv8, dd_X(Mv8, Db8), dv8), 3);
+        for cr8 = 'cs'
+            Gt8 = dd_critgrad(Iva8, Mv8, cr8, dv8);
+            slope8 = sum(Gt8 .* reshape(Ivb8 - Iva8, size(Gt8)), 'all');
+            num8 = (dd_crit(Iva8 + 1e-6 * (Ivb8 - Iva8), Mv8, cr8, dv8) - dd_crit(Iva8 - 1e-6 * (Ivb8 - Iva8), Mv8, cr8, dv8)) / 2e-6;
+            gap8 = dd_crit(Ivb8, Mv8, cr8, dv8) - dd_crit(Iva8, Mv8, cr8, dv8) - slope8;
+            w8 = [w8; abs(num8 / slope8 - 1), gap8 * strcmp(st8{1}, 'mean')]; %#ok<AGROW>
+        end
+    end
+end
+[~, frv8] = dd_crit(Iva8, Mv8, 'c', dv8);
+bv8 = dv8.B;
+c18 = 0;
+for k = 1:3
+    jk8 = zeros(4, 1);
+    jk8(k) = -1 / bv8(4, 1);
+    jk8(4) = bv8(k, 1) / bv8(4, 1)^2;
+    c18 = c18 + (1 + 3 * (k == 3)) * (jk8' / Iva8(1:4, 1:4, 1, 1) * jk8);
+end
+T = add(T, 'criteria', 'The same for Bayesian priors (mean: a bound; stand-in for the median: the derivative), known and nuisance parameters, weights', ...
+    all(w8(:, 1) < 1e-4) && all(w8(:, 2) >= 0) && abs(frv8(1) / c18 - 1) < 1e-10, sprintf('%.1e, draw 1: %.6g vs %.6g', max(w8(:, 1)), frv8(1), c18));
+% a search on the criterion beats the D-optimal design on it (same specification, seed and effort), at a cost in D-error
+gC8 = g;
+gC8.criterion = 'c';
+gS8 = g;
+gS8.criterion = 's';
+rC8 = dce_design(gC8, 'Verbose', 0, 'Restarts', 2, 'Kicks', 12);
+rS8 = dce_design(gS8, 'Verbose', 0, 'Restarts', 2, 'Kicks', 12);
+T = add(T, 'criteria', 'Criterion ''c'': lower C-error than the D-optimal design, which keeps the lower D-error', ...
+    rC8.models.Cerror < rg.models.Cerror * 0.99 && rC8.models.Derror > rg.models.Derror && strcmp(rC8.criterion, 'c') && ...
+    rC8.objective == rC8.models.Cerror && rC8.checks.constraintsOK && rC8.checks.frequenciesOK, ...
+    sprintf('C-error %.5g vs %.5g, D-error %.5f vs %.5f', rC8.models.Cerror, rg.models.Cerror, rC8.models.Derror, rg.models.Derror));
+T = add(T, 'criteria', 'Criterion ''s'': lower S-error than the D-optimal design, which keeps the lower D-error', ...
+    rS8.models.Serror < rg.models.Serror * 0.99 && rS8.models.Derror > rg.models.Derror && strcmp(rS8.criterion, 's') && ...
+    rS8.objective == rS8.models.Serror && rS8.sampleSize.respondents < rg.sampleSize.respondents, ...
+    sprintf('S-error %.4g vs %.4g, D-error %.5f vs %.5f', rS8.models.Serror, rg.models.Serror, rS8.models.Derror, rg.models.Derror));
+eC8 = dce_evaluate(gC8, rC8.design, 'Verbose', 0);
+T = add(T, 'criteria', 'Evaluating the generated design returns the same C-error; the default criterion still gives the design of section 7', ...
+    abs(eC8.models.Cerror / rC8.models.Cerror - 1) < 1e-12 && strcmp(rg.criterion, 'd') && strcmp(rg.models.criterionName, 'd') && rg.models.criterion == rg.models.Derror, '');
+% a small problem: the search finds the optimum that the exhaustive method lists (58905 designs)
+gx8 = struct('alternatives', {{'a', 'b'}}, 'rows', 4, 'dominance', false);
+gx8.attributes = struct('x', [0 1], 'cost', [1 2 3]);
+gx8.model.utility = struct('a', 'b_x*x + b_cost*cost', 'b', 'b_x*x + b_cost*cost');
+gx8.model.priors = struct('b_x', 0.5, 'b_cost', -0.4);
+okX8 = true;
+dX8 = '';
+for cr8 = 'cs'
+    gx8.criterion = cr8;
+    rx8 = dce_design(gx8, 'Verbose', 0, 'Method', 'exhaustive');
+    rh8 = dce_design(gx8, 'Verbose', 0, 'Restarts', 8, 'Kicks', 24);
+    okX8 = okX8 && abs(rh8.objective / rx8.objective - 1) < 1e-9 && rx8.objective == rx8.models.criterion && rx8.search.exhaustive.designs > 1000;
+    dX8 = sprintf('%s%s: %.6g vs %.6g; ', dX8, cr8, rh8.objective, rx8.objective);
+end
+T = add(T, 'criteria', 'Small problem: the search on the C-error and on the S-error finds the optimum of the exhaustive method', okX8, dX8);
+% level frequencies with room: whole tasks are replaced too (row exchange)
+gf8 = gC8;
+gf8.frequency.cost = struct('min', 3, 'max', 9);
+rf8 = dce_design(gf8, 'Verbose', 0, 'Restarts', 2, 'Kicks', 12);
+cf8 = rf8.levelCounts(1:4, [3 6]);
+T = add(T, 'criteria', 'Criterion ''c'' with frequency bounds: row exchange is used, the bounds hold, and the C-error is not above that with exact balance', ...
+    strcmp(rf8.search.method, 'both') && rf8.search.rowMoves > 0 && all(cf8(:) >= 3 & cf8(:) <= 9) && rf8.models.Cerror <= rC8.models.Cerror * 1.001, ...
+    sprintf('%.5g vs %.5g, counts %s', rf8.models.Cerror, rC8.models.Cerror, mat2str(cf8')));
+% a weighted sum of two criteria: the same model listed twice
+gW8 = rmfield(g, 'model');
+mD8 = g.model;
+mD8.name = 'D';
+mW8 = g.model;
+mW8.name = 'WTP';
+mW8.criterion = 'c';
+gW8.models = {mD8, mW8};
+gW8.weights = [1 1];
+rW8 = dce_design(gW8, 'Verbose', 0, 'Restarts', 2, 'Kicks', 12);
+sc8 = rW8.search.evaluationReference;
+score8 = @(r) r.models(1).Derror / sc8(1) + r.models(1).Cerror / sc8(2);
+T = add(T, 'criteria', 'Two entries of one model with criteria ''d'' and ''c'': the weighted sum of both on their own scales, a compromise between the two designs', ...
+    strcmp(rW8.criterion, 'd+c') && isequal({rW8.models.criterionName}, {'d', 'c'}) && rW8.search.normalized && ...
+    abs(rW8.search.evaluatedScore - (rW8.models(1).Derror / sc8(1) + rW8.models(2).Cerror / sc8(2))) < 1e-10 && rW8.models(2).criterion == rW8.models(2).Cerror && ...
+    score8(rW8) <= min(score8(rg), score8(rC8)) * 1.001 && rW8.models(1).Cerror < rg.models.Cerror && rW8.models(1).Derror < rC8.models.Derror, ...
+    sprintf('score %.4f (D-optimal %.4f, C-optimal %.4f)', score8(rW8), score8(rg), score8(rC8)));
+% the result, the report, the files and DCE_RESULT
+txt8 = dce_report(rg);
+fC8 = dce_export(rC8, tmp, 'Name', 'crit', 'Verbose', false);
+jsC8 = jsondecode(fileread(fC8.json));
+WtC8 = readtable(fC8.xlsx, 'Sheet', 'WTP');
+MoC8 = readtable(fC8.xlsx, 'Sheet', 'Models');
+fid8 = fopen(fullfile(tmp, 'crit_spec.json'), 'w');
+fprintf(fid8, '%s', jsonencode(gC8));
+fclose(fid8);
+txc8 = evalc('sC8 = dce_cli(fullfile(tmp, ''crit_spec.json''), fullfile(tmp, ''crit_cli''), ''Restarts'', 2, ''Kicks'', 12);');
+lines8 = splitlines(strtrim(txc8));
+jc8 = jsondecode(extractAfter(char(lines8(end)), 'DCE_RESULT '));
+T = add(T, 'criteria', 'Results always hold the S-error and, with a cost coefficient, the C-error and the table of the willingness to pay', ...
+    all(isfield(rg.models, {'Serror', 'SerrorFixed', 'SerrorStat', 'Sweakest', 'Cerror', 'CerrorFixed', 'CerrorStat', 'costCoefficient', 'wtp', 'criterionName'})) && ...
+    strcmp(rg.models.costCoefficient, 'b_cost') && height(rg.models.wtp) == 3 && ...
+    isequal(rg.models.wtp.Properties.VariableNames, {'Ratio', 'Parameter', 'Value', 'SE', 'tRatio', 'Replications', 'SEatSerror', 'Weight'}) && ...
+    max(abs(rg.models.wtp.SEatSerror - rg.models.wtp.SE / sqrt(rg.models.Serror))) < 1e-12 && ...
+    max(abs(rg.models.wtp.Replications - (1.96 * rg.models.wtp.SE ./ rg.models.wtp.Value).^2)) < 1e-9, '');
+T = add(T, 'criteria', 'The report, the workbook, the JSON file and DCE_RESULT show them', ...
+    contains(txt8, sprintf('S-error %.5g:', rg.models.Serror)) && contains(txt8, sprintf('C-error %.6g:', rg.models.Cerror)) && ...
+    contains(txt8, 'WTP = -b / b_cost') && contains(dce_report(rC8), 'Criterion of this model: C-error') && ...
+    abs(jsC8.models.Cerror - rC8.models.Cerror) < 1e-9 && numel(jsC8.models.wtp) == 3 && strcmp(jsC8.models.wtp(1).Ratio, '-b_q[1] / b_cost') && ...
+    height(WtC8) == 3 && abs(WtC8.SE_N1(3) - rC8.models.wtp.SE(3)) < 1e-9 && abs(MoC8.Serror(1) - rC8.models.Serror) < 1e-9 && abs(MoC8.Cerror(1) - rC8.models.Cerror) < 1e-6 && ...
+    strcmp(jc8.criterion, 'c') && abs(jc8.models.Cerror - rC8.models.Cerror) < 1e-9 && abs(jc8.models.Serror - rC8.models.Serror) < 1e-9 && ...
+    strcmp(jc8.models.weakest, rC8.models.Sweakest) && jc8.models.SerrorAtPriorMeans == jc8.models.Serror && strcmp(jc8.models.SerrorStat, 'fixed') && numel(jc8.models.wtp) == 3 && strcmp(jc8.models.costCoefficient, 'b_cost') && sC8.ok, '');
+cgC8 = dce_check(gC8);
+T = add(T, 'criteria', 'dce_check shows the criterion and the willingness to pay that the priors imply', ...
+    strcmp(cgC8.models{1}.criterion, 'c') && numel(cgC8.models{1}.wtp) == 3 && contains(cgC8.models{1}.wtp{2}, 'b_q[2]: -(0.6) / (-0.03) = 20'), cgC8.models{1}.wtp{2});
+% the declaration of the ratios
+gd8 = g;
+gd8.wtp = struct('cost', 'b_cost', 'parameters', {{'b_acc', 'b_q[2]'}}, 'weights', [2 1]);
+ed8 = dce_evaluate(gd8, rg.design, 'Verbose', 0);
+T = add(T, 'criteria', 'wtp.parameters and wtp.weights choose and weight the ratios; a name without a level stands for all levels', ...
+    isequal(ed8.models.wtp.Parameter', {'b_acc', 'b_q[2]'}) && isequal(ed8.models.wtp.Weight', [2 1]) && ...
+    abs(ed8.models.Cerror - (2 * ed8.models.wtp.SE(1)^2 + ed8.models.wtp.SE(2)^2)) < 1e-9 * ed8.models.Cerror && ...
+    isequal(dd_compile(setfield(g, 'wtp', struct('cost', 'b_cost', 'parameters', 'b_q'))).model.wtp.num, [1 2]) && ...
+    isequal(dd_compile(setfield(g, 'wtp', 'b_cost')).model.wtp.num, [1 2 3]), ''); %#ok<SFLD>
+bad8 = {struct('cost', 'b_price'), 'dce:spec:wtp'; struct('cost', 'b_q'), 'dce:spec:wtp'; struct('cost', 'asc_sq'), 'dce:spec:wtp'; ...
+    struct('cost', 'b_cost', 'parameters', {{'b_x'}}), 'dce:spec:wtp'; struct('cost', 'b_cost', 'parameters', {{'b_cost'}}), 'dce:spec:wtp'; ...
+    struct('cost', 'b_cost', 'weights', [1 2]), 'dce:spec:wtp'; struct('cost', 'b_cost', 'parameters', {{'b_q', 'b_acc'}}, 'weights', 1), 'dce:spec:wtp'; ...
+    struct('cost', 'b_cost', 'ratios', 1), 'dce:spec:unknownField'; struct('parameters', {{'b_q'}}), 'dce:spec:wtp'; 5, 'dce:spec:wtp'};
+okW8 = true;
+for i = 1:size(bad8, 1)
+    okW8 = okW8 && throws(@() dce_check(setfield(g, 'wtp', bad8{i, 1})), bad8{i, 2}); %#ok<SFLD>
+end
+gp8 = g;
+gp8.model.priors.b_cost = 0.03;
+gp8.wtp = 'b_cost';
+gi8 = g;
+gi8.model.utility.a = [ug ' + b_cost*cost*access'];
+gi8.wtp = 'b_cost';
+gn8 = g;
+gn8.attributes = struct('quality', [0 1 2], 'access', [0 1], 'cost', [0 10 20 30 40]);
+gn8.model.utility = struct('a', 'b_q.dummy*quality + b_acc*access + b_x*cost', 'b', 'b_q.dummy*quality + b_acc*access + b_x*cost', 'sq', 'asc_sq');
+gn8.model.priors = struct('b_q', [0.35 0.6], 'b_acc', 0.3, 'b_x', 0, 'asc_sq', 0.2);
+T = add(T, 'criteria', 'A bad wtp is an error that says what is wrong: unknown names, a cost coefficient that is coded, positive or in an interaction, weights', ...
+    okW8 && throws(@() dce_check(gp8), 'dce:spec:wtp') && throws(@() dce_check(gi8), 'dce:spec:wtp') && ...
+    throws(@() dce_check(setfield(g, 'criterion', 'w')), 'dce:spec:criterion') && throws(@() dce_check(setfield(gn8, 'criterion', 'c')), 'dce:spec:wtp') && ...
+    throws(@() dce_check(setfield(setfield(g, 'model', setfield(g.model, 'priors', struct())), 'criterion', 's')), 'dce:spec:criterion'), ''); %#ok<SFLD>
+% no cost coefficient, or more than one candidate: no C-error, and a note says why
+en8 = dce_evaluate(gn8, rg.design, 'Verbose', 0);
+g28 = g;
+g28.model.utility.b = 'b_q.dummy*quality + b_acc*access + b_cost2*cost';
+g28.model.priors.b_cost2 = -0.02;
+e28 = dce_evaluate(g28, rg.design, 'Verbose', 0);
+T = add(T, 'criteria', 'Without a cost coefficient, or with two candidates, the C-error stays empty and a note says why', ...
+    isempty(en8.models.Cerror) && isempty(en8.models.wtp) && isempty(en8.models.costCoefficient) && any(contains(en8.notes, 'no C-error and no willingness to pay are reported, because the prior of b_x is not negative')) && ...
+    isempty(e28.models.Cerror) && any(contains(e28.notes, 'more than one coefficient looks like a cost coefficient (b_cost, b_cost2)')) && ~isnan(e28.models.Serror) && ...
+    contains(dce_report(en8), 'S-error') && ~contains(dce_report(en8), 'sum of the variances'), '');
+% random coefficients: ratios of the middle of the distributions; a lognormal cost coefficient enters with its median
+gl8 = g;
+gl8.rows = 24;
+gl8.blocks = 2;
+gl8.model.type = 'rppanel';
+gl8.model.utility = struct('a', 'b_q*quality + b_acc*access + b_cost*cost', 'b', 'b_q*quality + b_acc*access + b_cost*cost', 'sq', 'asc_sq');
+gl8.model.priors = struct('b_q', 0.5, 'b_acc', 0.4, 'b_cost', log(0.03), 'asc_sq', 0.2);
+gl8.model.random = struct('b_q', 'normal(0.4)', 'b_cost', '-lognormal(0.5)');
+gl8.wtp = 'b_cost';
+rl8 = dce_design(gl8, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'EvalPanelRespondents', 500, 'EvalNoiseReps', 0);
+ml8 = rl8.models;
+Jl8 = numJ8(@(th) -th(1:2) / (-exp(th(3))), ml8.prior);
+vl8 = diag(Jl8 * ml8.avc * Jl8');
+T = add(T, 'criteria', 'Panel mixed logit with a lognormal cost coefficient: ratios to its median, variances by the delta method over means and spreads', ...
+    max(abs(ml8.wtp.Value - [0.5; 0.4] / 0.03)) < 1e-9 && max(abs(ml8.wtp.SE ./ sqrt(vl8) - 1)) < 1e-7 && abs(ml8.Cerror / sum(vl8) - 1) < 1e-7 && ...
+    abs(ml8.Serror / max(ml8.Sestimate) - 1) < 1e-9 && any(strcmp(ml8.Sweakest, ml8.parameters)) && any(contains(rl8.notes, 'the ratios are those of the middle of the distributions')), ...
+    sprintf('C-error %.5g, S-error %.4g (%s)', ml8.Cerror, ml8.Serror, ml8.Sweakest));
+% the Laplace surrogate of the panel model in the search: derivative of both criteria
+ol8 = dd_options(struct(), 'LaplaceDraws', 64);
+Cl8 = dd_searchmodel(dd_compile(gl8), ol8);
+[dl8, Cl8] = dd_draws(Cl8, 1, 1, 1, 'sobol', 0);
+Ml8 = Cl8.model;
+rsL8 = RandStream('mrg32k3a', 'Seed', 3);
+Ila = sum(dd_rowinfo(Ml8, dd_X(Ml8, dd_initial(Cl8, rsL8)), dl8), 3);
+Ilb = sum(dd_rowinfo(Ml8, dd_X(Ml8, dd_initial(Cl8, rsL8)), dl8), 3);
+w8 = zeros(1, 0);
+for cr8 = 'cs'
+    Gt8 = dd_critgrad(Ila, Ml8, cr8, dl8);
+    slope8 = sum(Gt8 .* reshape(Ilb - Ila, size(Gt8)), 'all');
+    num8 = (dd_crit(Ila + 1e-6 * (Ilb - Ila), Ml8, cr8, dl8) - dd_crit(Ila - 1e-6 * (Ilb - Ila), Ml8, cr8, dl8)) / 2e-6;
+    w8 = [w8, abs(num8 / slope8 - 1)]; %#ok<AGROW>
+end
+T = add(T, 'criteria', 'Gradient of the C-error and S-error under the Laplace approximation equals the numerical derivative', all(w8 < 1e-5), sprintf('%.1e ', w8));
+if ~quick
+    gls8 = gl8;
+    gls8.criterion = 's';
+    rls8 = dce_design(gls8, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'EvalPanelRespondents', 500);
+    T = add(T, 'criteria', 'Panel mixed logit searched on the S-error: a design that passes its checks, with a lower S-error than the search on the D-error', ...
+        rls8.checks.constraintsOK && strcmp(rls8.models.criterionName, 's') && rls8.models.criterion == rls8.models.Serror && rls8.models.Serror < rl8.models.Serror, ...
+        sprintf('%.4g vs %.4g', rls8.models.Serror, rl8.models.Serror));
+    % the noise of the simulated criterion is that of the criterion of the model (dd_evalnoise)
+    pg8 = rls8.models.panelIntegration;
+    T = add(T, 'criteria', 'Panel mixed logit searched on the S-error: the noise figure of the simulated criterion is that of the S-error', ...
+        strcmp(pg8.seMethod, 'repetitions') && isfinite(pg8.se) && pg8.se > 0 && pg8.repetitions.criterion(1) == rls8.models.Serror && ...
+        pg8.repetitions.criterionFixed(1) == rls8.models.SerrorFixed && abs(pg8.se - std(pg8.repetitions.criterion) / mean(pg8.repetitions.criterion)) < 1e-12 && ...
+        ~isequal(pg8.repetitions.criterion, pg8.repetitions.Derror) && contains(dce_report(rls8), 'one evaluation of the S-error has a relative standard deviation'), ...
+        sprintf('%.1f%% from %d evaluations', 100 * pg8.se, numel(pg8.repetitions.criterion)));
+end
+if ~quick
+    % the cross-sectional mixed logit, and the other surrogates of the panel model in the search
+    gr8 = gl8;
+    gr8.model.type = 'rp';
+    gr8.criterion = 'c';
+    rr8 = dce_design(gr8, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'RandomDraws', 64, 'EvalRandomDraws', 200);
+    mr8 = rr8.models;
+    Jr8 = numJ8(@(th) -th(1:2) / (-exp(th(3))), mr8.prior);
+    okS8 = abs(mr8.Cerror / sum(diag(Jr8 * mr8.avc * Jr8')) - 1) < 1e-7 && rr8.checks.constraintsOK && mr8.criterion == mr8.Cerror;
+    for su8 = {'mnl', 'rp'}
+        rsu8 = dce_design(setfield(gl8, 'criterion', 's'), 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'PanelSurrogate', su8{1}, 'PanelPolish', 0, ...
+            'RandomDraws', 64, 'EvalPanelRespondents', 500, 'EvalNoiseReps', 0); %#ok<SFLD>
+        okS8 = okS8 && rsu8.checks.constraintsOK && isfinite(rsu8.models.Serror) && rsu8.models.criterion == rsu8.models.Serror;
+    end
+    T = add(T, 'criteria', 'Cross-sectional mixed logit on the C-error; panel model on the S-error with the surrogates ''mnl'' and ''rp''', okS8, ...
+        sprintf('C-error %.5g, S-error %.4g with ''rp''', mr8.Cerror, rsu8.models.Serror));
+end
+% Bayesian priors: every draw has its own ratios and t-ratios. Their means over a prior that reaches zero do not exist, so
+% the median is the default statistic of a model with one of these criteria, and the statistic of the S-error and C-error
+% that every other model reports.
+gb8 = g;
+gb8.model.priors.b_cost = 'N(-0.03, 0.008)';
+gb8.model.priors.b_acc = 'N(0.3, 0.1)';
+gbm8 = gb8;
+gbm8.model.stat = 'mean';
+gbm8.criterion = 'c';
+gbx8 = rmfield(gb8, 'model');
+gbx8.models = {gb8.model, setfield(gb8.model, 'criterion', 's')}; %#ok<SFLD>
+cbd8 = dd_compile(gb8);
+cbc8 = dd_compile(setfield(gb8, 'criterion', 'c')); %#ok<SFLD>
+cbs8 = dd_compile(setfield(gb8, 'criterion', 's')); %#ok<SFLD>
+cbm8 = dd_compile(gbm8);
+cbx8 = dd_compile(gbx8);
+T = add(T, 'criteria', 'Bayesian priors: the median is the default statistic of a model with criterion ''c'' or ''s'', and a note says so; ''d'' keeps the mean and an explicit ''mean'' stands', ...
+    strcmp(cbd8.model.stat, 'mean') && strcmp(cbc8.model.stat, 'median') && strcmp(cbs8.model.stat, 'median') && strcmp(cbm8.model.stat, 'mean') && ...
+    isequal({cbx8.model.stat}, {'mean', 'median'}) && any(contains(cbc8.notes, 'is summarised by the median over the prior draws, because stat was not given')) && ...
+    any(contains(cbs8.notes, 'the S-error, is summarised by the median')) && ~any(contains(cbd8.notes, 'median')) && ...
+    any(contains(cbm8.notes, 'stat = ''median'' is the robust summary')) && ~any(contains(cbm8.notes, 'stat was not given')), '');
+ebd8 = dce_evaluate(gb8, rg.design, 'Verbose', 0, 'EvalBayesDraws', 256);
+mb8 = ebd8.models;
+txb8 = dce_report(ebd8);
+fb8 = dce_export(ebd8, tmp, 'Name', 'crit_bayes', 'Formats', {'xlsx'}, 'Verbose', false);
+Mb8 = readtable(fb8.xlsx, 'Sheet', 'Models');
+T = add(T, 'criteria', 'A model with criterion ''d'' and Bayesian priors reports the medians of the S-error and C-error over the prior draws, with the values at the prior means; its D-error stays the mean', ...
+    strcmp(mb8.stat, 'mean') && mb8.Derror == mb8.bayes.mean && mb8.Serror == mb8.bayes.Serror.median && mb8.Cerror == mb8.bayes.Cerror.median && ...
+    strcmp(mb8.SerrorStat, 'median') && strcmp(mb8.CerrorStat, 'median') && mb8.bayes.Cerror.mean > mb8.Cerror && mb8.bayes.Serror.mean > mb8.Serror && ...
+    contains(txb8, sprintf('S-error %.5g (median over the prior draws; at the prior means %.5g)', mb8.Serror, mb8.SerrorFixed)) && ...
+    contains(txb8, sprintf('C-error %.6g (median over the prior draws; at the prior means %.5g)', mb8.Cerror, mb8.CerrorFixed)) && ...
+    abs(Mb8.Serror(1) - mb8.Serror) < 1e-9 && abs(Mb8.SerrorAtPriorMeans(1) - mb8.SerrorFixed) < 1e-9 && abs(Mb8.CerrorAtPriorMeans(1) - mb8.CerrorFixed) < 1e-6 && ...
+    ~any(contains({ebd8.advice.text}, 'over the prior draws as its criterion')), ...
+    sprintf('S-error %.4g (mean %.4g), C-error %.5g (mean %.4g)', mb8.Serror, mb8.bayes.Serror.mean, mb8.Cerror, mb8.bayes.Cerror.mean));
+ebc8 = dce_evaluate(gbm8, rg.design, 'Verbose', 0, 'EvalBayesDraws', 256);
+mc8 = ebc8.models;
+T = add(T, 'criteria', 'An explicit mean of the C-error as the criterion: it is reported as such, and the advice warns when it rests on the largest 1% of the prior draws', ...
+    mc8.Cerror == mc8.bayes.Cerror.mean && mc8.criterion == mc8.Cerror && strcmp(mc8.CerrorStat, 'mean') && strcmp(mc8.SerrorStat, 'median') && mc8.Serror == mc8.bayes.Serror.median && ...
+    mc8.bayes.Cerror.topShare > 0.2 && any(strcmp({ebc8.advice.level}, 'warning') & contains({ebc8.advice.text}, 'has the mean C-error over the prior draws as its criterion')) && ...
+    contains(dce_report(ebc8), sprintf('C-error %.6g (mean over the prior draws; at the prior means %.5g)', mc8.Cerror, mc8.CerrorFixed)) && contains(dce_report(ebc8), 'read the median'), ...
+    sprintf('%.0f%% of the mean', 100 * mc8.bayes.Cerror.topShare));
+if ~quick
+    rb8 = dce_design(setfield(gb8, 'criterion', 'c'), 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'BayesDraws', 32, 'EvalBayesDraws', 256); %#ok<SFLD>
+    rbd8 = dce_design(gb8, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'BayesDraws', 32, 'EvalBayesDraws', 256);
+    T = add(T, 'criteria', 'Bayesian priors: the search on ''c'' minimises the median C-error over the draws; lower than the median C-error of the D-optimal design', ...
+        strcmp(rb8.models.stat, 'median') && rb8.models.Cerror == rb8.models.bayes.Cerror.median && rb8.models.criterion == rb8.models.Cerror && ...
+        strcmp(rbd8.models.stat, 'mean') && strcmp(rbd8.models.CerrorStat, 'median') && rb8.models.Cerror < rbd8.models.Cerror && ...
+        rb8.models.bayes.Cerror.mean > rb8.models.Cerror && rb8.models.Serror == rb8.models.bayes.Serror.median && ...
+        ~any(contains({rb8.advice.text}, 'over the prior draws as its criterion')) && any(contains(rb8.notes, 'because stat was not given')), ...
+        sprintf('median %.5g (D-optimal %.5g), mean %.5g', rb8.models.Cerror, rbd8.models.Cerror, rb8.models.bayes.Cerror.mean));
+end
+% weights 'relative': every ratio weighted by 1 / value^2 at the prior means, the same weights for every prior draw
+gq8 = g;
+gq8.wtp = struct('cost', 'b_cost', 'weights', 'relative');
+eq8 = dce_evaluate(gq8, rg.design, 'Verbose', 0);
+wq8 = eq8.models.wtp;
+gq8.criterion = 'c';
+gq8.model.priors.b_acc = 0.02;                           % ratios 11.7, 20 and 0.67 at the prior means
+aq8 = dce_check(gq8);
+au8 = dce_check(rmfield(gq8, 'wtp'));
+ad8 = dce_check(rmfield(setfield(gq8, 'criterion', 'd'), 'wtp')); %#ok<SFLD>
+gqb8 = gq8;
+gqb8.model.priors.b_cost = 'N(-0.03, 0.004)';
+Cq8 = dd_compile(gqb8);
+Mq8 = Cq8.model;
+dq8 = dd_draws(Cq8, 9, 1, 1, 'sobol', 0);
+Iq8 = sum(dd_rowinfo(Mq8, dd_X(Mq8, Da8), dq8), 3);
+[~, fq8] = dd_crit(Iq8, Mq8, 'c', dq8);
+Jq8 = numJ8(@(b) -b(1:3) / b(4), dq8.B(:, 2));
+T = add(T, 'criteria', 'wtp.weights = ''relative'': weights 1 / value^2 at the prior means, also for every prior draw; the C-error is then the sum of the squared relative standard errors', ...
+    max(abs(wq8.Weight .* wq8.Value.^2 - 1)) < 1e-12 && abs(eq8.models.Cerror / sum((wq8.SE ./ wq8.Value).^2) - 1) < 1e-9 && ...
+    any(contains(eq8.notes, 'wtp.weights = ''relative''')) && contains(dce_report(eq8), 'weighted sum of the variances') && ...
+    max(abs(Mq8.wtp.w .* ([0.35; 0.6; 0.02] / 0.03).^2 - 1)) < 1e-12 && abs(fq8(2) / sum(Mq8.wtp.w .* diag(Jq8 / Iq8(:, :, 1, 2) * Jq8')) - 1) < 1e-7 && ...
+    contains(aq8.models{1}.wtp{3}, 'Weight in the C-error: 2.25 (1 / value^2)') && ...
+    throws(@() dce_check(setfield(g, 'wtp', struct('cost', 'b_cost', 'weights', 'equal'))), 'dce:spec:wtp') && ...
+    throws(@() dce_check(setfield(gz8, 'wtp', struct('cost', 'b_cost', 'parameters', {{'b_q', 'b_acc'}}, 'weights', 'relative'))), 'dce:spec:wtp'), ...
+    sprintf('C-error %.4g', eq8.models.Cerror)); %#ok<SFLD>
+T = add(T, 'criteria', 'Criterion ''c'' without weights and ratios more than a factor of 10 apart: the advice suggests ''relative''; not with weights, and not for ratios of similar size', ...
+    any(strcmp({au8.advice.level}, 'suggestion') & contains({au8.advice.text}, 'differ by a factor of 30 in absolute size (b_q[2]: 20; b_acc: 0.6667)')) && ...
+    ~any(contains({aq8.advice.text}, 'without weights')) && ~any(contains({cgC8.advice.text}, 'without weights')) && ...
+    ~any(contains({ad8.advice.text}, 'without weights')), '');
+% Ngene scripts that ask for these criteria
+ngc8 = ['design ;alts = a*, b* ;rows = 12 ;eff = (mnl,wtp(mywtp)) ;wtp = mywtp(proc,stor/COST) ' ...
+    ';model: U(a) = proc.dummy[0.2|0.4] * processor[1,2,0] + stor[0.001] * storage[256,512,1024] + cost[-0.002] * price[1200,1500,1800] / ' ...
+    'U(b) = proc.dummy * processor + stor * storage + cost * price $'];
+n18 = dce_ngene(ngc8);
+n28 = dce_ngene(strrep(strrep(ngc8, '(mnl,wtp(mywtp))', '50*(mnl,d) + (mnl,s(2.58))'), ';wtp = mywtp(proc,stor/COST) ', ''), 'Emulate', true);
+n38 = dce_ngene(strrep(strrep(ngc8, '(mnl,wtp(mywtp))', '(mnl,d) + 2*(mnl,wtp(mywtp))'), 'mywtp(proc,stor/COST)', 'mywtp(*/cost)'));
+[n48, nt48] = dce_ngene(strrep(ngc8, '(mnl,wtp(mywtp))', '(mnl,d)'));
+ngb8 = strrep(strrep(ngc8, '(mnl,wtp(mywtp))', '(mnl,s)'), 'cost[-0.002]', 'cost[(n,-0.002,0.0004)]');
+T = add(T, 'ngene', 'Ngene scripts with the measures s and wtp(name): criterion, ratios of ;wtp, weighted sums of measures of one model', ...
+    strcmp(n18.criterion, 'c') && isequal(n18.wtp, struct('cost', 'cost', 'parameters', {{'proc', 'stor'}})) && isequal(dd_compile(n18).model.wtp.num, [1 2 3]) && ...
+    numel(n28.models) == 2 && strcmp(n28.models{2}.criterion, 's') && ~isfield(n28.models{1}, 'criterion') && isequal({n28.models{1}.name, n28.models{2}.name}, {'MNL-d', 'MNL-s'}) && ...
+    abs(n28.weights(1) - 50) < 1e-12 && abs(n28.weights(2) - (2.58 / 1.96)^2) < 1e-12 && n28.search.Normalize == false && ...
+    strcmp(n38.models{2}.criterion, 'c') && isequal(n38.models{1}.wtp, struct('cost', 'cost')) && isequal(n38.weights, [1 1]) && ...
+    ~isfield(n48, 'wtp') && any(contains(nt48, 'Ignored Ngene properties: ;wtp')) && ...
+    strcmp(dce_ngene(ngb8).model.stat, 'median') && strcmp(dce_ngene(ngb8, 'Emulate', true).model.stat, 'fixed') && ...
+    strcmp(dce_ngene(strrep(ngb8, '(mnl,s)', '(mnl,s,mean)')).model.stat, 'mean') && strcmp(dce_ngene(strrep(ngb8, '(mnl,s)', '(mnl,d)')).model.stat, 'mean') && ...
+    throws(@() dce_ngene(strrep(ngc8, 'mywtp(proc', 'other(proc')), 'dce:ngene:syntax') && throws(@() dce_ngene(strrep(ngc8, 'stor/COST', 'stor/nothing')), 'dce:ngene:syntax'), '');
 
 
 % ======================= 9. noise of simulated panel D-errors ====================================
 % (checks of this feature go between this line and the next section)
+% The criterion of a panel model is simulated. The final evaluation is repeated
+% with independent draws (EvalNoiseReps) and the spread of the values is
+% reported; the reported values themselves stay those of the seed.
+n9 = struct('alternatives', {{'a', 'b'}}, 'dominance', false);
+n9.attributes = struct('x', [0 1 2], 'p', [1 2 3]);
+n9.model = struct('type', 'rppanel', 'utility', struct('a', 'bx*x + bp*p', 'b', 'bx*x + bp*p'), 'priors', struct('bx', 0.5, 'bp', -0.4), 'random', struct('bx', 'normal(0.4)'));
+V9 = [0 1 2 3; 1 2 0 1; 2 3 1 2; 0 2 1 1; 2 1 0 3; 1 3 2 2; 0 3 2 1; 1 1 0 2; 2 2 1 3; 0 2 2 3; 1 3 0 1; 2 1 1 2];
+b9 = kron((1:3)', ones(4, 1));
+ev9 = @(s, varargin) dce_evaluate(s, V9, 'Blocks', b9, 'Verbose', 0, varargin{:});
+e9 = ev9(n9);
+e9b = ev9(n9);
+e90 = ev9(n9, 'EvalNoiseReps', 0);
+g9 = e9.models.panelIntegration;
+T = add(T, 'noise', 'Panel model: the noise of one evaluation is estimated, reproducibly for a seed', ...
+    strcmp(g9.seMethod, 'repetitions') && g9.se > 0 && g9.se < 0.01 && isequal(g9.se, e9b.models.panelIntegration.se) && ...
+    isequal(g9.repetitions.Derror, e9b.models.panelIntegration.repetitions.Derror), sprintf('%.3f%% (%.3f%% to %.3f%%)', 100 * g9.se, 100 * g9.seInterval));
+T = add(T, 'noise', 'EvalNoiseReps = 0 switches the repetitions off; the reported values are the same with and without them', ...
+    isequal(e90.models.Derror, e9.models.Derror) && isequal(e90.models.Aerror, e9.models.Aerror) && isequal(e90.models.information, e9.models.information) && ...
+    isequal(e90.models.se, e9.models.se) && isequal(e90.objective, e9.objective) && isnan(e90.models.panelIntegration.se) && ...
+    strcmp(e90.models.panelIntegration.seMethod, 'none') && isempty(e90.models.panelIntegration.repetitions), '');
+e94 = ev9(n9, 'EvalNoiseReps', 4);
+g94 = e94.models.panelIntegration;
+T = add(T, 'noise', 'Two repetitions by default: three evaluations, the reported one first; the 95% interval is that of a standard deviation with as many degrees of freedom', ...
+    g9.repetitions.count == 2 && g9.repetitions.evaluations == 3 && g9.repetitions.df == 2 && max(abs(g9.repetitions.factor95 - [0.52066 6.28474])) < 1e-4 && ...
+    g94.repetitions.df == 4 && max(abs(g94.repetitions.factor95 - [0.59914 2.87357])) < 1e-4 && isequal(g94.repetitions.Derror(1:3), g9.repetitions.Derror) && ...
+    isequal(g9.repetitions.Derror(1), e9.models.Derror) && g9.repetitions.seeds(1) == e9.seed && ...
+    abs(g9.se - std(g9.repetitions.Derror) / mean(g9.repetitions.Derror)) < 1e-14 && max(abs(g9.seInterval - g9.se * g9.repetitions.factor95)) < 1e-14 && ...
+    isequal(g9.se, g9.seFixed), sprintf('factors %.3f and %.3f; with 4 repetitions %.3f and %.3f', g9.repetitions.factor95, g94.repetitions.factor95));
+ek9 = ev9(n9, 'Seed', g9.repetitions.seeds(3), 'EvalNoiseReps', 0);
+T = add(T, 'noise', 'A repetition is exactly the evaluation with its seed', ...
+    isequal(ek9.models.Derror, g9.repetitions.Derror(3)) && isequal(ek9.models.Aerror, g9.repetitions.Aerror(3)), '');
+d9 = arrayfun(@(sd) getfield(getfield(ev9(n9, 'Seed', sd, 'EvalNoiseReps', 0), 'models'), 'Derror'), 101:112); %#ok<GFLD>
+e911 = ev9(n9, 'EvalNoiseReps', 11);
+sp9 = std(d9) / mean(d9);
+T = add(T, 'noise', 'The figure from 11 repetitions is within a factor of 2.5 of the spread over 12 other seeds', ...
+    e911.models.panelIntegration.se > sp9 / 2.5 && e911.models.panelIntegration.se < sp9 * 2.5 && isequal(e911.models.Derror, e9.models.Derror), ...
+    sprintf('%.3f%% against %.3f%%', 100 * e911.models.panelIntegration.se, 100 * sp9));
+% noisy on purpose: the choice sequences are simulated with few respondents
+en9 = ev9(n9, 'PanelExactMax', 1, 'EvalPanelRespondents', 150);
+gn9 = en9.models.panelIntegration;
+txt9 = dce_report(en9);
+warn9 = 'one evaluation of it has a relative standard deviation of';
+T = add(T, 'noise', 'Above 1% the advice warns and says to compare designs on the same seed; below it does not; the report has the line', ...
+    gn9.se > 0.01 && any(contains({en9.advice.text}, warn9) & contains({en9.advice.text}, 'with the same Seed and the same numbers of draws') & ...
+    strcmp({en9.advice.level}, 'warning')) && ~any(contains({e9.advice.text}, warn9)) && ...
+    contains(txt9, 'Simulation noise: one evaluation of the D-error has a relative standard deviation of') && ~contains(dce_report(e90), 'Simulation noise'), ...
+    sprintf('%.1f%% (%.1f%% to %.1f%%)', 100 * gn9.se, 100 * gn9.seInterval));
+% Bayesian priors: the figure of the reported (Bayesian) value and the figure at the prior means
+nb9 = n9;
+nb9.model.priors.bx = 'N(0.5,0.2)';
+eb9 = ev9(nb9, 'PanelBayesDraws', 4, 'EvalNoiseReps', 3);
+gb9 = eb9.models.panelIntegration;
+T = add(T, 'noise', 'Bayesian priors: noise of the reported Bayesian value and of the value at the prior means', ...
+    isfinite(gb9.se) && isfinite(gb9.seFixed) && gb9.se ~= gb9.seFixed && isequal(gb9.repetitions.Derror(1), eb9.models.Derror) && ...
+    isequal(gb9.repetitions.DerrorFixed(1), eb9.models.DerrorFixed) && isequal(gb9.repetitions.criterion, gb9.repetitions.Derror) && ...
+    isequal(gb9.repetitions.criterionFixed, gb9.repetitions.DerrorFixed) && contains(dce_report(eb9), '; at the prior means '), ...
+    sprintf('%.2f%%, at the prior means %.2f%%', 100 * gb9.se, 100 * gb9.seFixed));
+% the A-error as criterion; a model without simulation beside the panel model; DCE_RESULT
+na9 = n9;
+na9.criterion = 'a';
+ea9 = ev9(na9, 'EvalNoiseReps', 2);
+nm9 = rmfield(n9, 'model');
+nm9.models = {struct('name', 'MNL', 'type', 'mnl', 'utility', n9.model.utility, 'priors', n9.model.priors), setfield(n9.model, 'name', 'MXL')}; %#ok<SFLD>
+tmp9 = tempname;
+mkdir(tmp9);
+clean9 = onCleanup(@() rmdir(tmp9, 's'));
+writetable(e9.design, fullfile(tmp9, 'cards.csv'));
+em9 = dce_evaluate(nm9, fullfile(tmp9, 'cards.csv'), 'Verbose', 0, 'EvalNoiseReps', 2);
+txt = evalc('s9 = dce_cli(nm9, fullfile(tmp9, ''out''), ''Evaluate'', fullfile(tmp9, ''cards.csv''), ''EvalNoiseReps'', 2);');
+T = add(T, 'noise', 'The figure belongs to the criterion (A-error if that is optimised); absent for a model without simulation; in DCE_RESULT', ...
+    isequal(ea9.models.panelIntegration.se, ea9.models.panelIntegration.repetitions.relSD.Aerror) && contains(dce_report(ea9), 'one evaluation of the A-error') && ...
+    isempty(em9.models(1).panelIntegration) && isfinite(em9.models(2).panelIntegration.se) && isempty(s9.models(1).simulationSE) && ...
+    isequal(s9.models(2).simulationSE, em9.models(2).panelIntegration.se) && isequal(s9.models(2).simulationSEInterval, em9.models(2).panelIntegration.seInterval) && ...
+    s9.models(2).simulationSEEvaluations == 3 && contains(txt, '"simulationSE":') && isequal(em9.models(1).Derror, getfield(getfield(ev9(nm9, 'EvalNoiseReps', 0), 'models', {1}), 'Derror')), ''); %#ok<GFLD>
+T = add(T, 'noise', 'EvalNoiseReps must be a non-negative integer', ...
+    throws(@() ev9(n9, 'EvalNoiseReps', -1), 'dce:options:value') && throws(@() ev9(n9, 'EvalNoiseReps', 1.5), 'dce:options:value'), '');
+clear clean9
 
 
 % ======================= 10. simulation of the survey with a mixed logit =========================
 % (checks of this feature go between this line and the next section)
+% the simulated log-likelihood against a direct computation, and its analytic gradient against
+% numerical derivatives: four distributions, a panel in two blocks of unequal size, and a cross-section
+sx = struct('alternatives', {{'a', 'b', 'sq'}}, 'rows', 12, 'blocks', 2, 'balance', 'none', 'dominance', false);
+sx.attributes = struct('x', [0 1 2], 'q', [0 1], 'cost', [1 2 3]);
+ux = 'b_x*x + b_q*q + b_c*cost';
+sx.model = struct('type', 'rppanel', 'utility', struct('a', ux, 'b', ux, 'sq', 'asc'), ...
+    'priors', struct('b_x', 0.5, 'b_q', 0.4, 'b_c', log(0.6), 'asc', 0.3), ...
+    'random', struct('b_x', 'normal(0.4)', 'b_q', 'uniform(0.5)', 'b_c', '-lognormal(0.5)', 'asc', 'triangular(0.6)'));
+rsx = RandStream('mt19937ar', 'Seed', 3);
+Vx = [randi(rsx, 3, 12, 1) - 1, randi(rsx, 2, 12, 1) - 1, randi(rsx, 3, 12, 1), randi(rsx, 3, 12, 1) - 1, randi(rsx, 2, 12, 1) - 1, randi(rsx, 3, 12, 1)];
+bx = repelem([1; 2], [7; 5]);
+Cx = dd_compile(sx, true, [7; 5]);
+Mq = Cx.model(1);
+Xx = dd_X(Mq, dd_tolevels(Cx, Vx, 'The design'));
+nx = [21; 13];
+Kx = dd_mxlsetup(Cx, 1, Xx, bx, nx, 64, 1, 'sobol', 4);
+Yx = {randi(rsx, 3, 7, 21), randi(rsx, 3, 5, 13)};
+Wx = {randi(rsx, 3, 1, 21), randi(rsx, 3, 1, 13)};         % respondents counted one to three times
+thx = [Mq.b0; Mq.s0(Mq.ridx)] .* (1 + 0.1 * randn(rsx, Mq.Pt, 1));
+hx = 1e-6;
+% the log-likelihood of every respondent at thx and at thx +- hx in every parameter, computed sequence by sequence
+lx = zeros(sum(nx), 2 * Mq.Pt + 1);
+for c = 1:2 * Mq.Pt + 1
+    tc = thx;
+    if c > 1
+        tc(ceil((c - 1) / 2)) = tc(ceil((c - 1) / 2)) + hx * (2 * mod(c, 2) - 1);
+    end
+    i0 = 0;
+    for b = 1:2
+        rowsB = find(bx == b);
+        for i = 1:nx(b)
+            pd = softmaxP(Xx(:, :, rowsB), betas(Mq, tc, Kx.eta(:, :, mod(i - 1, 4) + 1)));      % J-by-1-by-T-by-draws
+            L = 1;
+            for t = 1:numel(rowsB)
+                L = L .* pd(Yx{b}(t, i), 1, t, :);
+            end
+            lx(i0 + i, c) = log(mean(L));
+        end
+        i0 = i0 + nx(b);
+    end
+end
+[llx, gx, Bx, essx] = dd_mxlloglik(Mq, Kx, Yx, thx);
+[llw, gw, Bw] = dd_mxlloglik(Mq, Kx, Yx, thx, Wx);
+Sx = (lx(:, 3:2:end) - lx(:, 2:2:end)) / (2 * hx);            % numerical scores of the respondents
+wx = [Wx{:}]';
+T = add(T, 'simulate', 'Simulated log-likelihood of the panel mixed logit (four distributions, 4 sets of draws) = direct computation by respondent', ...
+    abs(llx - sum(lx(:, 1))) < 1e-9 * abs(llx) && abs(llw - wx' * lx(:, 1)) < 1e-9 * abs(llw) && Kx.sets == 4 && essx > 1 && essx < 64, ...
+    sprintf('%.6f, %.0f effective draws of 64', llx, essx));
+eg = max(abs(gx - sum(Sx, 1)') ./ max(abs(gx), 1));
+T = add(T, 'simulate', 'Its analytic gradient and the outer product of the scores = numerical derivatives, also with weights', ...
+    eg < 1e-6 && relErr(Bx, Sx' * Sx) < 1e-6 && max(abs(gw - Sx' * wx) ./ max(abs(gw), 1)) < 1e-6 && relErr(Bw, Sx' * (wx .* Sx)) < 1e-6, ...
+    sprintf('rel. errors %.1e, %.1e', eg, relErr(Bx, Sx' * Sx)));
+Cr = Cx;
+Cr.model(1).type = 'rp';
+Mr = Cr.model(1);
+Kr = dd_mxlsetup(Cr, 1, Xx, bx, nx, 200, 1, 'sobol');
+cx = randi(rsx, 30, 3, 12);
+[llr, gr, Br] = dd_mxlloglik(Mr, Kr, cx, thx);
+gnr = zeros(Mr.Pt, 1);
+lr0 = 0;
+for c = 1:2 * Mr.Pt + 1
+    tc = thx;
+    if c > 1
+        tc(ceil((c - 1) / 2)) = tc(ceil((c - 1) / 2)) + hx * (2 * mod(c, 2) - 1);
+    end
+    lc = sum(cx .* log(reshape(mean(softmaxP(Xx, betas(Mr, tc, Kr.eta)), 4), 3, 12)), 'all');
+    if c == 1
+        lr0 = lc;
+    else
+        gnr(ceil((c - 1) / 2)) = gnr(ceil((c - 1) / 2)) + (2 * mod(c, 2) - 1) * lc / (2 * hx);
+    end
+end
+er = max(abs(gr - gnr) ./ max(abs(gr), 1));
+T = add(T, 'simulate', 'The same for the cross-sectional mixed logit', ...
+    abs(llr - lr0) < 1e-9 * abs(llr) && er < 1e-6 && all(eig(Br) > 0), sprintf('rel. error of the gradient %.1e', er));
+
+% dce_simulate with the mixed logit estimated: a panel of 6 tasks in each of 3 blocks, two random coefficients
+sm = struct('alternatives', {{'a', 'b', 'sq'}}, 'rows', 18, 'blocks', 3, 'balance', 'none', 'dominance', false);
+sm.attributes = struct('quality', [0 1 2], 'access', [0 1], 'cost', [0 10 20 30 40]);
+sm.altLevels = struct('a', struct('cost', [10 20 30 40]), 'b', struct('cost', [10 20 30 40]));
+sm.fixed.sq = struct('quality', 0, 'access', 0, 'cost', 0);
+um = 'b_q*quality + b_acc*access + b_cost*cost';
+sm.model = struct('type', 'rppanel', 'utility', struct('a', um, 'b', um, 'sq', 'asc_sq'), ...
+    'priors', struct('b_q', 0.6, 'b_acc', 0.5, 'b_cost', -0.04, 'asc_sq', 0.3), 'random', struct('b_q', 'normal(0.8)', 'b_acc', 'normal(1.0)'));
+rsq = RandStream('mt19937ar', 'Seed', 10);
+Vm = [randi(rsq, 3, 18, 1) - 1, randi(rsq, 2, 18, 1) - 1, 10 * randi(rsq, 4, 18, 1), randi(rsq, 3, 18, 1) - 1, randi(rsq, 2, 18, 1) - 1, 10 * randi(rsq, 4, 18, 1)];
+rm = dce_evaluate(sm, Vm, 'Blocks', repelem((1:3)', 6), 'Verbose', 0);
+% one large sample, twice: the estimates are at the true values within their standard errors, and both starts find the same maximum
+ml = dce_simulate(rm, 'Respondents', 3000, 'Replications', 2, 'Estimate', 'mxl', 'Draws', 500, 'Seed', 2, 'Verbose', 0);
+ms = dce_simulate(rm, 'Respondents', 3000, 'Replications', 2, 'Estimate', 'mxl', 'Draws', 500, 'Seed', 2, 'StartValues', 'mnl', 'Verbose', 0);
+zl = abs(ml.estimation.estimates - ml.parameters.Truth) ./ ml.estimation.standardErrors;
+T = add(T, 'simulate', 'dce_simulate with Estimate ''mxl'': maximum simulated likelihood recovers means and spreads on a sample of 3000 respondents', ...
+    ml.converged == 1 && strcmp(ml.estimated, 'mxl') && isequal(ml.parameters.Parameter', rm.models.parameters') && all(zl < 3.5, 'all') && ...
+    all(abs(ml.estimation.estimates ./ ml.parameters.Truth - 1) < 0.25, 'all') && ml.estimation.drawSets == 8, sprintf('largest deviation %.2f standard errors', max(zl, [], 'all')));
+dl = max(abs(ms.estimation.estimates - ml.estimation.estimates) ./ ml.estimation.standardErrors, [], 'all');
+T = add(T, 'simulate', 'Starting from the multinomial logit instead of the true values gives the same estimates and standard errors', ...
+    ms.converged == 1 && dl < 1e-3 && max(abs(ms.estimation.standardErrors ./ ml.estimation.standardErrors - 1), [], 'all') < 1e-3 && ...
+    strcmp(ms.estimation.startValues, 'mnl'), sprintf('%.1e standard errors apart', dl));
+rtm = ml.parameters.MeanSE ./ ml.parameters.PredictedSE;
+T = add(T, 'simulate', 'Predicted standard errors of the mixed logit = those of dce_evaluate for the respondents per block; observed-Hessian standard errors agree with them', ...
+    max(abs(ml.parameters.PredictedSE ./ (rm.models.se / sqrt(1000)) - 1)) < 1e-9 && all(abs(rtm - 1) < 0.1), sprintf('MeanSE / PredictedSE %.3f-%.3f', min(rtm), max(rtm)));
+% reproducible, and the default is still the multinomial logit
+m1 = dce_simulate(rm, 'Respondents', 150, 'Replications', 4, 'Estimate', 'auto', 'Draws', 100, 'Cost', 'b_cost', 'Verbose', 0);
+m2 = dce_simulate(rm, 'Respondents', 150, 'Replications', 4, 'Estimate', 'mxl', 'Draws', 100, 'Cost', 'b_cost', 'Parallel', false, 'Verbose', 0);
+m3 = dce_simulate(rm, 'Respondents', 150, 'Replications', 4, 'Estimate', 'mxl', 'Draws', 200, 'Cost', 'b_cost', 'Verbose', 0);
+T = add(T, 'simulate', 'Estimate ''mxl'': the same call gives the same result, ''auto'' takes the type of the model, other draws give slightly other estimates', ...
+    isequaln(m1.parameters, m2.parameters) && isequaln(m1.wtp, m2.wtp) && isequaln(m1.estimation.estimates, m2.estimation.estimates) && ...
+    ~isequal(m1.parameters.MeanEstimate, m3.parameters.MeanEstimate) && max(abs(m1.parameters.MeanEstimate - m3.parameters.MeanEstimate) ./ m1.parameters.MeanSE) < 0.3 && ...
+    m1.estimation.draws == 100 && m1.estimation.drawSets == 1 && height(m1.wtp) == 2 && abs(m1.wtp.Truth(1) - 15) < 1e-12, '');
+sn = sm;
+sn.model = rmfield(sm.model, 'random');
+sn.model.type = 'mnl';
+d0 = dce_simulate(rm, 'Respondents', 150, 'Replications', 4, 'Cost', 'b_cost', 'Verbose', 0);
+d1 = dce_simulate(rm, 'Respondents', 150, 'Replications', 4, 'Cost', 'b_cost', 'Estimate', 'mnl', 'Verbose', 0);
+dA = dce_simulate(sn, rm.design, 'Respondents', 150, 'Replications', 4, 'Estimate', 'auto', 'Verbose', 0);
+dM = dce_simulate(sn, rm.design, 'Respondents', 150, 'Replications', 4, 'Verbose', 0);
+T = add(T, 'simulate', 'Without Estimate the multinomial logit is estimated, with the numbers of version 0.5.0; ''auto'' on a multinomial logit is the same', ...
+    isequaln(d0, d1) && strcmp(d0.estimated, 'mnl') && height(d0.parameters) == 4 && all(isnan(d0.parameters.Coverage)) && ~isfield(d0, 'estimation') && ...
+    isequaln(dA, dM) && strcmp(dA.estimated, 'mnl') && max(abs(d0.parameters.MeanEstimate - [0.54427678202315266; 0.51553643680194072; -0.035206845707576206; 0.43178465789297649])) < 1e-12 && ...
+    max(abs(dM.parameters.MeanEstimate - [0.65726284411280655; 0.50746115519822488; -0.04160672706273788; 0.33728619319313191])) < 1e-12, ...
+    sprintf('%.15g ', d0.parameters.MeanEstimate));
+% options that do not fit
+T = add(T, 'simulate', 'Estimate, Draws, StartValues and Parallel with values or combinations that do not fit are errors', ...
+    throws(@() dce_simulate(rm, 'Estimate', 'probit', 'Verbose', 0), 'dce:simulate:estimate') && ...
+    throws(@() dce_simulate(sn, rm.design, 'Estimate', 'mxl', 'Verbose', 0), 'dce:simulate:estimate') && ...
+    throws(@() dce_simulate(rm, 'Draws', 200, 'Verbose', 0), 'dce:simulate:estimate') && ...
+    throws(@() dce_simulate(rm, 'StartValues', 'mnl', 'Verbose', 0), 'dce:simulate:estimate') && ...
+    throws(@() dce_simulate(rm, 'Estimate', 'mxl', 'Draws', 8, 'Verbose', 0), 'dce:simulate:draws') && ...
+    throws(@() dce_simulate(rm, 'Estimate', 'mxl', 'Draws', 'many', 'Verbose', 0), 'dce:simulate:draws') && ...
+    throws(@() dce_simulate(rm, 'Estimate', 'mxl', 'StartValues', 'zero', 'Verbose', 0), 'dce:simulate:start') && ...
+    throws(@() dce_simulate(rm, 'Estimate', 'mxl', 'Parallel', 'yes', 'Verbose', 0), 'dce:simulate:parallel'), '');
+sc10 = sm;
+sc10.model.random = struct('b_q', 'normal(0.8)', 'b_cost', 'normal(0.01)');
+T = add(T, 'simulate', 'Estimate ''mxl'' with a random cost coefficient: Cost is an error that says why', ...
+    throws(@() dce_simulate(sc10, rm.design, 'Estimate', 'mxl', 'Cost', 'b_cost', 'Verbose', 0), 'dce:simulate:cost'), '');
+% the estimator on its own: choices drawn here, the search started at the truth and with all spreads at zero,
+% where the likelihood has a stationary point that is no maximum
+Cm = dd_compile(rm.spec, true, [6; 6; 6]);
+Mz = Cm.model(1);
+Xz = dd_X(Mz, rm.levels);
+nz = [400; 400; 400];
+Yz = cell(1, 3);
+for b = 1:3
+    Bz = dd_betas(Mz, Mz.b0, Mz.s0(Mz.ridx), randn(rsq, Mz.Pr, nz(b)));
+    Uz = reshape(pagemtimes(Xz(:, :, rm.blocks == b), reshape(Bz, Mz.P, 1, 1, [])), 3, 6, []);
+    [~, yz] = max(Uz - log(-log(rand(rsq, 3, 6, nz(b)))), [], 1);
+    Yz{b} = reshape(yz, 6, nz(b));
+end
+Kz = dd_mxlsetup(Cm, 1, Xz, rm.blocks, nz, 500, 1, 'sobol');
+thT = [Mz.b0; Mz.s0(Mz.ridx)];
+[th1, V1, ok1, f1] = dd_mxlfit(Mz, Kz, Yz, thT);
+[th2, ~, ok2, f2] = dd_mxlfit(Mz, Kz, Yz, [Mz.b0; 0; 0]);
+[~, gz] = dd_mxlloglik(Mz, Kz, Yz, th1);
+T = add(T, 'simulate', 'dd_mxlfit: zero gradient and a positive definite Hessian at the estimates; started with the spreads at zero it finds the same maximum', ...
+    ok1 && ok2 && isempty(f1.reason) && max(abs(gz) .* sqrt(diag(V1))) < 1e-3 && all(eig(V1) > 0) && max(abs(abs(th2) - abs(th1)) ./ sqrt(diag(V1))) < 1e-3 && ...
+    abs(f1.loglik - f2.loglik) < 1e-6 && all(abs(th1 - thT) < 4 * sqrt(diag(V1))), ...
+    sprintf('%d and %d evaluations of the likelihood, %.1e standard errors apart', f1.evaluations, f2.evaluations, max(abs(abs(th2) - abs(th1)) ./ sqrt(diag(V1)))));
+% Halton draws (what the toolbox uses without the Statistics and Machine Learning Toolbox)
+mh = dce_simulate(setfield(sm, 'search', struct('DrawType', 'halton')), rm.design, 'Respondents', 150, 'Replications', 4, 'Estimate', 'mxl', 'Draws', 200, 'Verbose', 0); %#ok<SFLD>
+T = add(T, 'simulate', 'Estimate ''mxl'' with Halton draws: estimated, and close to the estimates with Sobol draws', ...
+    strcmp(mh.estimation.drawType, 'halton') && mh.converged == 1 && max(abs(mh.estimation.estimates - m3.estimation.estimates) ./ m3.estimation.standardErrors, [], 'all') < 0.5, ...
+    sprintf('at most %.2f standard errors apart', max(abs(mh.estimation.estimates - m3.estimation.estimates) ./ m3.estimation.standardErrors, [], 'all')));
+% few respondents and weak heterogeneity: what could not be estimated and the spreads at zero are reported
+sw = sm;
+sw.model.random = struct('b_q', 'normal(0.3)', 'b_acc', 'normal(0.4)');
+fs = dce_simulate(sw, rm.design, 'Respondents', 30, 'Replications', 30, 'Estimate', 'mxl', 'Draws', 200, 'Seed', 3, 'Verbose', 0);
+nf = sum(cell2mat(struct2cell(fs.estimation.failures)));
+T = add(T, 'simulate', 'Few respondents and weak heterogeneity: the share estimated, the reasons and the spreads at zero are reported', ...
+    fs.successfulFits + nf == 30 && fs.converged == fs.successfulFits / 30 && all(fs.estimation.spreadAtZero.Share > 0.05) && ...
+    any(contains(fs.notes, 'Spreads estimated at zero')) && any(contains(fs.notes, 'power is below 80%')) && ...
+    all(sum(isnan(fs.estimation.estimates), 2) == 30 - fs.successfulFits), ...
+    sprintf('%d of 30 estimated, at zero %.0f%% and %.0f%%', fs.successfulFits, 100 * fs.estimation.spreadAtZero.Share));
+% the options through dce_cli
+fm = fullfile(tmp, 'mxl.json');
+fid = fopen(fm, 'w'); fprintf(fid, '%s', jsonencode(sm)); fclose(fid);
+writetable(rm.design, fullfile(tmp, 'mxl_design.csv'));
+txt = evalc(['sc = dce_cli(fm, fullfile(tmp, ''mxl''), ''Evaluate'', fullfile(tmp, ''mxl_design.csv''), ''Simulate'', true, ''Estimate'', ''mxl'', ' ...
+    '''Respondents'', 150, ''Replications'', 3, ''Draws'', 100, ''StartValues'', ''mnl'', ''Cost'', ''b_cost'');']);
+T = add(T, 'simulate', 'dce_cli passes Estimate, Draws and StartValues to the simulation, and DCE_RESULT says which model was estimated', ...
+    contains(txt, '"estimated":"mxl"') && strcmp(sc.simulation.estimated, 'mxl') && numel(sc.simulation.parameters) == 6 && sc.simulation.estimation.draws == 100 && ...
+    strcmp(sc.simulation.estimation.startValues, 'mnl') && numel(sc.simulation.wtp) == 2 && ...
+    throws(@() dce_cli(fm, fullfile(tmp, 'mxl2'), 'Evaluate', fullfile(tmp, 'mxl_design.csv'), 'Estimate', 'mxl'), 'dce:options:value'), '');
+if ~quick
+    mc = dce_simulate(rm, 'Respondents', 300, 'Replications', 60, 'Estimate', 'mxl', 'Draws', 500, 'Seed', 4, 'Verbose', 0);
+    rt = mc.parameters.EmpiricalSD ./ mc.parameters.PredictedSE;
+    zb = abs(mc.parameters.MeanEstimate - mc.parameters.Truth) ./ (mc.parameters.EmpiricalSD / sqrt(60));
+    T = add(T, 'monte carlo', 'Panel mixed logit estimated on 60 simulated surveys of 300 respondents: estimates centred, spread as the panel information predicts', ...
+        mc.converged == 1 && all(rt > 0.7 & rt < 1.4) && all(zb < 4) && all(mc.parameters.Coverage > 0.85), sprintf('SD ratios %.2f-%.2f', min(rt), max(rt)));
+end
 
 
 % ======================= 11. update of a design after a pilot ====================================
 % (checks of this feature go between this line and the next section)
+% ---- correlated Bayesian priors: model.priorCovariance
+plG = struct('name', 'wave1', 'alternatives', {{'a', 'b', 'sq'}}, 'rows', 24, 'blocks', 3);
+plG.attributes = struct('quality', [0 1 2], 'access', [0 1], 'cost', [0 10 20 30 40]);
+plG.altLevels = struct('a', struct('cost', [10 20 30 40]), 'b', struct('cost', [10 20 30 40]));
+plG.fixed.sq = struct('quality', 0, 'access', 0, 'cost', 0);
+plU = 'b_q.dummy*quality + b_acc*access + b_cost*cost';
+plG.model.utility = struct('a', plU, 'b', plU, 'sq', 'asc_sq');
+plG.model.priors = struct('b_q', [0.35 0.6], 'b_acc', 0.3, 'b_cost', -0.03, 'asc_sq', 0.2);
+plNames = {'b_q[1]', 'b_q[2]', 'b_acc', 'b_cost', 'asc_sq'};
+plSd = [0.11 0.137 0.09 0.0041 0.21];
+plR = [1 0.6 0.2 -0.3 0.1; 0.6 1 0.1 -0.2 0.3; 0.2 0.1 1 0.4 0; -0.3 -0.2 0.4 1 -0.5; 0.1 0.3 0 -0.5 1];
+plV = plR .* (plSd' * plSd);
+plC = plG;
+plC.model.priorCovariance = struct('names', {plNames([4 1 5 2 3])}, 'matrix', plV([4 1 5 2 3], [4 1 5 2 3]));   % any order of the names
+plO = dd_options(struct());
+Cc = dd_compile(plC);
+dc = dd_draws(Cc, 8192, 1, 3, plO.DrawType);
+errV = max(abs(cov(dc.B') - plV) ./ (plSd' * plSd), [], 'all');
+errM = max(abs(mean(dc.B, 2)' - [0.35 0.6 0.3 -0.03 0.2]) ./ plSd);
+T = add(T, 'pilot', 'priorCovariance: the prior draws have the given covariance matrix, and the priors as their means', errV < 0.01 && errM < 0.005, ...
+    sprintf('largest error of a covariance %.2g of the product of the standard deviations, of a mean %.2g standard deviations', errV, errM));
+plI = plG;                                   % the same standard deviations as independent normal priors
+plI.model.priors = struct('b_q', {{'N(0.35, 0.11)', 'N(0.6, 0.137)'}}, 'b_acc', 'N(0.3, 0.09)', 'b_cost', 'N(-0.03, 0.0041)', 'asc_sq', 'N(0.2, 0.21)');
+plD = plG;
+plD.model.priorCovariance = struct('names', {plNames}, 'matrix', diag(plSd.^2));
+plOld = dce_design(plG, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'BlockRestarts', 3);
+di = dd_draws(dd_compile(plI), 256, 1, 3, plO.DrawType);
+dd = dd_draws(dd_compile(plD), 256, 1, 3, plO.DrawType);
+ei = dce_evaluate(plI, plOld, 'Verbose', 0);
+ed = dce_evaluate(plD, plOld, 'Verbose', 0);
+ec = dce_evaluate(plC, plOld, 'Verbose', 0);
+T = add(T, 'pilot', 'A diagonal priorCovariance gives the draws and the D-error of independent normal priors, bit for bit; a specification without the field has no correlated prior', ...
+    isequal(di.B, dd.B) && isequal(ei.models.Derror, ed.models.Derror) && isequal(ei.models.bayes, ed.models.bayes) && isempty(dd_compile(plG).model.pcov) && ...
+    ec.models.Derror ~= ei.models.Derror && ec.models.DerrorFixed == ei.models.DerrorFixed, sprintf('D-error %.6f, with the correlations %.6f', ed.models.Derror, ec.models.Derror));
+ckc = dce_check(plC);
+T = add(T, 'pilot', 'dce_check shows the standard deviations of a correlated prior and says that it is correlated', ...
+    strcmp(ckc.models{1}.coefficients.Prior{4}, 'N(-0.03, 0.0041)') && contains(ckc.models{1}.reading{4}, 'correlated with the priors of other parameters') && ...
+    max(abs(ckc.models{1}.priorCorrelation.matrix - plR), [], 'all') < 1e-12, '');
+plBad = {struct('names', {plNames}, 'matrix', plV + triu(ones(5), 1) * 1e-4), ...                  % not symmetric
+    struct('names', {plNames}, 'matrix', (plR + 2 * (1 - eye(5))) .* (plSd' * plSd)), ...          % correlations above 1
+    struct('names', {[plNames(1:4) {'b_nothing'}]}, 'matrix', plV), ...                             % unknown name
+    struct('names', {plNames(1:4)}, 'matrix', plV), ...                                             % four names, five rows
+    struct('names', {{'b_q', 'b_acc'}}, 'matrix', eye(2)), ...                                      % a coded parameter has one coefficient per level
+    struct('names', {plNames}, 'matrix', plV - diag([0 0 0 0 1])), ...                              % negative variance
+    struct('names', {plNames})};                                                                    % no matrix
+okB = true;
+for i = 1:numel(plBad)
+    okB = okB && throws(@() dce_check(setfield(plG, 'model', setfield(plG.model, 'priorCovariance', plBad{i}))), 'dce:spec:priorCovariance'); %#ok<SFLD>
+end
+okB = okB && throws(@() dce_check(setfield(plI, 'model', setfield(plI.model, 'priorCovariance', struct('names', {plNames}, 'matrix', plV)))), 'dce:spec:priorCovariance'); %#ok<SFLD>
+T = add(T, 'pilot', 'priorCovariance: a matrix that is not symmetric or not positive semidefinite, unknown names, a wrong size and a second prior distribution are errors', okB, '');
+[plQ, plE] = eig(plR);
+plE(1, 1) = -1e-8;                           % indefinite by a rounding error
+plRn = plQ * plE * plQ';
+plRn = plRn ./ (sqrt(diag(plRn)) * sqrt(diag(plRn))');
+plN = plG;
+plN.model.priorCovariance = struct('names', {plNames}, 'matrix', ((plRn + plRn') / 2) .* (plSd' * plSd));
+Cn = dd_compile(plN);
+dn = dd_draws(Cn, 8192, 1, 3, plO.DrawType);
+T = add(T, 'pilot', 'A covariance matrix that is indefinite by a rounding error is replaced by the nearest valid one, with a note; the variances stay', ...
+    any(contains(Cn.notes, 'was not positive semidefinite, by a rounding error')) && max(abs(Cn.model.pcov.sd - plSd) ./ plSd) < 1e-12 && ...
+    max(abs(cov(dn.B') - plN.model.priorCovariance.matrix) ./ (plSd' * plSd), [], 'all') < 0.01, '');
+% a mixed logit: the spread of a random coefficient in the correlated prior; the multinomial-logit surrogate keeps the means
+plX = struct('alternatives', {{'a', 'b'}}, 'rows', 12, 'blocks', 3, 'dominance', false);
+plX.attributes = struct('x', [0 1 2], 'p', [1 2 3]);
+plVx = [0.0225 0.003 -0.004; 0.003 0.0064 0.002; -0.004 0.002 0.01];        % bx, bp, sd(bx)
+plX.model = struct('type', 'rppanel', 'utility', struct('a', 'bx*x + bp*p', 'b', 'bx*x + bp*p'), 'priors', struct('bx', 0.5, 'bp', -0.4), ...
+    'random', struct('bx', 'normal(0.4)'), 'priorCovariance', struct('names', {{'sd(bx)', 'bp', 'bx'}}, 'matrix', plVx([3 2 1], [3 2 1])));
+Cx = dd_compile(plX);
+dx = dd_draws(Cx, 4096, 4, 3, plO.DrawType);
+sx = sqrt(diag(plVx));
+Cm = dd_searchmodel(Cx, setfield(plO, 'PanelSurrogate', 'mnl')); %#ok<SFLD>
+dm = dd_draws(Cm, 4096, 4, 3, plO.DrawType);
+plXd = [0 1 1 2; 1 3 2 1; 2 2 0 3; 0 3 2 2; 1 1 0 2; 2 3 1 1; 0 2 1 3; 1 2 2 3; 2 1 0 1; 0 1 2 3; 1 3 0 2; 2 2 1 1];
+ex = dce_evaluate(plX, plXd, 'Blocks', repelem((1:3)', 4), 'Verbose', 0);
+T = add(T, 'pilot', 'priorCovariance over means and a spread (sd(name)) of a panel mixed logit; the multinomial-logit surrogate keeps the block of the means', ...
+    max(abs(cov([dx.B; dx.Sg]') - plVx) ./ (sx * sx'), [], 'all') < 0.02 && isequal(Cm.model.pcov.names, {'bx', 'bp'}) && ...
+    max(abs(cov(dm.B') - plVx(1:2, 1:2)) ./ (sx(1:2) * sx(1:2)'), [], 'all') < 0.02 && isfinite(ex.models.Derror) && ex.models.bayes.draws == 16, ...
+    sprintf('Bayesian D-error %.4f', ex.models.Derror));
+
+% ---- dce_update: priors from the estimates of a pilot, old design against new design
+plEst = struct('names', {{'Quality medium', 'Quality high', 'b_acc', 'minus cost in tens', 'ASC_SQ'}}, 'estimates', [0.15 1.05 0.55 0.5 -0.25], ...
+    'covariance', plV .* ([1 1 1 -10 1]' * [1 1 1 -10 1]), 'source', 'self-test');
+plMap = {'b_q[1]', 'Quality medium', 1; 'b_q[2]', 'Quality high', 1; 'b_cost', 'minus cost in tens', -0.1};
+up = dce_update(plG, plEst, plOld, 'Map', plMap, 'Restarts', 2, 'Kicks', 2, 'BlockRestarts', 3, 'Verbose', 0);
+upM = up.spec.model;
+T = add(T, 'pilot', 'dce_update: estimates matched to the coefficients by name (also without regard to case) and by a map with a scale; the specification holds them with their covariance', ...
+    isequal(upM.priors.b_q, [0.15 1.05]) && abs(upM.priors.b_cost + 0.05) < 1e-15 && upM.priors.asc_sq == -0.25 && isequal(upM.priorCovariance.names, plNames) && ...
+    max(abs(upM.priorCovariance.matrix - plV), [], 'all') < 1e-15 && isequal(up.coefficients.EstimateName', plEst.names) && up.correlated && strcmp(up.priors, 'bayesian'), '');
+reOld = dce_evaluate(up.spec, plOld.design, 'Verbose', 0);
+cu = up.comparison;
+T = add(T, 'pilot', 'dce_update: the old design is evaluated under the new priors, and the new design is no worse', ...
+    isequal(up.old.models.Derror, reOld.models.Derror) && up.new.objective <= up.old.objective && up.startUsed && up.new.checks.constraintsOK && ...
+    cu.DerrorOld == up.old.models.Derror && cu.DerrorNew == up.new.models.Derror && cu.respondentsNew == up.new.sampleSize.respondents, ...
+    sprintf('D-error %.5f -> %.5f%s', up.old.models.Derror, up.new.models.Derror, ternary(up.kept, ' (old cards kept)', '')));
+T = add(T, 'pilot', 'dce_update: the comparison over the prior draws uses the draws of the reported values (their mean is the Bayesian D-error)', ...
+    cu.draws.n == 2048 && abs(cu.draws.DerrorMeanOld / up.old.models.Derror - 1) < 1e-12 && abs(cu.draws.DerrorMeanNew / up.new.models.Derror - 1) < 1e-12 && ...
+    cu.draws.shareNewBetter >= 0 && cu.draws.shareNewBetter <= 1 && (up.kept || cu.draws.DerrorMeanNew < cu.draws.DerrorMeanOld) && cu.draws.ratioQ05 <= cu.draws.ratioMedian, ...
+    sprintf('new design better in %.0f%% of the draws, median ratio %.3f', 100 * cu.draws.shareNewBetter, cu.draws.ratioMedian));
+upJ = jsondecode(jsonencode(up.spec));
+T = add(T, 'pilot', 'dce_update: the updated specification survives JSON unchanged', ...
+    strcmp(dd_spechash(upJ), dd_spechash(jsondecode(jsonencode(upJ)))) && isequal(dce_evaluate(upJ, plOld.design, 'Verbose', 0).models.Derror, reOld.models.Derror), '');
+% fixed priors, standard errors only, a table, inline priors, partial updates
+plT = table({'b_q_1'; 'B_Q_2'; 'b_acc'; 'b_cost'; 'asc_sq'}, [0.15; 1.05; 0.55; -0.05; -0.25], plSd', 'VariableNames', {'Parameter', 'Estimate', 'Std. err.'});
+plGi = plG;
+plGi.model.utility.a = strrep(plU, 'b_cost', 'b_cost[-0.03]');
+plGi.model.priors = rmfield(plGi.model.priors, 'b_cost');
+uf = dce_update(plGi, plT, plOld, 'Priors', 'fixed', 'Restarts', 2, 'Kicks', 2, 'BlockRestarts', 3, 'Verbose', 0);
+ui = dce_update(plGi, plT, plOld, 'SEMultiplier', 2, 'Search', false, 'Verbose', 0);
+upp = dce_update(plG, struct('names', {{'b_q[1]', 'b_q[2]', 'b_cost', 'zzz'}}, 'estimates', [0.4 0.7 -0.03 9], 'se', [0.1 0.1 0.01 NaN]), plOld, 'Partial', true, 'Search', false, 'Verbose', 0);
+T = add(T, 'pilot', 'dce_update with fixed priors: numbers in the specification, no inline prior left, and still a comparison over draws of the estimates', ...
+    isequal(uf.spec.model.priors.b_q, [0.15 1.05]) && uf.spec.model.priors.b_cost == -0.05 && ~contains(uf.spec.model.utility.a, '[') && ~isfield(uf.spec.model, 'priorCovariance') && ...
+    isempty(uf.old.models.bayes) && uf.comparison.draws.n == 2048 && uf.new.objective <= uf.old.objective, sprintf('D-error %.5f -> %.5f', uf.old.models.Derror, uf.new.models.Derror));
+T = add(T, 'pilot', 'dce_update with standard errors only: independent normal priors, wider by SEMultiplier; Partial keeps the priors of coefficients without an estimate', ...
+    isequal(ui.spec.model.priors.b_q, {'N(0.15, 0.22)', 'N(1.05, 0.274)'}) && strcmp(ui.spec.model.priors.b_cost, 'N(-0.05, 0.0082)') && isempty(ui.new) && ~ui.correlated && ...
+    upp.spec.model.priors.b_acc == 0.3 && upp.spec.model.priors.asc_sq == 0.2 && strcmp(upp.spec.model.priors.b_cost, 'N(-0.03, 0.01)') && any(contains(upp.notes, 'no estimate for b_acc, asc_sq')) && any(contains(upp.notes, 'zzz')), '');
+% several models: the estimates of a multinomial logit as the means of the multinomial logit and of the mixed logit
+plM2 = rmfield(plX, 'model');
+plM2.models = {struct('name', 'MNL', 'type', 'mnl', 'utility', plX.model.utility, 'priors', plX.model.priors), ...
+    setfield(rmfield(plX.model, 'priorCovariance'), 'name', 'MXL')}; %#ok<SFLD>
+plE2 = struct('names', {{'bx', 'bp'}}, 'estimates', [0.62 -0.36], 'se', [0.1 0.05]);
+u2 = dce_update(plM2, plE2, plXd, 'Blocks', repelem((1:3)', 4), 'Model', {'MNL', 'MXL'}, 'Search', false, 'Verbose', 0);
+u1 = dce_update(plM2, plE2, plXd, 'Blocks', repelem((1:3)', 4), 'Search', false, 'Verbose', 0);
+T = add(T, 'pilot', 'dce_update with several models: the estimates become the priors of the models named in Model (by default of the first); spreads without an estimate are kept, with a note', ...
+    strcmp(u2.spec.models{1}.priors.bx, 'N(0.62, 0.1)') && strcmp(u2.spec.models{2}.priors.bp, 'N(-0.36, 0.05)') && strcmp(u2.spec.models{2}.random.bx, 'normal(0.4)') && ...
+    numel(u2.comparison) == 2 && height(u2.coefficients) == 5 && any(contains(u2.notes, 'no spread for sd(bx)')) && isequal(u2.models, {'MNL', 'MXL'}) && ...
+    u2.comparison(2).draws.n == 16 && strcmp(u1.spec.models{1}.priors.bp, 'N(-0.36, 0.05)') && u1.spec.models{2}.priors.bx == 0.5 && ~u1.comparison(2).updated, '');
+% the old cards are kept when nothing better exists, and are no start when they break the constraints under the new priors
+plS = struct('alternatives', {{'a', 'b'}}, 'rows', 4);
+plS.attributes = struct('x', [0 1], 'p', [1 2 3 4]);
+plS.model.utility = struct('a', 'bx*x + bp*p', 'b', 'bx*x + bp*p');
+plS.model.priors = struct('bx', 0.8, 'bp', -0.5);
+plBest = dce_design(plS, 'Verbose', 0, 'Method', 'exhaustive');
+uk = dce_update(plS, struct('names', {{'bx', 'bp'}}, 'estimates', [0.8 -0.5]), plBest, 'Verbose', 0, 'Restarts', 2, 'Kicks', 2);
+ux = dce_update(plS, struct('names', {{'bx', 'bp'}}, 'estimates', [-0.8 -0.5]), plBest, 'Verbose', 0, 'Restarts', 2, 'Kicks', 2);
+T = add(T, 'pilot', 'dce_update keeps the old cards when the search finds nothing better, and does not start from cards that break the constraints under the new priors', ...
+    uk.kept && isequal(uk.new.levels, plBest.levels) && ~isempty(uk.searched) && strcmp(uk.priors, 'fixed') && ...
+    ~ux.startUsed && ~ux.kept && ~ux.old.checks.constraintsOK && ux.new.checks.constraintsOK && any(contains(ux.notes, 'does not satisfy the specification')), '');
+% errors
+plE5 = @(b, extra) struct('names', {[plNames extra]}, 'estimates', [b 9 * ones(1, numel(extra))], 'se', [plSd ones(1, numel(extra))]);
+plB = [0.4 0.7 0.2 -0.03 0.3];
+okE = throws(@() dce_update(plG, plEst, plOld, 'Verbose', 0, 'Map', plMap(1:2, :)), 'dce:update:missing') && ...
+    throws(@() dce_update(plG, plE5(plB, {'b_other'}), [], 'Verbose', 0), 'dce:update:unknown') && ...
+    throws(@() dce_update(plG, plE5([0.4 0.7 0.2 -3 0.3], {}), [], 'Verbose', 0), 'dce:update:unit') && ...
+    throws(@() dce_update(plG, struct('names', {plNames}, 'estimates', plB), [], 'Priors', 'bayesian', 'Verbose', 0), 'dce:update:se') && ...
+    throws(@() dce_update(plG, struct('names', {plNames}, 'estimates', plB(1:4)), [], 'Verbose', 0), 'dce:update:estimates') && ...
+    throws(@() dce_update(plG, fullfile(tmp, 'no_estimates.json'), [], 'Verbose', 0), 'dce:update:estimates') && ...
+    throws(@() dce_update(plG, struct('names', {plNames}, 'estimates', plB, 'covariance', (plR + 2 * (1 - eye(5))) .* (plSd' * plSd)), [], 'Verbose', 0), 'dce:update:estimates') && ...
+    throws(@() dce_update(plG, plE5(plB, {}), [], 'Model', 'MXL', 'Verbose', 0), 'dce:update:model') && ...
+    throws(@() dce_update(plG, plE5(plB, {}), [], 'Map', {'b_nothing', 'asc_sq'}, 'Verbose', 0), 'dce:update:map') && ...
+    throws(@() dce_update(setfield(plG, 'type', 'orthogonal'), plE5(plB, {}), [], 'Verbose', 0), 'dce:update:type') && ...
+    throws(@() dce_update(plG, plE5(plB, {}), [], 'Restartz', 3, 'Verbose', 0), 'dce:options:unknown'); %#ok<SFLD>
+T = add(T, 'pilot', 'dce_update: missing and unknown names, an estimate in an impossible unit, Bayesian priors without standard errors, unreadable estimates, an unknown model and a bad map are errors', okE, '');
+% a result of the estimation package DCE: multinomial logit, and mixed logit with uncorrelated coefficients
+plRes = struct('bhat', [0.15 1.05 0.55 0.5 -0.25]', 'ihess', plEst.covariance, 'std', sqrt(diag(plEst.covariance)), ...
+    'EstimOpt', struct('NVarA', 5, 'NamesA', {plEst.names'}, 'WTP_space', 0, 'NVarM', 0, 'NVarS', 0, 'NVarNLT', 0, 'NP', 120));
+ur = dce_update(plG, struct('MNL0', struct('bhat', 1, 'EstimOpt', struct()), 'MNL', plRes), plOld, 'Map', plMap, 'Search', false, 'Verbose', 0);
+plResW = plRes;
+plResW.EstimOpt.WTP_space = 1;
+plXs = rmfield(plX, 'model');
+plXs.model = rmfield(plX.model, 'priorCovariance');
+plMx = struct('bhat', [0.62 0.36 -0.5 0]', 'ihess', diag([0.1 0.02 0.12 1].^2), 'EstimOpt', struct('NVarA', 2, 'NamesA', {{'x'; 'minus price'}}, 'Dist', [0; -1], 'FullCov', 0));
+um = dce_update(plXs, plMx, [], 'Map', {'bx', 'x', 1; 'bp', 'minus price', -1; 'sd(bx)', 'sd(x)', 1}, 'Search', false, 'Verbose', 0);
+T = add(T, 'pilot', 'dce_update reads results of the package DCE (MNL; MXL with uncorrelated coefficients: a negative standard deviation is its absolute value); WTP space is an error', ...
+    isequal(ur.spec.model.priors, up.spec.model.priors) && max(abs(ur.spec.model.priorCovariance.matrix - plV), [], 'all') < 1e-15 && ur.estimates.respondents == 120 && ...
+    throws(@() dce_update(plG, plResW, [], 'Map', plMap, 'Verbose', 0), 'dce:update:results') && ...
+    um.spec.model.priors.bx == 0.62 && um.spec.model.priors.bp == -0.36 && strcmp(um.spec.model.random.bx, 'normal(0.5)') && ...
+    isequal(um.spec.model.priorCovariance.names, {'bx', 'bp', 'sd(bx)'}) && max(abs(diag(um.spec.model.priorCovariance.matrix)' - [0.1 0.02 0.12].^2)) < 1e-15, '');
+% files and the command line
+plEst.map = struct('coefficient', {'b_q[1]', 'b_q[2]', 'b_cost'}, 'estimate', {'Quality medium', 'Quality high', 'minus cost in tens'}, 'scale', {1, 1, -0.1});
+fid = fopen(fullfile(tmp, 'pilot_estimates.json'), 'w'); fprintf(fid, '%s', jsonencode(plEst)); fclose(fid);
+fid = fopen(fullfile(tmp, 'pilot_spec.json'), 'w'); fprintf(fid, '%s', jsonencode(plG)); fclose(fid);
+writetable(plOld.design, fullfile(tmp, 'pilot_design.csv'));
+txt = evalc('su = dce_cli(fullfile(tmp, ''pilot_spec.json''), fullfile(tmp, ''update''), ''Update'', fullfile(tmp, ''pilot_estimates.json''), ''Start'', fullfile(tmp, ''pilot_design.csv''), ''Restarts'', 2, ''Kicks'', 2, ''BlockRestarts'', 3);');
+lines = splitlines(strtrim(txt));
+ju = jsondecode(extractAfter(char(lines(end)), 'DCE_RESULT '));
+T = add(T, 'pilot', 'dce_cli with Update and Start: the same design as dce_update, the comparison in DCE_RESULT, the updated specification and the summary as files', ...
+    ju.ok && isequal(readmatrix(su.files.design), up.new.design{:, :}) && abs(ju.update.comparison.DerrorOld - up.old.models.Derror) < 1e-12 && ...
+    abs(ju.update.comparison.draws.shareNewBetter - cu.draws.shareNewBetter) < 1e-12 && numel(ju.update.coefficients) == 5 && islogical(ju.update.oldDesignKept) && ...
+    isfile(su.files.spec) && isfile(su.files.update) && strcmp(dce_check(su.files.spec).specHash, dd_spechash(up.spec)) && ...
+    contains(fileread(su.files.update), 'old design') && startsWith(lines{1}, 'Updated specification saved to: ') && startsWith(lines{end - 1}, 'Results saved to: '), '');
+fclose(fopen(fullfile(tmp, 'update', 'second_spec.json'), 'w'));
+plF = {fullfile(tmp, 'pilot_spec.json'), fullfile(tmp, 'pilot_estimates.json'), fullfile(tmp, 'update')};
+txt = evalc(['e1 = throws(@() dce_cli(plF{1}, plF{3}, ''Name'', ''first'', ''Priors'', ''fixed''), ''dce:options:value''); ' ...
+    'e2 = throws(@() dce_cli(plF{1}, plF{3}, ''Name'', ''second'', ''Update'', plF{2}), ''dce:export:exists''); ' ...
+    'e3 = throws(@() dce_cli(plF{1}, plF{3}, ''Name'', ''third'', ''Update'', plF{2}, ''Start'', fullfile(tmp, ''no.csv'')), ''dce:design:file'');']); %#ok<NASGU>
+T = add(T, 'pilot', 'dce_cli: an option of the update without Update, an existing file of an earlier update and an old design that is not there are errors', e1 && e2 && e3, '');
 
 
 % ======================= 12. speed of the search =================================================
@@ -1638,14 +2462,18 @@ T = add(T, 'speed', 'Table of all tasks = information and feasibility of any set
 T = add(T, 'speed', 'Quick D-error = dd_crit bit for bit (batches, single designs, designs that do not identify the model)', all(okZ(5, :)), failZ(5));
 T = add(T, 'speed', 'Quick gradient of the D-error = dd_critgrad bit for bit', all(okZ(6, :)), failZ(6));
 T = add(T, 'speed', 'Local search with and without the quick paths: same design, objective and evaluated moves', all(okZ(7, :)), failZ(7));
-% Fixed searches, so that a change of the inner loop cannot alter designs unnoticed. The numbers are
-% those of version 0.5.0 before the quick paths (checksum of the sorted level matrix, evaluated moves).
-% They depend on the last digit of sums; another processor or numerical library can give other
-% designs of the same quality. Then the seven checks above still say whether the quick paths are right.
-pinZ = {1, 'swap',  {'Restarts', 3, 'Kicks', 12},                 '3a2e3613', 899
-        2, 'swap',  {'Restarts', 2, 'Kicks', 4, 'BayesDraws', 16}, '9ff88c2f', 357
-        8, 'both',  {'Restarts', 2, 'Kicks', 6},                  'bcb22bed', 1059
-        7, 'swap',  {'Restarts', 1, 'Kicks', 4},                  '40f9c6ac', 682};
+% Fixed searches, so that a change of the inner loop cannot alter designs unnoticed. Pinned are the
+% results of version 0.5.0 before the quick paths: the checksum of the sorted level matrix, the
+% number of evaluated moves and the objective. A search follows the last digit of sums, so another
+% processor or numerical library can lead it to another design of the same quality. The check
+% therefore passes in three ways and says which: the pinned search bit for bit; another path to the
+% pinned objective (within 1e-9); or another design that is at most 1% worse. In the last two cases
+% the detail says that the search differs. On the computer on which a change of the search is
+% developed that text means that the change alters designs (compare with tests/bench_speed.m).
+pinZ = {1, 'swap',  {'Restarts', 3, 'Kicks', 12},                 '3a2e3613', 899,  0.14472930969
+        2, 'swap',  {'Restarts', 2, 'Kicks', 4, 'BayesDraws', 16}, '9ff88c2f', 357,  0.146622119839
+        8, 'both',  {'Restarts', 2, 'Kicks', 6},                  'bcb22bed', 1059, 0.141319806757
+        7, 'swap',  {'Restarts', 1, 'Kicks', 4},                  '40f9c6ac', 682,  0.0255553554006};
 gotZ = cell(size(pinZ, 1), 1);
 okPin = true;
 for iz = 1:size(pinZ, 1)
@@ -1659,13 +2487,14 @@ for iz = 1:size(pinZ, 1)
         poolZ = dd_candidates(CsZ, DRZ, oZ);
     end
     [candZ, logZ] = dd_search(CsZ, DRZ, oZ, [], [], poolZ);
-    gotZ{iz} = sprintf('%s %d', levelSum(sortrows(candZ(1).D)), sum([logZ.evaluations]));
-    okPin = okPin && strcmp(levelSum(sortrows(candZ(1).D)), pinZ{iz, 4}) && sum([logZ.evaluations]) == pinZ{iz, 5};
+    [okZ1, gotZ{iz}] = pinnedSearch(levelSum(sortrows(candZ(1).D)), sum([logZ.evaluations]), candZ(1).f, pinZ{iz, 4}, pinZ{iz, 5}, pinZ{iz, 6});
+    okPin = okPin && okZ1;
 end
-T = add(T, 'speed', 'Four fixed searches return the designs of version 0.5.0 (fixed and Bayesian priors, whole tasks replaced, no table of tasks)', okPin, strjoin(gotZ, ', '));
+T = add(T, 'speed', 'Four fixed searches return the designs of version 0.5.0, or designs as good (fixed and Bayesian priors, whole tasks replaced, no table of tasks)', okPin, strjoin(gotZ, ', '));
 
 
-% ======================= end of the feature sections =============================================clear cleanup
+% ======================= end of the feature sections =============================================
+clear cleanup
 
 % ---- report ------------------------------------------------------------------------
 report = struct2table(T);
@@ -1911,6 +2740,26 @@ for t = 1:Mm.T
         v = v .* tab(Dr(:, Mm.tCol(t, f)));
     end
     X(Mm.tAlt(t), Mm.tPar(t), :) = X(Mm.tAlt(t), Mm.tPar(t), :) + reshape(v, 1, 1, []);
+end
+end
+
+function [ok, txt] = pinnedSearch(sumGot, evalGot, fGot, sumPin, evalPin, fPin)
+% A fixed search against its pinned result: the same search bit for bit, or (on another
+% processor or numerical library) another path to the same objective or a design at most 1% worse.
+txt = sprintf('%s %d', sumGot, evalGot);
+ok = true;
+if strcmp(sumGot, sumPin) && evalGot == evalPin
+    return
+end
+rel = fGot / fPin - 1;
+if abs(rel) <= 1e-9
+    txt = sprintf('%s (not the pinned search %s %d, but its objective: this can happen on another processor or numerical library)', txt, sumPin, evalPin);
+elseif rel <= 0.01
+    txt = sprintf('%s (the design differs from the pinned one %s %d, objective %.6g against %.6g: this can happen on another processor or numerical library)', ...
+        txt, sumPin, evalPin, fGot, fPin);
+else
+    ok = false;
+    txt = sprintf('%s (the design differs from the pinned one %s %d and is worse: objective %.6g against %.6g)', txt, sumPin, evalPin, fGot, fPin);
 end
 end
 

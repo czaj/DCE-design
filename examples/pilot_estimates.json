@@ -1,0 +1,12 @@
+{
+  "source": "simulated pilot of pilot.json: 60 respondents, multinomial logit (true coefficients 0.62, 0.18, -0.071, 0.35)",
+  "respondents": 60,
+  "names": ["b_q", "b_access", "b_cost", "asc_sq"],
+  "estimates": [0.5371, 0.3485, -0.04728, 0.8286],
+  "covariance": [
+    [0.01920, 0.008494, -0.0004164, 0.01908],
+    [0.008494, 0.05016, -0.0006833, 0.02299],
+    [-0.0004164, -0.0006833, 0.0001785, 0.002460],
+    [0.01908, 0.02299, 0.002460, 0.09710]
+  ]
+}

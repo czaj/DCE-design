@@ -39,13 +39,16 @@ function [D, obj, st, cache] = dd_localsearch(C, D, DR, o, rs, cache, quick)
 %   only once its bound says that it could improve the design. None of this
 %   changes which moves are made: every number that decides a move comes from
 %   the same operations in the same order as before, and the general functions
-%   remain in use for the criteria and models that the quick paths do not cover.
+%   remain in use for the criteria and models that the quick paths do not cover
+%   (every model has its own criterion: the A-error, the C-error, the S-error
+%   and the Laplace surrogate of a panel model go through dd_crit and
+%   dd_critgrad, with the draws of the model).
 
 S = C.S;
 K = C.K;
 M = C.M;
 w = C.w;
-crit = C.criterion;
+crit = {C.model.crit};         % every model has its own criterion
 act = find(w > 0)';
 if ~isfield(C, 'fast')
     C = dd_fastplan(C, DR);
@@ -83,7 +86,7 @@ for m = act
     end
     It{m} = sum(Is{m}, 3);
     if isempty(F{m})
-        fm(m) = dd_crit(It{m}, Mm, crit);
+        fm(m) = dd_crit(It{m}, Mm, crit{m}, DR(m));
     else
         [fm(m), fr{m}] = dd_dfast(It{m}, F{m});
     end
@@ -211,7 +214,7 @@ for pass = 1:o.MaxPasses
                     end
                     if isempty(G{m})
                         if isempty(F{m}) || ~F{m}.grad
-                            G{m} = dd_critgrad(It{m}, C.model(m), crit);
+                            G{m} = dd_critgrad(It{m}, C.model(m), crit{m}, DR(m));
                         else
                             G{m} = dd_dgrad(It{m}, F{m}, fr{m});
                         end
@@ -354,7 +357,7 @@ for pass = 1:o.MaxPasses
                     Is{m}(:, :, s2, :) = QI{m}(:, :, p2, :);
                 end
                 if isempty(F{m})
-                    fm(m) = dd_crit(It{m}, C.model(m), crit);
+                    fm(m) = dd_crit(It{m}, C.model(m), crit{m}, DR(m));
                 elseif reuse(m)
                     % the same matrix, from the same sums, as in moveValues
                     fm(m) = fvBest{m}(icBest);
@@ -415,7 +418,7 @@ for pass = 1:o.MaxPasses
     for m = act
         It{m} = sum(Is{m}, 3);
         if isempty(F{m})
-            fm(m) = dd_crit(It{m}, C.model(m), crit);
+            fm(m) = dd_crit(It{m}, C.model(m), crit{m}, DR(m));
         else
             [fm(m), fr{m}] = dd_dfast(It{m}, F{m});
         end
@@ -513,7 +516,10 @@ end
                 end
             end
             if isempty(F{mm})
-                f = f + w(mm) * dd_crit(In, C.model(mm), crit);
+                if isempty(rsub)
+                    rr = 1:DR(mm).R;     % the general function is told which draws the matrices belong to
+                end
+                f = f + w(mm) * dd_crit(In, C.model(mm), crit{mm}, DR(mm), rr);
             else
                 fv{mm} = dd_dfast(In, F{mm});
                 f = f + w(mm) * fv{mm};

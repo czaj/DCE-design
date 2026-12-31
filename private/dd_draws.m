@@ -11,8 +11,15 @@ function [DR, C] = dd_draws(C, nBayes, nRand, seed, method, nSim, nIS)
 %   DR(m).zIS, .nIS   with nIS > 0 (rppanel): two pools of standard normal
 %                 points for the importance sampling of dd_panelis, which
 %                 uses nIS/2 points per choice sequence from each pool
+%   DR(m).Bm, .Sm     the prior draws of the means and of the spreads, one
+%                 column per prior draw (also where .B holds something else:
+%                 the Laplace surrogate of a panel model)
+%   DR(m).cv      model with criterion 'c' or 's': the terms of dd_critvec
 %   Draws are scrambled Sobol points ('sobol', default) or randomised Halton
-%   points ('halton'), fully determined by seed.
+%   points ('halton'), fully determined by seed. The parameters of a
+%   correlated normal prior (C.model(m).pcov, from priorCovariance) use the
+%   same points as independent priors would; the triangular factor of their
+%   covariance matrix ties them together.
 
 if nargin < 5 || isempty(method)
     method = 'sobol';
@@ -26,14 +33,14 @@ end
 if isscalar(nBayes)
     nBayes = repmat(nBayes, 1, C.M);
 end
-DR = struct('R', {}, 'B', {}, 'Sg', {}, 'Beta', {}, 'dmu', {}, 'dsig', {}, 'eta', {}, 'etaSim', {}, 'uSim', {}, 'zIS', {}, 'nIS', {}, 'fill', {});
+DR = struct('R', {}, 'B', {}, 'Sg', {}, 'Beta', {}, 'dmu', {}, 'dsig', {}, 'eta', {}, 'etaSim', {}, 'uSim', {}, 'zIS', {}, 'nIS', {}, 'fill', {}, 'Bm', {}, 'Sm', {}, 'cv', {});
 for m = 1:C.M
     Mm = C.model(m);
     ib = find(Mm.bdist > 0);
     is = Mm.ridx(Mm.sdist(Mm.ridx) > 0);
     nd = numel(ib) + numel(is);
     d = struct('R', 1, 'B', Mm.b0, 'Sg', Mm.s0(Mm.ridx), 'Beta', {{}}, 'dmu', {{}}, 'dsig', {{}}, ...
-        'eta', [], 'etaSim', [], 'uSim', [], 'zIS', [], 'nIS', 0, 'fill', false);
+        'eta', [], 'etaSim', [], 'uSim', [], 'zIS', [], 'nIS', 0, 'fill', false, 'Bm', [], 'Sm', [], 'cv', []);
     if nd > 0 && ~strcmp(Mm.stat, 'fixed')
         R = nBayes(m);
         if ~isempty(Mm.lap)
@@ -49,9 +56,47 @@ for m = 1:C.M
             % a normal prior can give a spread below zero; the smallest value is relative to its prior mean, so that it does not depend on units
             Sg(is(i), :) = max(fromPrior(u(:, numel(ib) + i)', Mm.sdist(is(i)), Mm.sa(is(i)), Mm.sb(is(i))), 1e-8 * Mm.s0(is(i)));
         end
+        if ~isempty(Mm.pcov)
+            % Correlated normal prior (priorCovariance): the factor L of the
+            % covariance matrix, V = L*L', applied to the standard normal points
+            % of these parameters, mean - L*sqrt(2)*erfcinv(2u). Written as in
+            % fromPrior, so that a diagonal matrix gives the draws of
+            % independent normal priors bit for bit.
+            pc = Mm.pcov;
+            n = numel(pc.par);
+            col = zeros(1, n);
+            for i = 1:n
+                if pc.spread(i)
+                    col(i) = numel(ib) + find(is == pc.par(i));
+                else
+                    col(i) = find(ib == pc.par(i));
+                end
+            end
+            E = erfcinv(2 * u(:, col))';
+            for i = 1:n
+                dev = zeros(1, R);
+                for j = find(pc.L(i, 1:i))
+                    dev = dev + pc.L(i, j) * sqrt(2) * E(j, :);
+                end
+                if pc.spread(i)
+                    Sg(pc.par(i), :) = max(Mm.s0(pc.par(i)) - dev, 1e-8 * Mm.s0(pc.par(i)));
+                else
+                    B(pc.par(i), :) = Mm.b0(pc.par(i)) - dev;
+                end
+            end
+        end
         d.R = R;
         d.B = B;
         d.Sg = Sg(Mm.ridx, :);
+    end
+    % The C-error and the S-error depend on the values of the parameters: the
+    % prior draws as they are, before a surrogate replaces them below, and for
+    % the criterion of the model the terms that follow from them (dd_critvec).
+    d.Bm = d.B;
+    d.Sm = d.Sg;
+    if isfield(Mm, 'crit') && any(strcmp(Mm.crit, {'c', 's'}))
+        [cvA, cvW, cvI] = dd_critvec(Mm, Mm.crit, d);
+        d.cv = struct('crit', Mm.crit, 'A', cvA, 'w', cvW, 'idx', cvI);
     end
     if ~isempty(Mm.lap)
         % Laplace surrogate of a panel model: for every prior draw, coefficients

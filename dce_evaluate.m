@@ -2,8 +2,10 @@ function result = dce_evaluate(spec, design, varargin)
 %DCE_EVALUATE Evaluate an existing design under a specification.
 %
 %   result = DCE_EVALUATE(spec, design) computes for a given design everything
-%   that dce_design reports: D-error and A-error of every model (at the prior
-%   means and over the prior draws), information and covariance matrices,
+%   that dce_design reports: D-error, A-error, S-error and (when a cost
+%   coefficient is declared in spec.wtp or found by its name) C-error and
+%   willingness to pay of every model (at the prior means and over the prior
+%   draws), information and covariance matrices,
 %   standard errors and S-estimates for one replication, predicted choice
 %   shares, level counts, correlations, and whether the design satisfies the
 %   constraints of spec. Nothing is searched.
@@ -22,9 +24,23 @@ function result = dce_evaluate(spec, design, varargin)
 %   Options (name-value, as in dce_design): 'Blocks' (vector), 'Seed',
 %   'EvalBayesDraws', 'EvalRandomDraws', 'EvalPanelDraws',
 %   'EvalPanelRespondents', 'PanelBayesDraws', 'PanelIntegration',
-%   'PanelExactMax', 'DrawType', 'Verbose'. The options of the search are
-%   accepted and have no effect here. spec.rows is replaced by the number of
-%   rows of the design.
+%   'PanelExactMax', 'EvalNoiseReps', 'DrawType', 'Verbose'. The options of
+%   the search are accepted and have no effect here. spec.rows is replaced by
+%   the number of rows of the design.
+%
+%   The criterion of a panel mixed logit model is simulated, so its value
+%   moves with 'Seed'. The evaluation is therefore repeated 'EvalNoiseReps'
+%   times (default 2) with independent draws, and
+%   result.models(m).panelIntegration says how much one evaluation moves: se
+%   is the relative standard deviation of the reported criterion, seInterval
+%   its 95% interval, seFixed the figure at the prior means, repetitions the
+%   values behind them. The reported values stay those of 'Seed'. Every
+%   repetition costs one more evaluation of the panel models; 0 switches them
+%   off, and more of them narrow the interval (2: 0.52 to 6.3 times the
+%   figure, 4: 0.60 to 2.9, 9: 0.69 to 1.8). Compare designs on the same seed
+%   and the same numbers of draws: designs that differ in a few levels then
+%   share nearly all of this noise, designs with little in common much
+%   less.
 %
 %   Use it to compare designs under the same priors, to check a design made
 %   elsewhere (for example in Ngene), or to re-evaluate a fielded design under
@@ -94,6 +110,7 @@ end
 o = dd_options(C.spec, varargin{:});
 D = dd_tolevels(C, design, 'The design');
 meas = dd_measures(C, D, blocks, o);
+meas = dd_evalnoise(C, D, blocks, o, meas);
 result = dd_result(C, D, blocks, o, meas);
 if ~result.checks.frequenciesOK
     result.notes{end + 1} = 'Observed level frequencies are outside the specification bounds; compare levelCounts with the specified frequencies.';

@@ -9,8 +9,9 @@ function C = dd_fastplan(C, DR, withTable, small)
 %   C.fast.P1, P2    the pairs of rows (first and second row of each pair)
 %   C.fast.crit{m}   constants of the D-error of model m for dd_dfast and
 %                    dd_dgrad; empty when the general dd_crit and dd_critgrad
-%                    must be used (another criterion than 'd', or the Laplace
-%                    surrogate of a panel model)
+%                    must be used (the criterion of the model, C.model(m).crit,
+%                    is not 'd', or the model is the Laplace surrogate of a
+%                    panel model)
 %   C.fast.tab       with DD_FASTPLAN(C, DR, true) and a small number of
 %                    possible choice tasks: all of them, evaluated once for
 %                    the draws DR (at most 100,000 tasks and 64 MB; 16 MB
@@ -32,7 +33,7 @@ F = struct('crit', {cell(1, M)}, 'tab', [], 'P1', [], 'P2', []);
 act = find(C.w > 0)';
 for m = act
     Mm = C.model(m);
-    if ~strcmp(C.criterion, 'd') || ~isempty(Mm.lap)
+    if ~strcmp(Mm.crit, 'd') || ~isempty(Mm.lap)
         continue
     end
     P = Mm.Pt;
