@@ -24,7 +24,8 @@ Under "New" of 0.5.0, in place of the entry "Simulation error of a panel D-error
   above 1% the advice warns and says what to do: compare designs on the same seed.
   Checked against the standard deviation of `dce_evaluate` over 60 seeds in ten cases:
   the interval contained it in 95% of 200 groups of three evaluations (92% of 120 groups
-  of five, 95% of 60 groups of ten).
+  of five, 95% of 60 groups of ten); in the case with 8000 simulated respondents, whose
+  evaluations have heavier tails than a normal distribution, in 84% of 76 groups.
 - The reported D-errors, designs and all other results are unchanged: they stay those of
   `Seed`. Every repetition costs one more evaluation of the panel models; with the
   default of two, default design runs of the panel test specifications took 4 to 19% longer
@@ -78,6 +79,8 @@ Section "How it was checked", new item:
 >   evaluation was compared with the standard deviation of `dce_evaluate` over 60 seeds:
 >   its 95% interval contained that standard deviation in 95% of the groups of three
 >   evaluations (the default), 92% of the groups of five and 95% of the groups of ten.
+>   The interval assumes roughly normal evaluations: with 8000 simulated respondents
+>   their tails were heavier and it covered in 84% of 76 groups.
 >   Sixty evaluations on the seeds that the repetitions use had the same spread as sixty
 >   on the seeds 1 to 60.
 
