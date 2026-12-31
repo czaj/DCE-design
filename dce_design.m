@@ -189,7 +189,7 @@ if isempty(o.Kicks)
     elseif numel(noLap) < numel(act)
         o.Kicks = 60;                   % panel mixed logit (Laplace approximation)
     else
-        o.Kicks = 240;
+        o.Kicks = 960;                  % multinomial logit with fixed priors: a round is cheap, and more rounds keep paying (README, Search)
     end
 end
 % search method: exchanges within columns always work; whole tasks can be

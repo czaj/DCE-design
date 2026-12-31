@@ -6,7 +6,7 @@ function o = dd_options(spec, varargin)
 o = struct( ...
     'Seed', 1, ...                 % one seed fixes starts and draws
     'Restarts', [], ...            % random starts ([] = 12; 4 for costly problems: Bayesian priors, rp models, 25+ parameters, rows x columns >= 600)
-    'Kicks', [], ...               % perturb-and-reoptimise rounds that the best start gets ([] = 240; 60 with a panel model; 24 with Bayesian priors or rp models)
+    'Kicks', [], ...               % perturb-and-reoptimise rounds that the best start gets ([] = 960; 60 with a panel model; 24 with Bayesian priors or rp models)
     'Method', 'auto', ...          % 'auto', 'swap', 'rowexchange', 'both' or 'exhaustive' (see README: how the search works)
     'CandidateMax', 3000, ...      % candidate tasks for row exchange (all feasible tasks if there are no more)
     'ExhaustiveMax', 2e6, ...      % largest number of designs that Method 'exhaustive' will evaluate
