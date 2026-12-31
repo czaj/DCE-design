@@ -4,9 +4,10 @@ function dup = dd_dups(C, D)
 %   interchangeable alternatives also counts as a repeat.
 %
 %   The search asks this for every perturbation of a design, so designs of
-%   ordinary size are first compared by the hash values of their tasks (equal
-%   tasks have equal values). Tasks are compared themselves only where values
-%   coincide; if two different tasks ever share a value, all tasks are.
+%   ordinary size are first compared by the keys of their tasks (dd_rowkeys:
+%   equal tasks have equal keys). Tasks are compared themselves only where
+%   keys coincide; if two different tasks ever share a key (possible only for
+%   keys that are not exact), all tasks are.
 
 S = size(D, 1);
 dup = false(S, 1);
@@ -18,7 +19,12 @@ if S > 1024 || S < 2
     return
 end
 h = D * C.hashW;
-[hs, ord] = sort(h);                    % stable: tasks with the same value stay in their order
+if isreal(h)
+    [hs, ord] = sort(h);                % stable: tasks with the same key stay in their order
+else                                    % a key of two numbers: ordered by both, not as a complex value
+    [~, ord] = sortrows([real(h) imag(h)]);
+    hs = h(ord);
+end
 rep = find(hs(2:end) == hs(1:end - 1)) + 1;
 if ~isempty(rep)
     if ~isequal(D(ord(rep), :), D(ord(rep - 1), :))
@@ -29,7 +35,7 @@ if ~isempty(rep)
 end
 if C.mirror
     for i = 1:numel(C.mirrorPairs)
-        [a, b] = find(tril(D * C.mirrorW(:, i) == h', -1));     % the mirror image of task a has the value of an earlier task b
+        [a, b] = find(tril(D * C.mirrorW(:, i) == h.', -1));    % the mirror image of task a has the key of an earlier task b
         if ~isempty(a)
             pm = 1:size(D, 2);
             pm([C.mirrorPairs(i).ka C.mirrorPairs(i).kb]) = [C.mirrorPairs(i).kb C.mirrorPairs(i).ka];
