@@ -85,7 +85,7 @@ The same as JSON:
 | `maxProb` | no | Reject tasks in which one alternative's choice probability exceeds this. The probability is that of the first model, computed as a multinomial logit at the prior means of its coefficients. For a mixed logit this is as a rule more extreme than the reported `maxProbability`, which averages over the random coefficients; the wider the spreads, the larger the difference. |
 | `balance` | no | `'strict'` (default): every level of a column appears equally often (as equally as the number of rows allows). `'none'`: no restriction. |
 | `frequency` | no | `attribute -> struct` with `exact`, or `min` and/or `max` (one number, or one per level): overrides `balance` for that attribute. A struct under the name of an alternative, `"price": {"altB": {"exact": [4, 6, 8]}}`, holds for that alternative only. |
-| `unique` | no | `true` (default): no choice task may be repeated. |
+| `unique` | no | `true` (default): no choice task may be repeated. Tasks are compared exactly. |
 | `mirror` | no | `true` (default): a task that equals another after exchanging two interchangeable alternatives counts as a repeat. The interchangeable pairs are those that the dominance check compares and that have the same levels, designed and fixed, so with `dominance = false` no mirror images are detected; with three or more such alternatives only exchanges of two of them are detected, not rotations. |
 | `panelUnit` | no | `'block'` (default): in panel models a respondent answers one block. `'design'`: every row (Ngene's convention). |
 | `start` | no | Starting design: a table, a matrix of level values, a result struct, or a `.csv` / `.xlsx` / `.ngd` file. |
@@ -242,7 +242,7 @@ Sums and differences of decimal levels carry rounding errors: `0.4 - 0.3` is sli
 
 Constraints and level frequencies are both hard. If they cannot be met together, `dce_design` stops with an error that says which rule excludes how many tasks, and how many distinct feasible tasks exist. Under tight constraints a random start may fail to find a design that meets them; such starts are left out and counted in the notes. It is an error only if none of the first third of the starts (at least four) succeeds. A valid starting design (`start`) is always used.
 
-`dce_evaluate` checks observed counts against the supplied frequency rules, even if an existing design violates them. For a blocked panel, pass the actual block column or `Blocks` vector.
+`dce_evaluate` checks observed counts against the supplied frequency rules, even if an existing design violates them. For a blocked panel, pass the actual block column or `Blocks` vector. Block labels that are all the same are no blocking: the specification of the result then has no `blocks` (unless it said `blocks = 1` itself), so a design without blocks that is exported and evaluated again from its file keeps its `specHash`.
 
 ### Dominance, identical alternatives, repeated tasks
 
@@ -275,7 +275,7 @@ spec.type = 'orthogonal-sequential';   r = dce_design(spec);      % or dce_ortho
 
 **Orthogonal.** The design columns form an orthogonal array of strength 2: every level equally often, every pair of levels of two columns equally often, so all columns are uncorrelated. Priors are not used. *Simultaneous* puts all columns of all alternatives in one array; *sequential* builds an array for one alternative and gives the others the same array in another row order (orthogonal within alternatives only, with far fewer rows). An array needs a number of rows that is a multiple of Li·Lj for every pair of columns; `rows` is raised to the first such number for which an array is found, and the result says so. With `blocks`, the block is tried as one more column of the array, which balances every block perfectly. Orthogonal designs cannot respect constraints on tasks in general; `result.checks` lists the tasks that break them.
 
-All three types return the same result structure as an efficient design, evaluated under the priors of the specification, so their D-errors can be compared directly.
+All three types return the same result structure as an efficient design, evaluated under the priors of the specification, so their D-errors can be compared directly. `dce_full` and `dce_orthogonal` check `rows` and `blocks` before they build the design (`rows`, where it is given, must be a whole number of at least 2), and `'Block', false` leaves the tasks in one block although `blocks` is above 1. `Tries`, `Orders` and `MaxRows` of `dce_orthogonal` must be finite. `dce_check` and the check mode of `dce_cli` refuse a sequential orthogonal design that cannot be built (`dce:orthogonal:type`).
 
 ## Results
 
@@ -300,9 +300,9 @@ All three types return the same result structure as an efficient design, evaluat
 | `checks` | `constraintsOK`, `violations` (task, rule), `duplicateTasks`, `frequenciesOK`, `identified` |
 | `sampleSize` | per model: `replications` of the design for a t-ratio of 1.96 on every parameter of the criterion with a non-zero prior (the S-error at the prior means), `respondents` (replications times blocks; not multiplied for a panel model with `panelUnit = 'design'`), `tasksPerRespondent` and the `weakest` parameter. It holds only if the priors are right; `dce_simulate` checks it by simulation |
 | `blocking` | block balance Psi, absent levels, extremes, leave-one-block-out D-error |
-| `search` | options, the method used and why, starts, time, objective of every start, candidates considered, `schedule` (how the rounds were shared: batches, rounds, and `agreed`, true when two chains ended at the same objective); for full and orthogonal designs how the design was constructed |
+| `search` | options, the method used and why, starts, time, objective of every start, candidates considered, `schedule` (how the rounds were shared: batches, rounds, `agreed`, true when two chains ended at the same objective, and `seconds`, the time of the main search in all its stages, without the reference searches of several models, blocking and evaluation; `search.seconds` is the time of the whole of `dce_design`); for full and orthogonal designs how the design was constructed |
 | `advice` | remarks on the specification and the design, each with a topic, a level (`info`, `suggestion`, `warning`) and a text (see `dce_advise`) |
-| `notes` | assumptions and warnings |
+| `notes` | assumptions and warnings. Among them: a panel model without random coefficients gets the note that `PanelIntegration` has no effect; a model that the design does not identify gets, where it applies, the note that names the task in which the utilities of the alternatives differ by more than 36 at the prior means, as a rule a prior in the wrong unit (the advice has the same sentence); a specification with more than about 5e30 possible choice tasks (more than fifty columns of four levels) gets the note that a task is then recognised by two hash values and not by an exact number, so that the search leaves out a move with a probability of about 1e-15 per pair of tasks (it never admits a repeated task) |
 | `spec`, `specHash`, `seed`, `toolbox` | design specification and provenance; retain any starting file, command-line overrides and the draw method |
 
 Conventions: the D-error is `det(Omega)^(1/K)` where `Omega` is the covariance matrix for **one respondent who answers every row** (or, with blocks, one respondent per block) and `K` the number of parameters in the criterion. With Bayesian priors it is the mean (or median) of the D-errors over the prior draws. S-estimates count replications of the whole design; multiply by the number of blocks to get respondents. The exception is a panel model with `panelUnit = 'design'`: one replication is then one respondent who answers every row, so the S-estimates count such respondents. They say nothing about respondents who answer one block each, because panel information does not add up over tasks; evaluate the design with `panelUnit = 'block'` for that.
@@ -321,7 +321,7 @@ The workbook that `dce_export` writes has the sheets Design, Long, Labels (with 
 | `estimation` | only for `'mxl'`: `method`, `draws`, `drawSets`, `drawType`, `startValues`, `parallelWorkers`, `seconds`, `evaluations` (of the likelihood per replication), `effectiveDraws` (mean over respondents of the draws that carry the probability of their choices; below about 200 the estimates are imprecise and a note says so), `failures` (number of replications not estimated, by reason: `iterations`, `linesearch`, `hessian`, `diverged`, `start`), `spreadAtZero` (table: share of the estimated replications in which the spread is below 0.01 in units of utility at the largest level of the attribute; such replications are kept), `predictedFrom`, `estimates` and `standardErrors` (parameters by replications, `NaN` where not estimated) |
 | `notes`, `data` | what the numbers mean; with `Data` the choices of the first replication in long format |
 
-`dce_cli(..., 'Simulate', true)` puts these fields under `simulation` in `DCE_RESULT`, without `respondentsPerBlock` and `data` and, of `estimation`, without `estimates`, `standardErrors`, `seconds`, `evaluations`, `parallelWorkers` and `predictedFrom`.
+`dce_cli(..., 'Simulate', true)` puts these fields under `simulation` in `DCE_RESULT`, without `respondentsPerBlock` and `data` and, of `estimation`, without `estimates`, `standardErrors`, `seconds`, `evaluations`, `parallelWorkers` and `predictedFrom`. With `'Data', true` it writes the choices of the first replication to `<name>_simulated.csv` and names the file in `files.simulated`.
 
 ## Update after a pilot
 
@@ -413,4 +413,4 @@ In both modes:
 
 - `;fact` gives `type = 'full'` (with `;rows = n`, a random fraction), `;orth = sim` gives `type = 'orthogonal'`, `;orth = seq` gives `type = 'orthogonal-sequential'`.
 
-Unsupported features (error components, `;fisher`, `;orth = ood`, pivot and covariate modifiers, continuous levels, sign-only priors) raise an error that names them. So does an attribute that is used but never given levels. Five archived files contained a misspelt attribute name in this position.
+Unsupported features (error components, `;fisher`, `;orth = ood`, pivot and covariate modifiers, continuous levels, sign-only priors) raise an error that names them. So does an attribute that is used but never given levels, and a bracket that is not closed or closed in the wrong order (`dce:ngene:syntax`, with the text of the rule or property): nothing is then translated. Five archived files contained a misspelt attribute name in this position.

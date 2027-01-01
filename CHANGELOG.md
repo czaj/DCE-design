@@ -2,13 +2,64 @@
 
 ## 0.6.0 (not released; branch next, 2026-12-31)
 
-Results that change for the same specification and seed: **no design, no D-error and no
-A-error**. A specification that uses none of the new fields gives the designs and the
-values of 0.5.0; each feature below was compared with the code before it, bit for bit
-(eleven searches for the criteria, eleven results for the noise figure, seven result sets
-for the correlated priors, nine calls of `dce_simulate`). What does change for an existing
-specification:
+Results that change for the same specification and seed: **the designs for a multinomial
+logit with fixed priors**, which get more rounds, and possibly designs of large problems
+(exact row keys). The D-errors and all other values reported for a given design do not
+change, and neither do, such large problems apart, the designs for models with Bayesian
+priors, `rp` models or a panel model: each feature below was compared with the code before it, bit for bit (eleven
+searches for the criteria, eleven results for the noise figure, seven result sets for the
+correlated priors, nine calls of `dce_simulate`, 72 and 78 searches for the faster loop),
+and the eight such designs of the comparison with Ngene have the values of 0.4.0 at all
+three seeds.
 
+- **More rounds by default for a multinomial logit with fixed priors.** `Kicks` is 960
+  instead of 240 when every model of the search is a multinomial logit with fixed priors
+  (60 with a panel model and 24 with Bayesian priors or `rp` models, as before).
+  `dce_design` then finds other, as a rule slightly better designs and takes about three
+  times as long; `'Kicks', 240` gives the earlier number of rounds.
+  Measured under equal conditions (122 pairs of design and seed on one Linux computer,
+  every variant in the same process in random order, against 240 rounds): 480 rounds
+  lowered the criterion by 0.16% on average for five designs of the comparison with Ngene
+  (ten seeds; better in 31 of 50 runs, worse in 8) and by 0.15% for 16 other
+  multinomial-logit designs (three seeds; better in 27 of 48, worse in 7), with 1.8 times
+  the evaluated moves and 1.8 to 1.9 times the time; 960 rounds by 0.27% (better in 36,
+  worse in 4) and 0.46% (better in 34, worse in 7), with 3.2 to 3.3 times the moves and
+  3.3 to 3.4 times the time. The median gain with 960 rounds is 0.05% and 0.03%; most of
+  the mean comes from a few designs, and a single run can end worse (by up to 0.8%). For
+  12 designs with a panel model (two seeds) twice and four times the rounds changed the
+  criterion by +0.08% and -0.05%, which is no measurable gain, so their default stays. 48
+  starts instead of 12 (+0.00% and +0.09%) and perturbations of three or five exchanges
+  (-0.03% to +0.24%) gave nothing for 1.2 to 1.5 times the moves. `Schedule = 'adaptive'`
+  with twice and four times the rounds was at least as good for its time on the 16 other
+  designs (-0.44% at 2.2 times the time and -0.67% at 3.6 times, against -0.15% at 1.9
+  times and -0.46% at 3.4 times) and about equal on the five (-0.17% at 2.0 times and
+  -0.32% at 3.7 times, against -0.16% at 1.8 times and -0.27% at 3.3 times); it is not the
+  default, because the decision taken was between 480 and 960 rounds of the halving
+  schedule.
+  In the comparison with Ngene (README) the seven multinomial-logit designs with fixed
+  priors took 1.8 to 3.4 times as long as with 0.4.0 (23 to 362 seconds against 12 to 115,
+  seed 1). E and O improved by 0.65% and 0.86%, J, K, M and N by 0.03 to 0.06%, I not at
+  all; with seed 2 the design K is 0.03% worse than that of 0.4.0.
+- **The search no longer takes two different choice tasks for the same one.** The search
+  recognises a repeated task (and the mirror image of one) by a number computed from its
+  levels. Until 0.5.0 that number was a hash value with weights below 2^20, which two
+  different tasks shared about once in ten million pairs. A move that would have created a
+  task with the hash value of another row of the design was then left out as if it
+  repeated that row. It never admitted a repeated task; the search only missed moves that
+  it was allowed to make. The number is now exact (`dd_rowkeys`: the task read as a number
+  in a mixed radix; two such numbers in one complex value above 2^51 possible tasks), so
+  two tasks have the same key only if they are the same task. The same keys serve the row
+  exchange, the exhaustive method and `dd_dups`. Found by the Python port of the search,
+  which compares rows by exact codes.
+  How much it mattered: in 60,000 looks at a column of designs with 18 to 24 rows no
+  collision occurred, and all 84 searches of the comparison set of `tests/bench_speed.m`
+  and the seven of its timing set return the same designs as before, bit for bit. For 60
+  rows in 15 columns one look in about 530 met a collision. Of 24 searches of that size (4
+  starts, 60 rounds, seeds 1 to 24) all met some (1 to 92 looks of about 8,400), 7 took
+  another path, 6 of these returned the same design and 1 another one (objective 0.14%
+  higher than that of the old search; which of the two is better is chance). Designs of
+  that size made with earlier versions are valid and as good; a search repeated with the
+  same seed can return another design of the same quality.
 - **`models(m).panelIntegration.se`, and `simulationSE` in `DCE_RESULT`,** hold another
   figure: the noise of the reported panel criterion, measured by repeating the evaluation
   (see below), in place of the delta-method diagnostic of 0.5.0.
@@ -21,6 +72,44 @@ specification:
 - **Reports, workbooks and `DCE_RESULT` have more lines and fields** (S-error, C-error,
   willingness to pay, simulation noise), and the result of a specification without a
   recognisable cost coefficient has one more note.
+
+Faster:
+
+- **The inner loop of the search is faster and returns the same designs.** The loop
+  (`dd_localsearch`, `dd_rowexchange`, `dd_kick`) does the same arithmetic with far fewer
+  statements. How much that gives depends on the problem, so here are both measurements.
+  On the timing set of `tests/bench_speed.m` (one performance core of an Intel Core
+  i9-13900KS, one thread, medians of six interleaved runs, second run of a session) the
+  search itself for a multinomial logit with fixed priors takes about half the time (2.3
+  times faster for 24 rows and two designed alternatives, 2.2 times with constraints, 2.1
+  times for 60 rows and three designed alternatives, 1.8 times for 18 rows and three
+  labelled alternatives); with Bayesian priors it is 1.3 times faster, with a panel mixed
+  logit 1.2 times. Whole runs of `dce_design` gain less where blocking and the evaluation
+  of the final design take a large part of the time (60 rows in 10 blocks: 1.5 times;
+  panel models: no measurable change). Whole runs on the C-error or S-error with fixed
+  priors are 1.3 to 1.7 times faster.
+  On five specifications of real studies under Ngene's conventions (E, I, K, N and O of
+  the comparison in the README; 960 rounds, the old and the new loop in turn in one
+  process with the same seed, one thread of a performance core of the same computer) the
+  whole run was 1.19 to 1.98 times faster (K 1.19, E 1.35, I 1.41, O 1.89, N 1.98), with
+  the same objective and the same number of evaluated moves. The documents therefore do
+  not promise "twice as fast" in general. Together with the 960 rounds a default run for a
+  multinomial logit with fixed priors takes longer than in 0.4.0, not shorter (see above).
+  Designs, objectives and numbers of evaluated moves are identical to those of the code
+  before the change in 72 of 72 searches compared (24 specifications, three seeds each).
+  Searches on the A-error, the C-error, the S-error and with the Laplace surrogate use the
+  same loop with the general criterion functions: 78 of 78 searches on the C-error, the
+  S-error, their sums with the D-error and with correlated priors (26 specifications,
+  three seeds) return the designs of the code without the faster loop.
+  What changed inside: for problems with at most 100,000 possible choice tasks all tasks
+  are evaluated once, and the search reads their feasibility and information from that
+  table (`dd_fastplan`); the D-error and its gradient have versions without the overhead
+  of the general functions (`dd_dfast`, `dd_dgrad`, `dd_ldfast`), which return the same
+  numbers bit for bit and are used only for a model whose own criterion is the D-error and
+  that is not the Laplace surrogate of a panel model; moves are tested against the
+  constraints only once their bound says they could improve the design; the dominance
+  rules are read from tables of level pairs (`dd_domtab`); the coded regressors of
+  single-attribute terms are filled in at once (`dd_xplan`).
 
 New:
 
@@ -209,11 +298,113 @@ New:
   `dd_costnames` (criteria), `dd_evalnoise` (noise), `dd_mxlsetup`, `dd_mxlloglik`,
   `dd_mxlfit` (simulated log-likelihood of the mixed logit with its gradient, and the
   estimator). Self-test sections 8 to 11.
+- `result.search.schedule.seconds`: the seconds spent in the main search (all its stages),
+  next to `result.search.seconds` for the whole of `dce_design`.
+- `tests/bench_speed.m`: a timing set of seven specifications with fixed starts and
+  rounds, and a set of 28 quick searches that covers every branch of the search, to
+  compare the designs before and after a change of the search. Self-test section 12,
+  "speed of the search": the quick paths against the general functions bit for bit, the
+  local search with and without them, exact row keys, and four fixed searches whose
+  designs are pinned, so that a change of the inner loop cannot alter designs unnoticed.
+  The pinned check passes for the pinned search bit for bit, for another path to the
+  pinned objective, and for another design that is at most 1% worse; in the last two cases
+  its detail says that the search differs, which can happen on another processor or
+  numerical library.
+- **`dce_cli`**: `Truth`, `Data` and `Model` (or `SimModel`, next to `Update`) reach the
+  simulation, and a `Seed` given in the call is also the seed of the simulation. With
+  `'Data', true` the simulated choices are written to `<name>_simulated.csv`
+  (`files.simulated`).
 - Documentation: `README.md` lists the options of `dce_simulate`, `dce_update` and
   `dce_cli`; `SPEC.md` has the criteria, correlated priors, the file with the estimates of
   a pilot and the results of `dce_simulate` and `dce_update`; `AGENTS.md` has the choice
   of the criterion, the willingness to pay, the noise figure, the simulation with the
   mixed logit, the update after a pilot as step 9 and the new error identifiers.
+
+Fixed:
+
+Most of these defects were found when the toolbox was ported to Python. No design, D-error
+or other number of a specification that worked changes; what changes are errors, messages,
+notes and the cases named here. Self-test section 13 has one check for each correction.
+
+- **Ngene scripts: a bracket that is not closed no longer changes a rule.** `;reject: (a.x
+  = 30 and b.x = 30` was translated as `(a.x == 30 & b.x == 3)`: the last character was
+  dropped and the script compiled to another rule. A `(` or `[` without its closing
+  bracket, a closing bracket without an opening one and brackets closed in the wrong order
+  are now `dce:ngene:syntax`, in every property, with the text of the rule or property.
+  This also stops `;model(M1: ...` (a label that is not closed) and `b[-0.05 * x[1,2,3]`
+  (a prior that is not closed), which were translated to a model without attributes.
+- **Ngene scripts**: `;alg = all` is refused as intended (the test never matched); `;fact
+  ;rows = all` with a nesting `;cond` translates instead of stopping in MATLAB; with
+  `'Emulate', true` a rule on two attributes of one alternative that also names a scenario
+  variable, or an attribute that does not exist, is translated with a note instead of a
+  MATLAB error, an attribute with one level gets no level counts (the compiler refused
+  them), and rules that allow nothing give no `NaN` counts. `;rows = 1,2` was read as 12
+  rows and is now an error; levels `x[0:inf:1]` and an alternative named `1` are errors of
+  the translator, not of MATLAB. A script with line ends of CR alone is read (a `?`
+  comment used to swallow the rest of it).
+- **`dce_simulate(..., 'Data', true)`** returned a table error when a block had one
+  respondent or one task; it returns the choices.
+- **Coefficients that no design can tell apart** (`dce_check`, `dce_design`): an exact
+  dependency whose weights are whole numbers only after multiplication (3 and -2) now
+  stops the search like any other; a dependency between regressors of very different size
+  (a level of 20 million next to a constant) names all its coefficients and stops the
+  search, where it named one coefficient and was a warning; regressors of the order 1e17
+  no longer stop the check with a MATLAB error; a model whose feasible tasks give fewer
+  observations than it has coefficients is reported in the advice.
+- **Panel model without random coefficients**: choice sequences that must be simulated
+  raised `dce:panel:draws` although the respondents were there. A note says that
+  `PanelIntegration` has no effect for such a model, and the advice no longer warns about
+  draws that are not used.
+- **Priors that make a choice certain** (a utility difference above about 700, as a rule a
+  prior in the wrong unit) gave an information matrix of `NaN` and "not identified"
+  without a reason. The numbers are unchanged; a note of the result and the advice now say
+  in which task the utilities differ by how much, also when the difference is smaller and
+  the matrix is merely singular (above 36).
+- **`dce_full`**: `spec.blocks` is checked before it is used (text stopped MATLAB, 0 and
+  0.5 silently meant no blocks); the option `Block` is honoured; the messages for a
+  fraction above `MaxRows`, for a fraction of the raw factorial and for `MaxRows` that is
+  not whole fit the case; `'Constraints', NaN` is `dce:options:value`.
+- **`dce_orthogonal`**: `spec.rows` and `spec.blocks` are checked before they are used
+  (`dce:spec:rows`, `dce:spec:blocks`; negative, fractional and `NaN` rows were accepted);
+  `Tries`, `Orders` and `MaxRows` of `Inf` are refused, because the search then has no
+  end; the option `Block` is honoured; notes say that a first model other than a
+  multinomial logit ranks the row orders by the constraints only, and that another `Seed`
+  can find an array that a search missed. `dce_check` and the check mode of `dce_cli`
+  refuse a sequential orthogonal design whose alternatives differ in their numbers of
+  levels, as the construction does.
+- **`dce_block`**: the table of candidates and `search.restartPsi` show the Psi that
+  `out.Psi` reports (99.9999988 stood next to 100 for the same blocks); `Restarts` and
+  `Iterations` that are no whole numbers are `dce_block:options`.
+- **Advice**: `dominance = 'off'` counts as `false`; the measured speed behind the
+  predicted time of an exhaustive search is the fastest of five timings after a first
+  call, so that it no longer jumps by powers of ten on a busy computer; a share that is
+  not exactly 0 or 100 per cent is never printed as such ("2939 of them feasible (0.2%)",
+  "under 0.1%", "over 99.9%"), also in `dce_check`, the report and the messages of the
+  search.
+- **Report**: with all correlations zero the line reads "0.00 (no two columns are
+  correlated)" instead of naming one column twice.
+- **Export**: an infinite number on any sheet of the workbook is an empty cell, and the
+  sheet Notes lists the columns (`writetable` stores 65535 for `Inf` and `-Inf`; only the
+  criteria of the sheet Models were guarded).
+- **`dce_evaluate`**: a `Block` column of ones no longer adds `blocks = 1` to the
+  specification, so an exported design without blocks that is evaluated again from its
+  file keeps its `specHash`.
+- **Search**: level frequencies that force a repeated task are named as the cause, with
+  what to change; the message used to read "100.0% are feasible (excluded by: )". `Method
+  = 'exhaustive'` no longer raises the `MaxTime` error when the limit passes while the
+  last designs are evaluated. A design with a single design column is searched: without
+  the table of all tasks the local search computed no row of such a design and made no
+  move (the case needs level frequencies with room, where the row exchange made up for it
+  in `dce_design`; `Method = 'swap'` returned the start).
+- **`dce_cli`** with `'Simulate', true` refused `Truth` and `Data`, took `Model` for an
+  option of the update, and always simulated with seed 1 (see "New").
+- **`dce_readngd`**: a byte order mark no longer hides the column `Design`; the number of
+  the design is checked, also for a file without that column, and the error says which
+  designs the file holds; a column name twice or a name that a table cannot have is
+  `dce:ngd:format`; line ends of CR alone are line ends.
+- Four sentences of the documents that were wrong: the row `Restarts` of the options table
+  and the paragraph on blocks in `README.md`, the paragraph on the full factorial in
+  `SPEC.md`, and the identifiers of `dce_block` in `AGENTS.md`, which were missing.
 
 Removed:
 
