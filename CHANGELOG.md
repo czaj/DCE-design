@@ -92,7 +92,9 @@ Faster:
   the comparison in the README; 960 rounds, the old and the new loop in turn in one
   process with the same seed, one thread of a performance core of the same computer) the
   whole run was 1.19 to 1.98 times faster (K 1.19, E 1.35, I 1.41, O 1.89, N 1.98), with
-  the same objective and the same number of evaluated moves. The documents therefore do
+  the same objective and the same number of evaluated moves; on a Linux computer (Intel
+  Xeon W-2245) 1.22 to 2.02 for the same five, and on a third computer 1.4 for the two
+  largest such designs (J and M). The documents therefore do
   not promise "twice as fast" in general. Together with the 960 rounds a default run for a
   multinomial logit with fixed priors takes longer than in 0.4.0, not shorter (see above).
   Designs, objectives and numbers of evaluated moves are identical to those of the code
