@@ -74,9 +74,9 @@ elseif log10designs <= log10(o.ExhaustiveMax)
         'of a task and would have to list about %s sets of tasks, more than its limit (option ExhaustiveMax, %s), so the search improves designs ' ...
         'step by step from several random starts.'], big(nFeas), big(10^log10designs), big10(log10listed), big(o.ExhaustiveMax)));
 else
-    adv = add(adv, 'size', 'info', sprintf(['%s possible choice tasks, %s of them feasible (%.0f%%); about 10^%.0f possible designs. ' ...
+    adv = add(adv, 'size', 'info', sprintf(['%s possible choice tasks, %s of them feasible (%s); about 10^%.0f possible designs. ' ...
         'Evaluating every design at about %s per second would take %s, so the search improves designs step by step from several random starts.'], ...
-        big(nTasks), big(nFeas), 100 * feasShare, log10designs, big(rate), longDuration(log10years)));
+        big(nTasks), big(nFeas), dd_pct(feasShare), log10designs, big(rate), longDuration(log10years)));
 end
 
 % ---- rows ------------------------------------------------------------------------
@@ -226,8 +226,8 @@ end
 
 % ---- constraints -----------------------------------------------------------------
 if feasShare < 0.25
-    adv = add(adv, 'constraints', 'info', sprintf(['The constraints exclude %.0f%% of all possible choice tasks. Exact level balance is then hard to ' ...
-        'combine with efficiency; spec.frequency with a minimum and a maximum count gives the search room.'], 100 * (1 - feasShare)));
+    adv = add(adv, 'constraints', 'info', sprintf(['The constraints exclude %s of all possible choice tasks. Exact level balance is then hard to ' ...
+        'combine with efficiency; spec.frequency with a minimum and a maximum count gives the search room.'], dd_pct(1 - feasShare)));
 end
 if nFeas < 3 * S
     adv = add(adv, 'constraints', 'warning', sprintf(['Only about %s distinct feasible choice tasks exist for a design of %d rows, so the design uses a ' ...
@@ -242,15 +242,17 @@ end
 for m = 1:numel(result.models)
     r = result.models(m);
     if ~r.identified
-        adv = add(adv, 'parameters', 'warning', sprintf('Model %s is not identified by this design at the prior means.', r.name));
+        % a prior in the wrong unit makes choices certain: say so, with the size and the task
+        why = dd_certain(C.model(m), result.levels);
+        adv = add(adv, 'parameters', 'warning', strtrim(sprintf('Model %s is not identified by this design at the prior means. %s', r.name, why)));
         continue
     end
     if ~isempty(r.bayes) && r.bayes.shareNotIdentified > 0
-        adv = add(adv, 'parameters', 'warning', sprintf('Model %s is not identified for %.1f%% of the prior draws.', r.name, 100 * r.bayes.shareNotIdentified));
+        adv = add(adv, 'parameters', 'warning', sprintf('Model %s is not identified for %s of the prior draws.', r.name, dd_pct(r.bayes.shareNotIdentified, 1)));
     end
     if isfield(r, 'panelIntegration') && ~isempty(r.panelIntegration)
         pg = r.panelIntegration;
-        if strcmp(pg.integration, 'prior') && pg.tasks > 4
+        if strcmp(pg.integration, 'prior') && pg.tasks > 4 && C.model(m).Pr > 0
             adv = add(adv, 'parameters', 'warning', sprintf(['Model %s: the panel information was simulated with the same draws for all choice ' ...
                 'sequences (PanelIntegration = ''prior''). With %d tasks per respondent this overstates the information, so the D-error and ' ...
                 'the sample sizes are too low unless the number of draws is very large. The default, ''importance'', does not have this problem.'], r.name, pg.tasks));
@@ -316,7 +318,10 @@ end
 fixedAlt = find(~any(C.colIndex > 0, 2))';
 designed = find(any(C.colIndex > 0, 1));              % attributes that vary in some alternative
 fixedAlt = fixedAlt(arrayfun(@(j) isfield(C.fixed, C.altNames{j}) && all(isfield(C.fixed.(C.altNames{j}), C.attrNames(designed))), fixedAlt));   % with a level of each of them: a status quo, not an opt-out
-if ~isempty(fixedAlt) && any(any(C.colIndex > 0, 2)) && ~iscell(getfield0(C.spec, 'dominance')) && ~isequal(getfield0(C.spec, 'dominance'), false)
+dm = getfield0(C.spec, 'dominance');
+domOff = isequal(dm, false) || ((ischar(dm) || (isstring(dm) && isscalar(dm))) && strcmpi(char(dm), 'off'));    % as dd_compile reads it
+domList = iscell(dm) || (isstring(dm) && ~isscalar(dm));
+if ~isempty(fixedAlt) && any(any(C.colIndex > 0, 2)) && ~domList && ~domOff
     try
         s2 = C.spec;
         s2.rows = size(result.levels, 1);
@@ -489,11 +494,25 @@ end
 d = struct('R', 1, 'B', Mm.b0);
 I = dd_rowinfo(Mm, dd_X(Mm, Dr), d);
 A = sum(I(:, :, 1:min(n, 4 * Mm.P), :), 3) + I;
-t = tic;
+% The fastest of five timings after a first call that is not timed: the first
+% call also pays for loading the function, and on a busy computer single
+% timings are several times too long, which moved the figure by powers of ten.
+% Each timing repeats the call until a millisecond has passed.
+f = dd_crit(A, Mm, 'd'); %#ok<NASGU>
+el = Inf;
 for i = 1:5
-    f = dd_crit(A, Mm, 'd'); %#ok<NASGU>
+    reps = 0;
+    t = tic;
+    while true
+        f = dd_crit(A, Mm, 'd'); %#ok<NASGU>
+        reps = reps + 1;
+        e = toc(t);
+        if e >= 1e-3 || reps >= 100
+            break
+        end
+    end
+    el = min(el, e / reps);
 end
-el = toc(t) / 5;
 rate = 10^round(log10(max(n / max(el, 1e-6), 1)));
 end
 

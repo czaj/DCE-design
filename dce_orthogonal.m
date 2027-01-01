@@ -11,30 +11,35 @@ function result = dce_orthogonal(spec, varargin)
 %   one alternative (with the scenario variables); the other alternatives use
 %   the same array with the rows in another order. Attributes are orthogonal
 %   within each alternative, not between alternatives. This needs far fewer
-%   rows. The row orders are chosen among 'Orders' random ones: first the one
-%   with the fewest tasks that break the constraints of spec, then (when the
-%   first model is a multinomial logit) the lowest D-error under the priors of
-%   spec.
+%   rows. The row orders are chosen among 'Orders' random ones. When the first
+%   model is a multinomial logit: first an order that identifies it, then the
+%   one with the fewest tasks that break the constraints of spec, then the
+%   lowest D-error under the priors of spec. For another first model only the
+%   constraints are looked at, and a note of the result says so.
 %
 %   Rows. A strength-2 orthogonal array needs a number of rows that is a
 %   multiple of Li*Lj for every pair of columns with Li and Lj levels. If
 %   spec.rows is not such a number, or no array is found with it, the next
 %   suitable number is used and the result says so. If none is found up to
 %   'MaxRows', the most nearly orthogonal array found is returned, with the
-%   largest correlation in the notes.
+%   largest correlation in the notes. The search for an array is random: it
+%   can miss one that exists, and more 'Tries' or another 'Seed' can find it.
 %
 %   Blocks. With spec.blocks, the block is first tried as one more column of
 %   the array, which makes the blocks orthogonal to the attributes (every
-%   level equally often in every block); otherwise dce_block is used.
+%   level equally often in every block); otherwise dce_block is used. With
+%   'Block', false the tasks stay in one block.
 %
 %   Options (name-value):
 %     'Type'     'simultaneous' or 'sequential'
 %     'Tries'    20     attempts to find an orthogonal array for a given size
 %     'Orders'   200    row orders tried for the other alternatives (sequential)
+%                       (both: positive whole numbers, not Inf)
 %     'MaxRows'  4 times the smallest number of rows an array for these
 %                columns can have, or the first suitable number at or above
 %                spec.rows if that is larger
 %     'Seed'     1
+%     'Block'    true   assign blocks when spec.blocks > 1
 %     and the evaluation options of dce_design.
 %
 %   Orthogonal designs cannot respect constraints on choice tasks in general;
@@ -75,48 +80,23 @@ else
     dd_err('orthogonal:type', 'Type must be ''simultaneous'' or ''sequential''.');
 end
 for v = {tries, orders}
-    if ~isnumeric(v{1}) || ~isscalar(v{1}) || ~(v{1} >= 1) || v{1} ~= round(v{1})
+    if ~isnumeric(v{1}) || ~isscalar(v{1}) || ~(v{1} >= 1) || v{1} ~= round(v{1}) || ~isfinite(v{1})    % Inf: a search without an end
         dd_err('options:value', 'Options Tries and Orders must be positive integers.');
     end
 end
-rowsWanted = 2;
-if isfield(spec, 'rows') && ~isempty(spec.rows)
-    rowsWanted = spec.rows;
-end
 C0 = dd_compile(baseSpec(spec, 1e6));
 o = dd_options(C0.spec, varargin{:});
+% checked here: both are used before the specification is compiled with its final number of rows
+rowsWanted = dd_specint(spec, 'rows', 2, 2);
+B = dd_specint(spec, 'blocks', 1, 1);
+doBlock = B > 1 && o.Block;
 rs = RandStream('mt19937ar', 'Seed', mod(o.Seed + 53, 2^32 - 1));
-B = 1;
-if isfield(spec, 'blocks') && ~isempty(spec.blocks)
-    B = spec.blocks;
-end
 K = C0.K;
 Pmax = max([C0.model.Pt]);
 minRows = max(rowsWanted, ceil(Pmax / (C0.J - 1)));
 
 % ---- which columns form the array --------------------------------------------
-if strcmp(type, 'simultaneous')
-    groups = {1:K};
-    arrayCols = 1:K;
-else
-    % alternatives with attributes; the first one carries the scenario variables
-    altsWith = unique(C0.colAlt(C0.colAlt > 0), 'stable');
-    if isempty(altsWith)
-        dd_err('orthogonal:type', 'A sequential orthogonal design needs alternatives with attributes.');
-    end
-    groups = cell(1, numel(altsWith));
-    for a = 1:numel(altsWith)
-        groups{a} = find(C0.colAlt == altsWith(a));
-    end
-    groups{1} = [find(C0.colAlt == 0) groups{1}];
-    arrayCols = groups{1};
-    for a = 2:numel(groups)
-        if ~isequal(C0.L(groups{a}), C0.L(groups{1}(C0.colAlt(groups{1}) > 0)))
-            dd_err('orthogonal:type', ['A sequential orthogonal design needs the same numbers of levels in every alternative ' ...
-                '(alternative %s differs). Use ''Type'', ''simultaneous''.'], C0.altNames{altsWith(a)});
-        end
-    end
-end
+[groups, arrayCols] = dd_orthcols(C0, type);
 Lv = C0.L(arrayCols);
 
 % ---- number of rows ---------------------------------------------------------------
@@ -133,6 +113,8 @@ if isempty(maxRows)
 elseif ~isnumeric(maxRows) || ~isscalar(maxRows) || ~(maxRows >= S0)
     dd_err('orthogonal:rows', ['MaxRows must be a number of at least %d: an orthogonal array for these columns needs a multiple of %d rows, ' ...
         'and the design at least %d.'], S0, step, minRows);
+elseif ~isfinite(maxRows)
+    dd_err('options:value', 'Option MaxRows must be a finite number: without a limit the search for an array may never end.');
 end
 found = false;
 bestA = [];
@@ -141,7 +123,7 @@ blockInArray = false;
 S = S0;
 while S <= maxRows
     % with blocks: first try the block as one more column of the array
-    if B > 1 && mod(S, B) == 0 && all(mod(S, B * Lv) == 0)
+    if doBlock && mod(S, B) == 0 && all(mod(S, B * Lv) == 0)
         [A, isOA] = dd_oa(S, [Lv B], tries, rs);
         if isOA
             found = true;
@@ -218,7 +200,7 @@ end
 
 % ---- blocks, evaluation ---------------------------------------------------------------
 bout = [];
-if B > 1
+if doBlock
     V = zeros(S, K);
     for k = 1:K
         V(:, k) = C.LV{k}(D(:, k));
@@ -275,11 +257,17 @@ if S ~= rowsWanted && isfield(spec, 'rows') && ~isempty(spec.rows)
 end
 if ~found
     result.notes{end + 1} = sprintf(['No orthogonal array was found for %d to %d rows; the design is nearly orthogonal ' ...
-        '(largest correlation between its columns %.3f). More ''Tries'' or a larger ''MaxRows'' may find one.'], S0, maxRows, within);
+        '(largest correlation between its columns %.3f). More ''Tries'', another ''Seed'' or a larger ''MaxRows'' may find one: the search ' ...
+        'for an array is random and can miss one that exists.'], S0, maxRows, within);
 end
 if strcmp(type, 'sequential')
     result.notes{end + 1} = sprintf(['Sequential: attributes are orthogonal within each alternative (largest correlation %.3f), ' ...
         'not between alternatives. The row order of the other alternatives is the best of %d random orders.'], within, nOrders);
+    if ~strcmp(C.model(1).type, 'mnl') && numel(groups) > 1
+        result.notes{end + 1} = sprintf(['The first model (%s) is not a multinomial logit, so the row order was chosen only for the fewest tasks ' ...
+            'that break the constraints: whether the order identifies the model, and its D-error, were not looked at (see models(1).identified).'], ...
+            C.model(1).name);
+    end
 end
 if blockInArray
     result.notes{end + 1} = 'The blocks are a column of the orthogonal array: every level appears equally often in every block.';

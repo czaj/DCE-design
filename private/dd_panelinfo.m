@@ -18,6 +18,9 @@ function [I, method, dg] = dd_panelinfo(Mm, X, d, r, exactMax)
 %
 %   dg (importance sampling only): diagnostics of dd_panelis, and .draws, the
 %   draws per sequence and set that were used.
+%
+%   A model without random coefficients has nothing to integrate over: d.zIS is
+%   empty for it, so the second way is taken, and it is exact.
 
 [J, P, T] = size(X);
 dg = [];
@@ -32,7 +35,7 @@ if exact
     end
 else
     method = 'simulated';
-    if isempty(d.etaSim)
+    if size(d.etaSim, 2) == 0            % no simulated respondents (a model without random coefficients has them, with no coefficient to draw)
         dd_err('panel:draws', 'Simulated respondents are required for this panel evaluation (set PanelRespondents and EvalPanelRespondents > 0).');
     end
     n = size(d.etaSim, 2);

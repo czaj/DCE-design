@@ -58,5 +58,20 @@ R.blocking = [];
 R.search = [];
 R.advice = [];
 R.notes = C.notes(:);
+for m = 1:numel(meas.models)
+    r = meas.models(m);
+    if strcmp(r.type, 'rppanel') && C.model(m).Pr == 0
+        R.notes{end + 1, 1} = sprintf(['Model %s is a panel mixed logit without random coefficients: there is nothing to integrate over, so its ' ...
+            'information is that of a multinomial logit and the option PanelIntegration has no effect (panelIntegration.integration reads ' ...
+            '''prior'' whatever was asked for).'], r.name);
+    end
+    if ~r.identified
+        % a prior in the wrong unit makes choices certain, and then nothing is identified: say so, with the size and the task
+        why = dd_certain(C.model(m), D);
+        if ~isempty(why)
+            R.notes{end + 1, 1} = sprintf('Model %s is not identified by this design at the prior means. %s', r.name, why);
+        end
+    end
+end
 R.spec = C.spec;
 end

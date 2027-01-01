@@ -123,6 +123,12 @@ addParameter(p, 'Seed', 1);
 addParameter(p, 'Verbose', true);
 parse(p, X, B, varargin{:});
 o = p.Results;
+if ~isempty(o.Restarts) && ~(isnumeric(o.Restarts) && isscalar(o.Restarts) && isfinite(o.Restarts) && o.Restarts >= 1 && o.Restarts == round(o.Restarts))
+    error('dce_block:options', 'Restarts must be a whole number of at least 1.');
+end
+if ~isempty(o.Iterations) && ~(isnumeric(o.Iterations) && isscalar(o.Iterations) && isfinite(o.Iterations) && o.Iterations >= 0 && o.Iterations == round(o.Iterations))
+    error('dce_block:options', 'Iterations must be a whole number of at least 0.');
+end
 
 % ---- design values -------------------------------------------------------
 [V, names, isNum] = toValues(X, o.Names);
@@ -292,9 +298,13 @@ else
 
     for r = 1:R
         C = countCells(Gs, finals(:, r), B);
-        fh2(r) = max(sum(Wcell(:) .* C(:).^2) - B * G.M, 0);
         fmiss(r) = nnz(req & C == 0);
         finals(:, r) = canonLabels(finals(:, r), Sb);
+        % The balance of a solution as out.Psi reports it: the same function on the same labels. The sum
+        % of the search rounds differently, and near perfect balance the square root turns one unit of
+        % rounding in h^2 into 1e-6 of Psi, more than the 1e-9 that separates the best solutions below.
+        stR = balanceStats(G, finals(:, r), Sb, B);
+        fh2(r) = stR.h2;
     end
     hmaxG = sqrt(B * sum(G.L - 1));
     restartPsi = 100 * (1 - sqrt(fh2) / hmaxG);

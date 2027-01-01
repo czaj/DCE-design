@@ -15,7 +15,9 @@ function info = dce_check(spec, varargin)
 %     - notes about what the toolbox assumed,
 %     - advice: the size of the problem, rows and blocks against level balance,
 %       priors, constraints (see dce_advise).
-%   Any problem raises an error (identifier dce:spec:*) that names the field.
+%   Any problem raises an error (identifier dce:spec:*) that names the field;
+%   a sequential orthogonal design (spec.type) that cannot be built because
+%   the alternatives differ in their numbers of levels raises dce:orthogonal:type.
 %   info = DCE_CHECK(spec) returns the same as a struct and prints nothing;
 %   DCE_CHECK(spec, 'Verbose', true) does both.
 %
@@ -57,6 +59,9 @@ if ownRows
         if isfield(specC, f{1}), specC = rmfield(specC, f{1}); end
     end
     C = dd_compile(specC);
+    if strcmpi(char(spec.type), 'orthogonal-sequential')
+        dd_orthcols(C, 'sequential');   % the same numbers of levels in every alternative, or dce:orthogonal:type as from dce_orthogonal
+    end
     if rowsGiven
         specC.rows = spec.rows;
         C.S = spec.rows;
@@ -199,7 +204,7 @@ if verbose
     end
     if ~isempty(info.reject), fprintf('Rejected when true:\n'); fprintf('  %s\n', info.reject{:}); end
     if ~isempty(info.require), fprintf('Required:\n'); fprintf('  %s\n', info.require{:}); end
-    fprintf('Random choice tasks that satisfy all constraints: %.1f%%\n', 100 * info.feasibleShare);
+    fprintf('Random choice tasks that satisfy all constraints: %s\n', dd_pct(info.feasibleShare, 1));
     for i = 1:numel(info.notes)
         fprintf('Note: %s\n', info.notes{i});
     end

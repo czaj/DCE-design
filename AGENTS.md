@@ -155,6 +155,7 @@ On top of these: for a panel model two repetitions of the final evaluation (4 to
 | `dce:ngd:file`, `dce:ngd:format`, `dce:ngd:design` | `.ngd` file not found, not readable, or without the design asked for | check the file |
 | `dce:export:exists` | output file exists (`dce_cli` looks before the search) | new name or folder |
 | `dce:export:format`, `dce:export:file`, `dce:export:write` | unknown format; file cannot be written | csv, xlsx, json, mat or txt; check the folder |
+| `dce_block:names`, `dce_block:nan`, `dce_block:B`, `dce_block:evaluate`, `dce_block:sizes`, `dce_block:groups`, `dce_block:constant`, `dce_block:extremes`, `dce_block:info`, `dce_block:select`, `dce_block:options` | `dce_block` called on its own with an argument it cannot use (these identifiers have no `dce:` prefix): names that do not fit the columns, `NaN` in the design, more blocks than tasks, an existing blocking or block sizes that do not fit, groups or extreme columns that are no columns, a design without a column that varies, `Info` without `X` and `beta` of the right size, an unknown `Select`, `Restarts` or `Iterations` that are no whole numbers | the message names the argument; `dce_design` makes these calls itself, so they arise only when `dce_block` is used directly |
 
 ## Checking the installation
 
