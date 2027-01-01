@@ -52,6 +52,15 @@ function report = dce_selftest(varargin)
 %        identification, panel models without random coefficients, priors
 %        that make choices certain, full factorial and orthogonal designs,
 %        blocking, advice, report, export, the command line.
+%    14. Findings of an independent review of version 0.6.0 before its
+%        release (one check for each that changed the code): the update
+%        after a pilot (blocks of the old cards, names of the estimates,
+%        results of the package DCE, covariance matrices, partial updates,
+%        models with one name), constants of several models, probabilities
+%        that underflow, the covariance of the mixed logit estimates, the
+%        settings a simulation takes from a result, three interchangeable
+%        alternatives, evaluations that are not finite, options, dominance
+%        rules for attributes with very many levels.
 
 quick = any(strcmpi(varargin, 'quick'));
 T = struct('group', {}, 'check', {}, 'pass', {}, 'detail', {});
@@ -1874,7 +1883,7 @@ T = add(T, 'criteria', 'An explicit mean of the C-error as the criterion: it is 
 if ~quick
     rb8 = dce_design(setfield(gb8, 'criterion', 'c'), 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'BayesDraws', 32, 'EvalBayesDraws', 256); %#ok<SFLD>
     rbd8 = dce_design(gb8, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0, 'BayesDraws', 32, 'EvalBayesDraws', 256);
-    T = add(T, 'criteria', 'Bayesian priors: the search on ''c'' minimises the median C-error over the draws; lower than the median C-error of the D-optimal design', ...
+    T = add(T, 'criteria', 'Bayesian priors: the design searched on ''c'' is reported with the median C-error over the draws; in this example lower than the median C-error of the D-optimal design', ...
         strcmp(rb8.models.stat, 'median') && rb8.models.Cerror == rb8.models.bayes.Cerror.median && rb8.models.criterion == rb8.models.Cerror && ...
         strcmp(rbd8.models.stat, 'mean') && strcmp(rbd8.models.CerrorStat, 'median') && rb8.models.Cerror < rbd8.models.Cerror && ...
         rb8.models.bayes.Cerror.mean > rb8.models.Cerror && rb8.models.Serror == rb8.models.bayes.Serror.median && ...
@@ -2266,7 +2275,7 @@ plN = plG;
 plN.model.priorCovariance = struct('names', {plNames}, 'matrix', ((plRn + plRn') / 2) .* (plSd' * plSd));
 Cn = dd_compile(plN);
 dn = dd_draws(Cn, 8192, 1, 3, plO.DrawType);
-T = add(T, 'pilot', 'A covariance matrix that is indefinite by a rounding error is replaced by the nearest valid one, with a note; the variances stay', ...
+T = add(T, 'pilot', 'A covariance matrix that is indefinite by a rounding error is replaced by a valid one next to it (negative eigenvalues of the correlations set to zero), with a note; the variances stay', ...
     any(contains(Cn.notes, 'was not positive semidefinite, by a rounding error')) && max(abs(Cn.model.pcov.sd - plSd) ./ plSd) < 1e-12 && ...
     max(abs(cov(dn.B') - plN.model.priorCovariance.matrix) ./ (plSd' * plSd), [], 'all') < 0.01, '');
 % a mixed logit: the spread of a random coefficient in the correlated prior; the multinomial-logit surrogate keeps the means
@@ -2788,9 +2797,11 @@ whyX = @(r) any(contains(r.notes, 'utilities of the alternatives differ by 4000'
 spH = spQ;
 spH.model.random = struct('b_q', 'normal(0.4)', 'b_acc', 'normal(0.5)');
 rH13 = dce_evaluate(spH, VQ, 'Blocks', bQ, 'Verbose', 0, 'EvalNoiseReps', 0, 'EvalRandomDraws', 64);
+% (the information of these designs was NaN until the second review of 0.6.0, section 14, U8: a choice that is certain adds
+% nothing, and here every task is one, so the information is zero and the design still does not identify the model)
 T = add(T, 'fixes', 'A prior that makes choices certain (utilities 4000 apart, probabilities that are no numbers any more): the design is "not identified" with the reason, the size and the task, in a note and in the advice', ...
-    ~rU.models.identified && any(isnan(rU.models.information(:))) && whyX(rU) && ~rI.models.identified && whyX(rI) && ...
-    ~rR.models.identified && any(isnan(rR.models.information(:))) && whyX(rR) && ...
+    ~rU.models.identified && all(isfinite(rU.models.information(:))) && whyX(rU) && ~rI.models.identified && whyX(rI) && ...
+    ~rR.models.identified && all(isfinite(rR.models.information(:))) && whyX(rR) && ...
     rH13.models.identified && ~any(contains(rH13.notes, 'utilities of the alternatives differ')), '');
 % ---- full factorial (15 to 18)
 spF = struct('alternatives', {{'left', 'right'}}, 'type', 'full');
@@ -2881,7 +2892,7 @@ for i = 1:12
 end
 T = add(T, 'fixes', 'Advice: 2939 feasible tasks of 1.7 million are 0.2%, not 0%, and the constraints exclude 99.8%, not 100%', ...
     contains(adS(1).text, '2939 of them feasible (0.2%)') && any(contains({adS.text}, 'The constraints exclude 99.8% of all possible choice tasks')), '');
-T = add(T, 'fixes', 'Advice: the measured speed behind the time of an exhaustive search is the fastest of several timings (twelve calls give one figure, or two neighbouring ones)', ...
+T = add(T, 'fixes', 'Advice: the measured speed behind the time of an exhaustive search is the fastest of several timings (twelve calls give at most two different figures)', ...
     numel(unique(rateS)) <= 2, strjoin(unique(rateS), ', '));
 % ---- report, export, evaluation (27, 28, 29)
 spO = struct('alternatives', {{'alt1', 'alt2'}}, 'rows', 8, 'type', 'orthogonal');
@@ -3090,6 +3101,287 @@ T = add(T, 'fixes', 'dce_readngd: a column name twice or a name that a table can
     throws(@() dce_readngd(dupX), 'dce:ngd:format') && throws(@() dce_readngd(rowX), 'dce:ngd:format') && isequal(dC.x, [5; 7]) && startsWith(scC, 'design') && ...
     isequal(dce_ngene(strrep(ngC, newline, char(13))), dce_ngene(ngC)) && isequal(dce_ngene(strrep(ngC, newline, char([13 10]))), dce_ngene(ngC)) && ...
     isequal(rmfield(dce_ngene(crX), 'name'), rmfield(dce_ngene(ngC), 'name')), '');
+
+
+% ======================= 14. findings of the second review of version 0.6.0 ======================
+% (checks of this feature go between this line and the next section)
+% An independent review of version 0.6.0 before its release listed findings U1 to U24. Every one that was
+% confirmed in MATLAB and changed the code has a check here, which fails on the code as it was reviewed.
+% The section uses no variable of an earlier section.
+% ---- specifications used by several checks
+auS = struct('alternatives', {{'a', 'b'}}, 'rows', 4);                          % two coefficients, four tasks
+auS.attributes = struct('x', [0 1], 'p', [1 2 3 4]);
+auS.model.utility = struct('a', 'bx*x + bp*p', 'b', 'bx*x + bp*p');
+auS.model.priors = struct('bx', 0.8, 'bp', -0.5);
+auE = struct('names', {{'bx', 'bp'}}, 'estimates', [0.8 -0.5]);
+auG = struct('alternatives', {{'a', 'b', 'sq'}}, 'rows', 24, 'blocks', 3);      % a status quo, a dummy coded attribute
+auG.attributes = struct('quality', [0 1 2], 'access', [0 1], 'cost', [0 10 20 30 40]);
+auG.altLevels = struct('a', struct('cost', [10 20 30 40]), 'b', struct('cost', [10 20 30 40]));
+auG.fixed.sq = struct('quality', 0, 'access', 0, 'cost', 0);
+auU = 'b_q.dummy*quality + b_acc*access + b_cost*cost';
+auG.model.utility = struct('a', auU, 'b', auU, 'sq', 'asc_sq');
+auG.model.priors = struct('b_q', [0.35 0.6], 'b_acc', 0.3, 'b_cost', -0.03, 'asc_sq', 0.2);
+auNames = {'b_q[1]', 'b_q[2]', 'b_acc', 'b_cost', 'asc_sq'};
+auSd = [0.11 0.137 0.09 0.0041 0.21];
+auV = [1 0.6 0.2 -0.3 0.1; 0.6 1 0.1 -0.2 0.3; 0.2 0.1 1 0.4 0; -0.3 -0.2 0.4 1 -0.5; 0.1 0.3 0 -0.5 1] .* (auSd' * auSd);
+auP = struct('alternatives', {{'a', 'b', 'sq'}}, 'rows', 18, 'blocks', 3, 'balance', 'none', 'dominance', false);   % a panel mixed logit
+auP.attributes = struct('quality', [0 1 2], 'access', [0 1], 'cost', [0 10 20 30 40]);
+auP.altLevels = struct('a', struct('cost', [10 20 30 40]), 'b', struct('cost', [10 20 30 40]));
+auP.fixed.sq = struct('quality', 0, 'access', 0, 'cost', 0);
+auU = 'b_q*quality + b_acc*access + b_cost*cost';
+auP.model = struct('type', 'rppanel', 'utility', struct('a', auU, 'b', auU, 'sq', 'asc_sq'), ...
+    'priors', struct('b_q', 0.6, 'b_acc', 0.5, 'b_cost', -0.04, 'asc_sq', 0.3), 'random', struct('b_q', 'normal(0.8)', 'b_acc', 'normal(1.0)'));
+rsA = RandStream('mt19937ar', 'Seed', 10);
+auPd = [randi(rsA, 3, 18, 1) - 1, randi(rsA, 2, 18, 1) - 1, 10 * randi(rsA, 4, 18, 1), randi(rsA, 3, 18, 1) - 1, randi(rsA, 2, 18, 1) - 1, 10 * randi(rsA, 4, 18, 1)];
+auPb = repelem((1:3)', 6);
+% ---- U1: the old cards are kept only with the blocks that the specification asks for
+auBest = dce_design(auS, 'Verbose', 0, 'Method', 'exhaustive');
+au1 = dce_update(setfield(auS, 'blocks', 2), auE, auBest, 'Method', 'exhaustive', 'Verbose', 0); %#ok<SFLD>
+au1s = dce_update(auS, auE, auBest, 'Method', 'exhaustive', 'Verbose', 0);
+T = add(T, 'audit', 'U1: dce_update keeps the old cards only with the blocks of the specification (on a tie, an old design in one block was returned where two blocks were asked for)', ...
+    ~au1.kept && isequal(accumarray(au1.new.blocks(:), 1), [2; 2]) && ~au1.startUsed && any(contains(au1.notes, 'but the old design is not kept')) && ...
+    au1s.kept && isequal(au1s.new.levels, auBest.levels), ...
+    sprintf('criterion old %.6f, searched %.6f; blocks returned %s', au1.old.models.criterion, au1.new.models.criterion, mat2str(accumarray(au1.new.blocks(:), 1)')));
+% ---- U2: names of estimates
+auQ = auG;
+auQ.attributes.quality = [0 -1 1];
+au2 = dce_update(auQ, struct('names', {{'b_q[1]'}}, 'estimates', 0.88), [], 'Partial', true, 'Search', false, 'Verbose', 0);
+au2n = dce_update(auQ, struct('names', {{'B_Q_-1', 'b_q_1', 'B_ACC', 'b cost', 'asc_sq'}}, 'estimates', [0.1 0.88 0.31 -0.04 0.25]), [], 'Search', false, 'Verbose', 0);
+auC = auS;
+auC.model.utility = struct('a', 'bx*x + cost*p', 'b', 'bx*x + cost*p');
+auC.model.priors = struct('bx', 0.8, 'cost', -0.5);
+T = add(T, 'audit', 'U2: an estimate belongs to the coefficient of its name, signs and decimal points included: b_q[1] is not given to b_q[-1], -cost is not cost; case, spaces, underscores and brackets may differ; two candidates are an error', ...
+    isequal(au2.spec.model.priors.b_q, [0.35 0.88]) && isequal(au2n.spec.model.priors.b_q, [0.1 0.88]) && au2n.spec.model.priors.b_acc == 0.31 && au2n.spec.model.priors.b_cost == -0.04 && ...
+    throws(@() dce_update(auC, struct('names', {{'bx', '-cost'}}, 'estimates', [0.8 0.5]), [], 'Search', false, 'Verbose', 0), 'dce:update:missing') && ...
+    throws(@() dce_update(auQ, struct('names', {{'B_Q_1', 'b_q_1'}}, 'estimates', [1 2]), [], 'Partial', true, 'Search', false, 'Verbose', 0), 'dce:update:unknown'), ...
+    sprintf('priors of b_q[-1], b_q[1]: %s', mat2str(au2.spec.model.priors.b_q)));
+% ---- U3: a result of the package DCE says what its parameters are
+auX = struct('alternatives', {{'a', 'b'}}, 'rows', 12, 'blocks', 3, 'dominance', false);
+auX.attributes = struct('x', [0 1 2], 'p', [1 2 3]);
+auX.model = struct('type', 'rppanel', 'utility', struct('a', 'bx*x + bp*p', 'b', 'bx*x + bp*p'), 'priors', struct('bx', 0.5, 'bp', log(0.4)), ...
+    'random', struct('bp', '-lognormal(0.3)'));                                 % a negative lognormal price coefficient
+auN = auX;
+auN.model.priors.bp = -0.4;
+auN.model.random = struct('bx', 'normal(0.4)');                                 % a normal coefficient of x
+auMnl = struct('bhat', [0.5 -0.02]', 'ihess', diag([0.1 0.005].^2), 'EstimOpt', struct('NVarA', 2, 'NamesA', {{'bx'; 'bp'}}));
+auLn = struct('bhat', [0.5 -0.9 0 0.3]', 'ihess', diag([0.1 0.05 1 0.04].^2), 'EstimOpt', struct('NVarA', 2, 'NamesA', {{'x'; 'minus price'}}, 'Dist', [-1; 1], 'FullCov', 0));
+auNo = struct('bhat', [6.2 0.36 -5 0]', 'ihess', diag([1 0.02 1.2 1].^2), 'EstimOpt', struct('NVarA', 2, 'NamesA', {{'x'; 'minus price'}}, 'Dist', [0; -1], 'FullCov', 0));
+auNl = auNo;
+auNl.EstimOpt.Dist = [1; -1];
+mapL = @(s) {'bx', 'x', 1; 'bp', 'minus price', s; 'sd(bp)', 'sd(minus price)', 1};
+mapN = @(s) {'bx', 'x', 0.1; 'bp', 'minus price', -1; 'sd(bx)', 'sd(x)', s};
+au3 = dce_update(auX, auLn, [], 'Map', mapL(-1), 'Search', false, 'Verbose', 0);
+au3n = dce_update(auN, auNo, [], 'Map', mapN(-0.1), 'Search', false, 'Verbose', 0);
+T = add(T, 'audit', 'U3: a result of the package DCE: a coefficient in levels is no prior for the mean of a logarithm, nor the reverse; a positive lognormal needs the sign in the map for a negative one; mean and spread need one scale', ...
+    throws(@() dce_update(auX, auMnl, [], 'Search', false, 'Verbose', 0), 'dce:update:results') && ...
+    throws(@() dce_update(auN, auNl, [], 'Map', mapN(0.1), 'Search', false, 'Verbose', 0), 'dce:update:results') && ...
+    throws(@() dce_update(auX, auLn, [], 'Map', mapL(1), 'Search', false, 'Verbose', 0), 'dce:update:map') && ...
+    throws(@() dce_update(auN, auNo, [], 'Map', mapN(1), 'Search', false, 'Verbose', 0), 'dce:update:map') && ...
+    au3.spec.model.priors.bp == -0.9 && strcmp(au3.spec.model.random.bp, '-lognormal(0.3)') && ...
+    abs(au3n.spec.model.priors.bx - 0.62) < 1e-15 && strcmp(au3n.spec.model.random.bx, 'normal(0.5)'), '');
+% ---- U4: an estimation of the package DCE that failed
+auRes = struct('bhat', [0.15 1.05 0.55 -0.05 -0.25]', 'ihess', auV, 'std', sqrt(diag(auV)), 'EstimOpt', struct('NVarA', 5, 'NamesA', {auNames'}, 'RobustStd', 0), ...
+    'diagnostics', struct('Identified', true, 'MaxNewtonStepSE', 4e-6), 'HessDiagnostics', struct('ValidInference', true));
+auBad = {setfield(auRes, 'diagnostics', struct('Identified', false, 'MaxNewtonStepSE', NaN)), ...       % not identified
+    setfield(auRes, 'HessDiagnostics', struct('ValidInference', false)), ...                            % no valid standard errors
+    setfield(auRes, 'diagnostics', struct('Identified', true, 'MaxNewtonStepSE', 0.5)), ...             % not converged
+    setfield(auRes, 'EstimOpt', setfield(auRes.EstimOpt, 'RobustStd', 1)), ...                          % ihess is the sandwich covariance
+    rmfield(setfield(setfield(auRes, 'ihess', nan(5)), 'std', nan(5, 1)), {'diagnostics', 'HessDiagnostics'})}; %#ok<SFLD>   % no standard error at all
+ok4 = true;
+for i = 1:numel(auBad)
+    ok4 = ok4 && throws(@() dce_update(auG, auBad{i}, [], 'Search', false, 'Verbose', 0), 'dce:update:results');
+end
+au4 = dce_update(auG, auRes, [], 'Search', false, 'Verbose', 0);
+auOne = auRes;
+auOne.ihess(3, :) = NaN;
+auOne.ihess(:, 3) = NaN;
+auOne.std(3) = NaN;                                                             % one coefficient without a standard error
+au4o = dce_update(auG, auOne, [], 'Search', false, 'Verbose', 0);
+T = add(T, 'audit', 'U4: a result of the package DCE that is not identified, has no valid or no standard errors, did not converge or has robust standard errors is an error (it became fixed priors, or a prior with the sandwich covariance)', ...
+    ok4 && au4.correlated && max(abs(au4.spec.model.priorCovariance.matrix - auV), [], 'all') < 1e-15 && ...
+    au4o.spec.model.priors.b_acc == 0.55 && any(contains(au4o.notes, 'b_acc has no standard error')), '');
+% ---- U5: a zero variance with covariances that are not zero
+auZ = [1 0.2; 0.2 0];
+pc5 = @(V) setfield(auS, 'model', setfield(auS.model, 'priorCovariance', struct('names', {auE.names}, 'matrix', V))); %#ok<SFLD>
+T = add(T, 'audit', 'U5: a covariance matrix with a variance of zero and a covariance in its row is not one (the test was made after the row had been taken out)', ...
+    throws(@() dd_compile(pc5(auZ)), 'dce:spec:priorCovariance') && ...
+    throws(@() dce_update(auS, setfield(auE, 'covariance', auZ), [], 'Search', false, 'Verbose', 0), 'dce:update:estimates') && ...
+    isequal(dd_compile(pc5([1 0; 0 0])).model.pcov.names, {'bx'}), sprintf('smallest eigenvalue of [1 0.2; 0.2 0]: %.4f', min(eig(auZ)))); %#ok<SFLD>
+% ---- U6: a partial update and the correlated prior of the other parameters
+auCor = auG;
+auCor.model.priorCovariance = struct('names', {auNames}, 'matrix', auV);
+au6 = dce_update(auCor, struct('names', {{'asc_sq'}}, 'estimates', 0.1, 'se', 0.15), [], 'Partial', true, 'Search', false, 'Verbose', 0);
+au6c = dd_compile(au6.spec);
+T = add(T, 'audit', 'U6: a partial update leaves the parameters without an estimate their correlated prior (they became independent), with zero covariances to the updated ones and a note', ...
+    isequal(au6c.model.pcov.names, auNames(1:4)) && max(abs(au6c.model.pcov.V - auV(1:4, 1:4)), [], 'all') < 1e-15 && isequal(au6.spec.model.priors.b_q, [0.35 0.6]) && ...
+    strcmp(au6.spec.model.priors.asc_sq, 'N(0.1, 0.15)') && any(contains(au6.notes, 'keep the covariances')), '');
+% ---- U7: constants are decided model by model
+au7 = struct('alternatives', {{'a', 'none'}}, 'rows', 4, 'constants', false, 'balance', 'none', 'dominance', false);
+au7.attributes = struct('x', [0 1], 'p', [1 2 3]);
+auM1 = struct('name', 'one', 'utility', struct('a', 'bp + bx*x'), 'priors', struct('bp', 0.3, 'bx', 0.8));       % bp is its constant
+auM2 = struct('name', 'two', 'utility', struct('a', 'bx*x + bp*p'), 'priors', struct('bp', -0.5, 'bx', 0.8));    % bp is its price coefficient
+auD = [1 1; 0 1; 1 3; 0 2];
+pr7 = 1 ./ (1 + exp(-(auD * [0.8; -0.5])));
+I7 = auD' * (auD .* (pr7 .* (1 - pr7)));                  % information matrix of model two, from first principles
+e12 = dce_evaluate(setfield(au7, 'models', {auM1, auM2}), auD, 'Verbose', 0); %#ok<SFLD>
+e21 = dce_evaluate(setfield(au7, 'models', {auM2, auM1}), auD, 'Verbose', 0); %#ok<SFLD>
+e2 = dce_evaluate(setfield(au7, 'model', rmfield(auM2, 'name')), auD, 'Verbose', 0); %#ok<SFLD>
+ew = dce_evaluate(setfield(au7, 'models', {auM1, setfield(auM2, 'wtp', 'bp')}), auD, 'Verbose', 0); %#ok<SFLD>
+T = add(T, 'audit', 'U7: with constants = false a name that is a constant in one model stays in the criterion of a model in which it is the coefficient of an attribute (its D-error was that of the other coefficients alone), in either order of the models', ...
+    abs(det(I7)^(-1/2) - 1.20127643) < 1e-8 && abs(e12.models(2).Derror / det(I7)^(-1/2) - 1) < 1e-12 && abs(e21.models(1).Derror / det(I7)^(-1/2) - 1) < 1e-12 && ...
+    abs(e2.models.Derror / det(I7)^(-1/2) - 1) < 1e-12 && all(e12.models(2).inCriterion) && nnz(e12.models(1).inCriterion) == 1 && ...
+    e12.models(1).Derror == e21.models(2).Derror && strcmp(ew.models(2).costCoefficient, 'bp'), ...
+    sprintf('D-error of model two %.8f (over bx alone %.8f)', e12.models(2).Derror, [1 0] * (I7 \ [1; 0])));
+% ---- U8: a probability below the smallest number; a mixed logit without random coefficients
+au8 = struct('alternatives', {{'a', 'none'}}, 'rows', 3, 'balance', 'none', 'dominance', false, 'unique', false);
+au8.attributes.x = [1 1000 1001];
+au8.model = struct('type', 'rp', 'utility', struct('a', 'bx*x'), 'random', struct('bx', 'fixed'), 'priors', struct('bx', -1));
+e8r = dce_evaluate(au8, [1; 1000; 1001], 'Verbose', 0);
+au8.model.type = 'rppanel';
+e8p = dce_evaluate(au8, [1; 1000; 1001], 'PanelIntegration', 'prior', 'EvalNoiseReps', 0, 'Verbose', 0);
+au8 = struct('alternatives', {{'a', 'none'}}, 'rows', 6, 'balance', 'none', 'dominance', false, 'unique', false);
+au8.attributes = struct('x', [1 2 3 1000 1001], 'z', [0 1]);
+au8.model = struct('type', 'rp', 'utility', struct('a', 'bx*x + bz*z'), 'random', struct('bz', 'normal(0.3)'), 'priors', struct('bx', -1, 'bz', 0.5));
+auD8 = [1 0; 2 1; 3 0; 1 1; 1000 0; 1001 1];             % the last two tasks: the alternative is never chosen
+f8r = dce_evaluate(au8, auD8, 'Verbose', 0);
+g8r = dce_evaluate(setfield(au8, 'rows', 4), auD8(1:4, :), 'Verbose', 0); %#ok<SFLD>
+au8.model.type = 'rppanel';
+f8p = dce_evaluate(au8, auD8, 'PanelIntegration', 'prior', 'EvalNoiseReps', 0, 'Verbose', 0);
+g8p = dce_evaluate(setfield(au8, 'rows', 4), auD8(1:4, :), 'PanelIntegration', 'prior', 'EvalNoiseReps', 0, 'Verbose', 0); %#ok<SFLD>
+T = add(T, 'audit', 'U8: a task in which a probability is below the smallest number adds nothing and leaves the information of the other tasks (rp, and rppanel with PanelIntegration prior, returned NaN and "not identified"); one coefficient and none random is evaluated', ...
+    max(abs([e8r.models.Derror e8p.models.Derror] / (exp(1) + 2 + exp(-1)) - 1)) < 1e-10 && f8r.models.identified && f8p.models.identified && ...
+    abs(f8r.models.Derror / g8r.models.Derror - 1) < 1e-10 && abs(f8p.models.Derror / g8p.models.Derror - 1) < 1e-10, ...
+    sprintf('D-error %.12f = e + 2 + 1/e; with a random coefficient %.8f and %.8f', e8r.models.Derror, f8r.models.Derror, f8p.models.Derror));
+au8 = struct('alternatives', {{'a', 'b', 'sq'}}, 'rows', 12, 'blocks', 2);
+au8.attributes = struct('quality', [0 1 2], 'access', [0 1], 'cost', [10 20 30 40]);
+au8.model = struct('type', 'rppanel', 'utility', struct('a', auU, 'b', auU, 'sq', 'asc_sq'), ...
+    'priors', struct('b_q', 0.5, 'b_acc', 0.4, 'b_cost', -0.03, 'asc_sq', 0.2), 'random', struct('b_q', 'fixed', 'b_acc', 'fixed'));
+auD8 = [0 0 20 0 1 40; 1 0 10 1 1 30; 1 0 10 0 0 20; 1 1 40 0 0 40; 2 0 20 1 1 20; 2 0 10 2 1 10; 2 1 40 2 0 30; 1 0 30 2 0 10; 1 0 20 0 1 40; 0 1 30 0 0 10; 1 1 10 2 0 10; 0 0 30 0 1 30];
+s8 = dce_simulate(dce_evaluate(au8, auD8, 'Blocks', repmat([1; 2], 6, 1), 'Verbose', 0, 'EvalNoiseReps', 0), 'Estimate', 'mxl', 'Respondents', 200, 'Replications', 3, 'Draws', 50, 'Verbose', 0);
+T = add(T, 'audit', 'Found with U8: a panel model without random coefficients is estimated in dce_simulate with Estimate ''mxl'' (it stopped with an error of MATLAB)', ...
+    s8.converged == 1 && all(isfinite(s8.parameters.MeanEstimate)), sprintf('%.0f%% of the replications estimated', 100 * s8.converged));
+% ---- U9: the covariance of the mixed logit estimates is that of the final point
+r9 = dce_evaluate(auP, auPd, 'Blocks', auPb, 'Verbose', 0, 'EvalNoiseReps', 0);
+C9 = dd_compile(r9.spec, true, [6; 6; 6]);
+M9 = C9.model(1);
+X9 = dd_X(M9, r9.levels);
+n9 = [120; 120; 120];
+rsA = RandStream('mt19937ar', 'Seed', 102);
+Y9 = cell(1, 3);
+for b = 1:3
+    B9 = dd_betas(M9, M9.b0, M9.s0(M9.ridx), randn(rsA, M9.Pr, n9(b)));
+    U9 = reshape(pagemtimes(X9(:, :, r9.blocks == b), reshape(B9, M9.P, 1, 1, [])), 3, 6, []);
+    [~, y9] = max(U9 - log(-log(rand(rsA, 3, 6, n9(b)))), [], 1);
+    Y9{b} = reshape(y9, 6, n9(b));
+end
+K9 = dd_mxlsetup(C9, 1, X9, r9.blocks, n9, 200, 1, 'sobol');
+[th9, V9, ok9] = dd_mxlfit(M9, K9, Y9, [M9.b0; M9.s0(M9.ridx)]);
+H9 = zeros(M9.Pt);
+for j = 1:M9.Pt
+    e9 = zeros(M9.Pt, 1);
+    e9(j) = 1e-4 * max(1 / M9.xs(j), abs(th9(j)));        % the step of dd_mxlfit, which scales the parameters by 1 ./ xs
+    [~, gp9] = dd_mxlloglik(M9, K9, Y9, th9 + e9);
+    [~, gm9] = dd_mxlloglik(M9, K9, Y9, th9 - e9);
+    H9(:, j) = (gm9 - gp9) / (2 * e9(j));
+end
+T = add(T, 'audit', 'U9: dd_mxlfit returns the inverse of the observed Hessian at the estimates themselves (it could be the Hessian of the point before the last Newton step)', ...
+    ok9 && relErr(V9, inv((H9 + H9') / 2)) < 1e-9, sprintf('relative difference from the Hessian differentiated again at the estimates %.1e', relErr(V9, inv((H9 + H9') / 2))));
+% ---- U10: two models with one name, the respondents in the comparison, quantiles with Inf
+auT = rmfield(auS, 'model');
+auT.rows = 8;
+auT.dominance = false;
+auT.models = {struct('name', 'same', 'utility', auS.model.utility, 'priors', struct('bx', 0.8, 'bp', -0.5)), ...
+    struct('name', 'same', 'utility', auS.model.utility, 'priors', struct('bx', 0.1, 'bp', -0.05))};
+auOld = dce_design(auT, 'Verbose', 0, 'Restarts', 1, 'Kicks', 0);
+auEs = struct('names', {{'bx', 'bp'}}, 'estimates', [0.8 -0.5], 'se', [0.2 0.1]);
+au10 = dce_update(auT, auEs, auOld, 'Model', 1, 'Search', false, 'Verbose', 0);
+auT1 = rmfield(auT, 'models');
+auT1.model = rmfield(auT.models{1}, 'name');
+au10u = dce_update(auT1, auEs, auOld.design, 'Restarts', 2, 'Kicks', 2, 'Verbose', 0);
+T = add(T, 'audit', 'U10: a model name that two models share is an error in dce_update and dce_simulate (the first was taken); the comparison gives every model its own respondents; the share of draws with fewer respondents comes with the number of draws behind it', ...
+    throws(@() dce_update(auT, auEs, auOld, 'Model', 'same', 'Search', false, 'Verbose', 0), 'dce:update:model') && ...
+    throws(@() dce_simulate(auOld, 'Model', 'same', 'Respondents', 100, 'Replications', 2, 'Verbose', 0), 'dce:simulate:model') && ...
+    au10.comparison(2).respondentsOld == au10.old.sampleSize(2).respondents && au10.comparison(1).respondentsOld == au10.old.sampleSize(1).respondents && ...
+    au10.comparison(1).respondentsOld ~= au10.comparison(2).respondentsOld && au10u.comparison.draws.nComparableRespondents == au10u.comparison.draws.n, ...
+    sprintf('respondents of the two models %d and %d', au10.comparison(1).respondentsOld, au10.comparison(2).respondentsOld));
+T = add(T, 'audit', 'U10: the quantiles of the comparison are numbers for values with Inf (the median of 1, 2, Inf was NaN), and unchanged for finite values', ...
+    dd_quant([1 2 Inf], 0.5) == 2 && dd_quant([1 2 Inf Inf], 0.95) == Inf && dd_quant([Inf Inf], 0.5) == Inf && dd_quant([1 Inf], 0.05) == Inf && ...
+    dd_quant(1:4, 0.5) == 2.5 && dd_quant(1:5, 0.25) == 2 && dd_quant(0:100, 0.05) == 5 && dd_quant(7, 0.95) == 7 && isnan(dd_quant([], 0.5)), '');
+% ---- U11: the simulation predicts with the settings of the result it was given
+e11 = dce_evaluate(auP, auPd, 'Blocks', auPb, 'DrawType', 'halton', 'PanelIntegration', 'prior', 'EvalRandomDraws', 512, 'EvalNoiseReps', 0, 'Verbose', 0);
+s11 = dce_simulate(e11, 'Estimate', 'mxl', 'Respondents', 150, 'Replications', 2, 'Draws', 100, 'Verbose', 0);
+T = add(T, 'audit', 'U11: dce_simulate predicts the standard errors with the integration settings of the result it was given, also where they were options of the call (it used the defaults: another draw type, other draws)', ...
+    strcmp(s11.estimation.drawType, 'halton') && max(abs(s11.parameters.PredictedSE ./ (e11.models.se(:) / sqrt(50)) - 1)) < 1e-9 && ...
+    e11.evaluationOptions.EvalRandomDraws == 512 && strcmp(e11.evaluationOptions.PanelIntegration, 'prior'), ...
+    sprintf('largest relative difference %.1e', max(abs(s11.parameters.PredictedSE ./ (e11.models.se(:) / sqrt(50)) - 1))));
+% ---- U12: three interchangeable alternatives
+au12 = struct('alternatives', {{'a', 'b', 'c'}}, 'rows', 3);
+au12.attributes.x = [0 1 2];
+au12.model.utility = struct('a', 'bx*x', 'b', 'bx*x', 'c', 'bx*x');
+au12.model.priors.bx = 0;
+r12 = dce_design(au12, 'Method', 'exhaustive', 'Verbose', 0);
+q12 = dce_design(au12, 'Verbose', 0, 'Restarts', 2, 'Kicks', 2);
+au12t = struct('alternatives', {{'a', 'b'}}, 'rows', 4);
+au12t.attributes.x = [0 1 2];
+au12t.model.utility = struct('a', 'bx*x', 'b', 'bx*x');
+au12t.model.priors.bx = 0;
+T = add(T, 'audit', 'U12: three interchangeable alternatives: the three rotations of one task are a design, and the check before the search does not refuse it (it counted 1 distinct task of 6); with one pair the count stays exact', ...
+    isfinite(r12.objective) && isempty(r12.checks.duplicateTasks) && r12.checks.frequenciesOK && isempty(q12.checks.duplicateTasks) && numel(dd_compile(au12).mirrorPairs) == 3 && ...
+    throws(@() dce_design(au12t, 'Verbose', 0), 'dce:search:infeasible'), sprintf('design %s', mat2str(r12.design{:, 3:end})));
+% ---- U13: a repetition of the evaluation that is not finite
+au13 = struct('alternatives', {{'a', 'b'}}, 'rows', 3, 'balance', 'none', 'dominance', false);
+au13.attributes.x = [0 1 2];
+au13.model = struct('type', 'rppanel', 'utility', struct('a', 'bx*x', 'b', 'bx*x'), 'priors', struct('bx', 0.6), 'random', struct('bx', 'normal(0.5)'));
+pg13 = [];
+for seed = 1:25                   % two simulated respondents: an evaluation in which both make the same choices has a singular information matrix
+    e13 = dce_evaluate(au13, [0 2; 2 1; 1 0], 'Verbose', 0, 'PanelExactMax', 1, 'EvalPanelRespondents', 2, 'PanelIntegration', 'prior', 'EvalNoiseReps', 3, 'Seed', seed);
+    pg13 = e13.models.panelIntegration;
+    if ~isempty(pg13.repetitions) && any(~isfinite(pg13.repetitions.criterion)) && any(isfinite(pg13.repetitions.criterion(2:end)))
+        break
+    end
+end
+w13 = {e13.advice(strcmp({e13.advice.level}, 'warning')).text};
+T = add(T, 'audit', 'U13: when a repetition of the panel evaluation is not finite there is no noise figure, and the advice and the report say so (the figure was computed from the other repetitions, 0 for the values 1, 1, Inf)', ...
+    ~isempty(pg13.repetitions) && any(~isfinite(pg13.repetitions.criterion)) && isfinite(e13.models.criterion) && isnan(pg13.se) && all(isnan(pg13.seInterval)) && ...
+    pg13.repetitions.evaluations == 4 && any(contains(w13, 'are not finite')) && contains(dce_report(e13), 'Simulation noise: not given'), ...
+    sprintf('seed %d: evaluations %s', seed, mat2str(pg13.repetitions.criterion(:)', 4)));
+% ---- U17: the statistic of a model on the command line
+f17 = fullfile(tmp, 'audit_spec.json');
+fid = fopen(f17, 'w'); fprintf(fid, '%s', jsonencode(auS)); fclose(fid);
+t17 = evalc('s17 = dce_cli(f17, fullfile(tmp, ''audit''), ''Restarts'', 1, ''Kicks'', 0);');
+j17 = jsondecode(extractAfter(t17, 'DCE_RESULT '));
+T = add(T, 'audit', 'U17: DCE_RESULT names the statistic of every model (stat), which the instructions for agents tell them to read', ...
+    isfield(s17.models, 'stat') && strcmp(s17.models(1).stat, 'fixed') && strcmp(j17.models.stat, 'fixed'), '');
+% ---- U18: the pinned searches
+p18 = [pinnedSearch('abc', 2, 1, 'abc', 2, 1), pinnedSearch('abc', 2, 2, 'abc', 2, 1), pinnedSearch('abc', 2, NaN, 'abc', 2, 1), ...
+    pinnedSearch('abd', 3, 1 + 1e-12, 'abc', 2, 1), pinnedSearch('abd', 3, 1.005, 'abc', 2, 1), pinnedSearch('abd', 3, 1.02, 'abc', 2, 1), pinnedSearch('abd', 3, NaN, 'abc', 2, 1)];
+T = add(T, 'audit', 'U18: the comparison of a fixed search with its pinned result fails for another objective also when checksum and evaluations agree (it passed for twice the objective and for NaN)', ...
+    isequal(p18, [true false false true true false false]), mat2str(p18));
+% ---- U19: options that are counts, and switches of the command line
+ok19 = true;
+for o19 = {'Kicks', 'Restarts', 'BayesDraws', 'EvalBayesDraws', 'PanelPolish', 'Seed', 'Extend', 'CandidateMax', 'PanelRespondents', 'EvalPanelRespondents'}
+    ok19 = ok19 && throws(@() dd_options(struct(), o19{1}, Inf), 'dce:options:value');
+end
+o19 = dd_options(struct(), 'Kicks', 0, 'PanelRespondents', 0, 'Seed', 0, 'MaxTime', Inf);
+t19 = evalc(['e19 = throws(@() dce_cli(f17, fullfile(tmp, ''audit19''), ''Simulate'', true, ''Data'', 2), ''dce:options:value'') && ' ...
+    'throws(@() dce_cli(f17, fullfile(tmp, ''audit19''), ''Simulate'', 2), ''dce:options:value'') && ' ...
+    'throws(@() dce_cli(f17, fullfile(tmp, ''audit19''), ''Check'', 0.5), ''dce:options:value'');']); %#ok<NASGU>
+T = add(T, 'audit', 'U19: Inf is no count (Kicks, Restarts, numbers of draws and of respondents, Seed passed and failed later) and respondents are whole numbers; Data, Simulate and Check take true, false, 1 or 0 only', ...
+    ok19 && throws(@() dd_options(struct(), 'PanelRespondents', 0.5), 'dce:options:value') && throws(@() dd_options(struct(), 'EvalPanelRespondents', 100.5), 'dce:options:value') && ...
+    o19.Kicks == 0 && o19.PanelRespondents == 0 && isinf(o19.MaxTime) && e19 && ~isfolder(fullfile(tmp, 'audit19')), '');
+% ---- U20: dominance rules for attributes with very many levels
+au20 = auS;
+au20.balance = 'none';
+au20.attributes.p = 1:1500;
+C20 = dd_compile(au20);
+rsA = RandStream('mt19937ar', 'Seed', 1);
+D20 = [randi(rsA, 2, 5000, 1), randi(rsA, 1500, 5000, 1), randi(rsA, 2, 5000, 1), randi(rsA, 1500, 5000, 1)];
+[ok20, why20] = dd_rowok(C20, D20);
+[okR, whyR] = refRowok(C20, D20);
+C20s = dd_compile(auS);
+T = add(T, 'audit', 'U20: the tables of the dominance rules are limited to two million pairs of levels in all (they took 5 bytes for every pair of levels); beyond that tasks are compared one by one, with the same answers', ...
+    isfield(C20.dom, 'direct') && all([C20.dom.direct]) && ~any([C20s.dom.direct]) && isequal(ok20, okR) && isequal(why20, whyR) && any(why20 == 3) && any(why20 == 4) && any(ok20), ...
+    sprintf('%d of 5000 random tasks feasible', nnz(ok20)));
 
 
 % ======================= end of the feature sections =============================================
@@ -3354,12 +3646,18 @@ end
 function [ok, txt] = pinnedSearch(sumGot, evalGot, fGot, sumPin, evalPin, fPin)
 % A fixed search against its pinned result: the same search bit for bit, or (on another
 % processor or numerical library) another path to the same objective or a design at most 1% worse.
+% The same path (checksum of the design and number of evaluations) must also end at the pinned
+% objective: the same design with another objective is an error of the criterion, not of the path.
 txt = sprintf('%s %d', sumGot, evalGot);
 ok = true;
+rel = fGot / fPin - 1;
 if strcmp(sumGot, sumPin) && evalGot == evalPin
+    if ~(abs(rel) <= 1e-9)
+        ok = false;
+        txt = sprintf('%s (the pinned design and number of evaluations, but the objective %.12g instead of %.12g)', txt, fGot, fPin);
+    end
     return
 end
-rel = fGot / fPin - 1;
 if abs(rel) <= 1e-9
     txt = sprintf('%s (not the pinned search %s %d, but its objective: this can happen on another processor or numerical library)', txt, sumPin, evalPin);
 elseif rel <= 0.01

@@ -109,28 +109,16 @@ try
                 updArgs = [updArgs varargin(i:i + 1)]; %#ok<AGROW>
                 keep([i i + 1]) = false;
             case 'check'
-                checkOnly = varargin{i + 1};
-                if ~((islogical(checkOnly) || isnumeric(checkOnly)) && isscalar(checkOnly))
-                    error('dce:options:value', 'Option Check must be true or false.');
-                end
-                checkOnly = logical(checkOnly);
+                checkOnly = flagValue(varargin{i + 1}, 'Check');
                 keep([i i + 1]) = false;
             case 'simulate'
-                simulate = varargin{i + 1};
-                if ~((islogical(simulate) || isnumeric(simulate)) && isscalar(simulate))
-                    error('dce:options:value', 'Option Simulate must be true or false.');
-                end
-                simulate = logical(simulate);
+                simulate = flagValue(varargin{i + 1}, 'Simulate');
                 keep([i i + 1]) = false;
             case {'respondents', 'replications', 'cost', 'estimate', 'draws', 'startvalues', 'truth'}
                 simArgs = [simArgs varargin(i:i + 1)]; %#ok<AGROW>
                 keep([i i + 1]) = false;
             case 'data'
-                simData = varargin{i + 1};
-                if ~((islogical(simData) || isnumeric(simData)) && isscalar(simData))
-                    error('dce:options:value', 'Option Data must be true or false.');
-                end
-                simData = logical(simData);
+                simData = flagValue(varargin{i + 1}, 'Data');
                 simArgs = [simArgs {'Data', simData}]; %#ok<AGROW>
                 keep([i i + 1]) = false;
             case 'parallel'
@@ -356,10 +344,19 @@ closeFile = onCleanup(@() fclose(fid));
 fprintf(fid, '%s\n', txt);
 end
 
+function tf = flagValue(v, name)
+% A switch of the command line: true or false, or the numbers 1 and 0 (as a caller without logicals writes them).
+% Other numbers are not taken for true: they are as a rule a value meant for another option.
+if ~((islogical(v) || isnumeric(v)) && isscalar(v) && isreal(v) && (v == 0 || v == 1))
+    error('dce:options:value', 'Option %s must be true or false.', name);
+end
+tf = logical(v);
+end
+
 function s = modelSummary(m)
-% One model for the DCE_RESULT line: the criteria, the willingness to pay when a cost coefficient is known,
-% and the noise of a simulated panel criterion.
-s = struct('name', m.name, 'type', m.type, 'criterion', m.criterionName, 'Derror', m.Derror, 'DerrorAtPriorMeans', m.DerrorFixed, ...
+% One model for the DCE_RESULT line: the statistic over the prior draws, the criteria, the willingness to pay when
+% a cost coefficient is known, and the noise of a simulated panel criterion.
+s = struct('name', m.name, 'type', m.type, 'criterion', m.criterionName, 'stat', m.stat, 'Derror', m.Derror, 'DerrorAtPriorMeans', m.DerrorFixed, ...
     'Aerror', m.Aerror, 'Serror', m.Serror, 'SerrorAtPriorMeans', m.SerrorFixed, 'SerrorStat', m.SerrorStat, 'weakest', m.Sweakest, 'Cerror', m.Cerror, ...
     'CerrorAtPriorMeans', m.CerrorFixed, 'CerrorStat', m.CerrorStat, 'costCoefficient', m.costCoefficient, 'wtp', [], ...
     'identified', m.identified, 'simulationSE', simSE(m, 'se'), 'simulationSEInterval', simSE(m, 'seInterval'), ...
@@ -372,12 +369,13 @@ end
 function v = simSE(m, what)
 % Noise of a simulated panel criterion: the relative standard deviation of one
 % evaluation ('se'), its 95% interval, the figure at the prior means and the
-% number of evaluations it rests on ([] for models without it).
+% number of evaluations that were made for it ([] for models without it). When
+% one of these evaluations is not finite there is no figure, only the number.
 v = [];
 if isfield(m, 'panelIntegration') && ~isempty(m.panelIntegration) && isfield(m.panelIntegration, 'seMethod') && ...
-        strcmp(m.panelIntegration.seMethod, 'repetitions') && isfinite(m.panelIntegration.se)
+        strcmp(m.panelIntegration.seMethod, 'repetitions') && (strcmp(what, 'n') || isfinite(m.panelIntegration.se))
     if strcmp(what, 'n')
-        v = m.panelIntegration.repetitions.df + 1;
+        v = m.panelIntegration.repetitions.evaluations;
     else
         v = m.panelIntegration.(what);
     end

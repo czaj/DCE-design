@@ -10,15 +10,27 @@ priors, `rp` models or a panel model: each feature below was compared with the c
 searches for the criteria, eleven results for the noise figure, seven result sets for the
 correlated priors, nine calls of `dce_simulate`, 72 and 78 searches for the faster loop),
 and the eight such designs of the comparison with Ngene have the values of 0.4.0 at all
-three seeds.
+three seeds. Two values were wrong and are corrected (see "Fixed", the first two entries):
+the criterion of a model in which a coefficient has the name of a constant of another
+model, with `constants = false`, and the information of an `rp` model, or of a panel
+model evaluated with `PanelIntegration = 'prior'`, for a design with a task in which a
+choice probability is below the smallest number (it was `NaN`).
+
+Version 0.6.0 was reviewed independently before its release. The findings that were
+confirmed in MATLAB are corrected in the entries below: those of features that are new in
+0.6.0 in the entries of these features, the defects that earlier versions had under
+"Fixed". Self-test section 14 has one check for each.
 
 - **More rounds by default for a multinomial logit with fixed priors.** `Kicks` is 960
   instead of 240 when every model of the search is a multinomial logit with fixed priors
   (60 with a panel model and 24 with Bayesian priors or `rp` models, as before).
   `dce_design` then finds other, as a rule slightly better designs and takes about three
   times as long; `'Kicks', 240` gives the earlier number of rounds.
-  Measured under equal conditions (122 pairs of design and seed on one Linux computer,
-  every variant in the same process in random order, against 240 rounds): 480 rounds
+  Measured with fixed numbers of rounds, and with the time each took (not with equal time
+  budgets: what a method reaches within a given number of seconds was not measured): 122
+  pairs of design and seed on one Linux computer, for each pair the default run first and
+  the other variants after it in the same process in random order, against 240 rounds,
+  with the default repeated among the variants for the multinomial-logit designs. 480 rounds
   lowered the criterion by 0.16% on average for five designs of the comparison with Ngene
   (ten seeds; better in 31 of 50 runs, worse in 8) and by 0.15% for 16 other
   multinomial-logit designs (three seeds; better in 27 of 48, worse in 7), with 1.8 times
@@ -38,8 +50,10 @@ three seeds.
   schedule.
   In the comparison with Ngene (README) the seven multinomial-logit designs with fixed
   priors took 1.8 to 3.4 times as long as with 0.4.0 (23 to 362 seconds against 12 to 115,
-  seed 1). E and O improved by 0.65% and 0.86%, J, K, M and N by 0.03 to 0.06%, I not at
-  all; with seed 2 the design K is 0.03% worse than that of 0.4.0.
+  seed 1; over the 21 runs of the three seeds 1.8 to 6.0 times, median 2.9, on a computer
+  that ran other searches in both series, so the like-for-like figure is the 3.3 to 3.4
+  times above). E and O improved by 0.65% and 0.86%, J, K, M and N by 0.03 to 0.06%, I not
+  at all; with seed 2 the design K is 0.03% worse than that of 0.4.0.
 - **The search no longer takes two different choice tasks for the same one.** The search
   recognises a repeated task (and the mirror image of one) by a number computed from its
   levels. Until 0.5.0 that number was a hash value with weights below 2^20, which two
@@ -48,9 +62,14 @@ three seeds.
   repeated that row. It never admitted a repeated task; the search only missed moves that
   it was allowed to make. The number is now exact (`dd_rowkeys`: the task read as a number
   in a mixed radix; two such numbers in one complex value above 2^51 possible tasks), so
-  two tasks have the same key only if they are the same task. The same keys serve the row
-  exchange, the exhaustive method and `dd_dups`. Found by the Python port of the search,
-  which compares rows by exact codes.
+  two tasks have the same key only if they are the same task. That holds as long as the
+  columns fit into the two numbers, each column as a whole and in their order: 30 columns
+  of 10 levels or 14 of 100 do, 15 columns of 100 levels (1e30 tasks) do not, so the limit
+  is not a number of possible tasks (two numbers hold at most about 5e30). Beyond it a
+  task is recognised by two hash values, a note of the result says so, and the search can
+  again miss a move (two different tasks share the values with a probability of about
+  1e-15). The same keys serve the row exchange, the exhaustive method and `dd_dups`. Found
+  by the Python port of the search, which compares rows by exact codes.
   How much it mattered: in 60,000 looks at a column of designs with 18 to 24 rows no
   collision occurred, and all 84 searches of the comparison set of `tests/bench_speed.m`
   and the seven of its timing set return the same designs as before, bit for bit. For 60
@@ -65,8 +84,10 @@ three seeds.
   (see below), in place of the delta-method diagnostic of 0.5.0.
 - **Runs with a panel mixed logit take longer**, by two repetitions of the final
   evaluation: default design runs of the panel test specifications took 4 to 19% longer
-  where the choice sequences are listed, 29 to 53% longer for a small design with 8000
-  simulated respondents and 18 to 24% longer with Bayesian priors (on one or two threads).
+  where the choice sequences are listed, 29% longer for a small design with 8000 simulated
+  respondents (a second run of that design, with four repetitions, took 106% longer, which
+  is 53% when scaled to two repetitions: an estimate, not a measurement) and 18 to 24%
+  longer with Bayesian priors (on one or two threads).
   `dce_evaluate` of a panel model takes about three times as long (one evaluation and two
   repetitions). `EvalNoiseReps = 0` switches the repetitions off.
 - **Reports, workbooks and `DCE_RESULT` have more lines and fields** (S-error, C-error,
@@ -111,7 +132,10 @@ Faster:
   that is not the Laplace surrogate of a panel model; moves are tested against the
   constraints only once their bound says they could improve the design; the dominance
   rules are read from tables of level pairs (`dd_domtab`); the coded regressors of
-  single-attribute terms are filled in at once (`dd_xplan`).
+  single-attribute terms are filled in at once (`dd_xplan`). The tables hold five bytes
+  for every pair of levels of an attribute, so they are limited to two million pairs in
+  all; for an attribute with more levels (about 1,400 in each of two alternatives) the
+  rules are worked out task by task as before 0.6.0, with the same answers.
 
 New:
 
@@ -122,7 +146,11 @@ New:
   prior a t-ratio of 1.96 (the largest S-estimate). Both work with Bayesian priors, with
   parameters that are known or nuisance, with all three model types and the surrogates of
   a panel model, and with every search method. Both are convex in the information matrix,
-  so the search prunes moves with the same lower bound as for the D-error.
+  so with fixed priors, and for the mean over prior draws, the search prunes moves with
+  the same lower bound as for the D-error. For a median over prior draws (the default for
+  these two criteria, next entry but one) the search minimises a stand-in for which the
+  first-order value is no bound, so pruning is then a heuristic, as it is for the Laplace
+  approximation of a panel model.
   What they cost: on four test specifications (multinomial logit, 24 rows, seed 1) the
   C-error fell by 8.5 to 19.9% and the S-error by 13.3 to 28.8% when they were the
   criterion, and the D-error rose by 10.5 to 26.6%. Each also pays for the other: the
@@ -147,11 +175,20 @@ New:
   The advice suggests `'relative'` when the criterion is `'c'`, no weights are given and
   the ratios differ by more than a factor of 10 in absolute size.
 - **Bayesian priors: the median for these two criteria.** The variance of a ratio grows as
-  `1 / b_cost^4` and the sample size as `1 / b^2` near zero, so their means over a prior
-  whose density is positive at zero (a normal prior) do not exist. A model whose criterion
+  `1 / b_cost^4` and the sample size as `1 / b^2` near zero, so their means do not exist
+  when the prior of a coefficient they divide by (the cost coefficient for the C-error,
+  any coefficient of the criterion for the S-error) has a positive density at zero, as a
+  normal prior has. A model whose criterion
   is `'c'` or `'s'` is therefore summarised by the median over the prior draws unless its
   `stat` says otherwise, and a note says so; an explicit `stat = 'mean'` is used, with a
   note and, when the mean rests on the largest 1% of the draws, a warning in the advice.
+  The search itself does not minimise the median of its draws but, as for every median
+  since 0.4.0, the geometric mean of the middle half of them, which is harder to fit to a
+  sample; the reported value is the median over the evaluation draws. The two can rank
+  two designs differently (draw values 1, 1, 1, 1, 81, 81, 81, 81 have a median of 41 and
+  a stand-in of 9; eight values of 20 have 20 and 20), so a design found for a median,
+  also by `Method = 'exhaustive'`, is the best one for the stand-in on the search draws,
+  not a proven minimum of the reported median.
   For models with criterion `'d'` or `'a'` nothing changes, and the S-error and C-error
   that they report are medians over the prior draws whatever `stat` is. In a test with a
   cost coefficient `N(-0.011, 0.004)` the mean C-error of one design was 2.0e10, 1.1e9 and
@@ -201,6 +238,12 @@ New:
   report has a line "Simulation noise", `DCE_RESULT` has `simulationSE`,
   `simulationSEInterval`, `simulationSEAtPriorMeans` and `simulationSEEvaluations`, and
   above 1% the advice warns and says what to do. The reported values stay those of `Seed`.
+  When a repetition is not finite (with its draws the design does not identify the model)
+  there is no figure: `se` and its interval are `NaN`, `simulationSE` is empty,
+  `simulationSEEvaluations` and `repetitions` say how many evaluations were made, the
+  advice has a warning and the report the line "Simulation noise: not given". The figure
+  is not computed from the other repetitions, which
+  would make the criterion look exact (for the values 1, 1 and Inf it would be 0).
   What it is worth: with the default of two repetitions the figure is rough (it is below
   half the true value in about one run of five). Checked against the standard deviation of
   `dce_evaluate` over 60 seeds in ten cases, the interval contained it in 95% of 200
@@ -220,9 +263,18 @@ New:
   written in the toolbox, no Optimization Toolbox; quasi-random draws that stay fixed,
   `'Draws'`; starting values at the truth or, with `'StartValues', 'mnl'`, at the
   multinomial logit). The tables keep their columns: truth, mean estimate, bias, empirical
-  standard deviation, mean standard error (inverse of the observed Hessian), predicted
-  standard error (information matrix of the same model, as `dce_evaluate` computes it),
-  power and coverage, now for the means and the spreads `sd(.)`. With `'Cost'` and a fixed
+  standard deviation, mean standard error (inverse of the observed Hessian, computed at
+  the estimates themselves: where the last Newton steps used the Hessian of an earlier
+  point it is computed again at the final one), predicted
+  standard error (information matrix of the same model, as `dce_evaluate` computes it,
+  with the integration settings of the result that was passed, `result.evaluationOptions`,
+  also where they were options of the call that made it),
+  power and coverage, now for the means and the spreads `sd(.)`. A spread is reported as
+  its absolute value: the estimation can end at either sign, which is the same model,
+  although the simulated likelihood of a finite set of draws differs slightly between the
+  two. With `'StartValues', 'mnl'` a replication whose multinomial logit cannot be
+  estimated starts at the true values all the same, and so does a lognormal coefficient
+  whose multinomial logit estimate has the wrong sign. With `'Cost'` and a fixed
   cost coefficient the willingness to pay is the median (for normal, uniform and
   triangular coefficients also the mean) in the population; a random cost coefficient is
   an error. `out.estimation` says what was done: draws, starting values, why replications
@@ -233,7 +285,11 @@ New:
   What to expect: one hundred replications of 300 respondents who answer 8 tasks, with two
   random coefficients, took 46 seconds on one core (the multinomial logit on the same
   choices 0.4 seconds); 200 replications of 1200 respondents 235 seconds, and of 1500
-  respondents with four random coefficients and 2000 draws 701 seconds. In small samples
+  respondents with four random coefficients and 2000 draws 701 seconds (measured before
+  the Hessian was taken again at the estimates: in a test with six parameters that made
+  30 instead of 19 evaluations of the likelihood for a replication and a third more time
+  in the estimation, for the same estimates and standard errors that differed by at most
+  0.002%). In small samples
   spreads come out at zero: with spreads of 0.3 and 0.4 and 30 respondents in 18% and 34%
   of the replications (1% and 10% with 120 respondents). Weakly identified models lose
   replications: a cross-sectional mixed logit with four random coefficients and 400
@@ -249,9 +305,13 @@ New:
   `random`). The draws are the quasi-random normal points that independent priors use,
   multiplied by the Cholesky factor of the matrix, so a diagonal matrix gives the draws
   and the D-error of independent `N(mean, sd)` priors bit for bit. The matrix must be
-  symmetric and positive semidefinite; one that is indefinite by a rounding error
-  (smallest eigenvalue of its correlation matrix between -1e-6 and 0) is replaced by the
-  nearest valid one with the same variances, and a note says so. `dce_check` shows the
+  symmetric and positive semidefinite, which is tested on the whole matrix: a parameter
+  with a variance of zero and a covariance that is not zero is an error, as is every other
+  matrix that cannot be a covariance matrix. One that is indefinite by a rounding error
+  (smallest eigenvalue of its correlation matrix between -1e-6 and -1e-12) is replaced by
+  a valid one next to it (the negative eigenvalues of the correlation matrix are set to
+  zero and the variances restored; this is not the nearest such matrix in a strict
+  sense), and a note says so. `dce_check` shows the
   standard deviations in the table of coefficients and returns the correlations in
   `models{m}.priorCorrelation`.
 - **`dce_update(spec, estimates, oldDesign)`: update of a design after a pilot.** The
@@ -268,6 +328,36 @@ New:
   for other units); a name that fits nothing, a coefficient without an estimate and an
   estimate that moves utility by more than 20 over the range of its attribute are errors
   (`dce:update:*`).
+  What the review before the release changed here:
+  the old cards are kept only with the blocks that the specification asks for (on a tie,
+  an old design in one block was returned where two blocks were asked for; it is now a
+  start, and a note compares the criteria), and `startUsed` is false with `Method =
+  'exhaustive'`, which has no starts.
+  Names are matched in three passes over all coefficients, equal names first, then names
+  that differ in case, then names that differ in spaces, underscores and brackets; a minus
+  sign and a decimal point always count. Before, the estimate `b_q[1]` could go to the
+  coefficient `b_q[-1]` and the estimate `-cost` to the coefficient `cost` without a
+  change of sign; names that differ in other characters (`b.cost`, `b-cost`) now need a
+  `'Map'`, and two candidates for one name are an error.
+  A result of the package DCE is refused (`dce:update:results`) when the package marks it
+  as not identified, without valid standard errors or not converged (a Newton step above
+  0.1 standard errors), when it has no standard error at all, or when it was estimated
+  with `RobustStd = 1`, whose `ihess` is the sandwich covariance and not the inverse of
+  the Hessian; such results became fixed priors with a note, or priors with the robust
+  covariance. A coefficient that DCE estimated in levels is no prior for the mean of the
+  logarithm of a lognormal coefficient, nor the reverse (an estimate of -0.02 became a
+  median coefficient of -0.98); a lognormal coefficient of DCE, which is positive, needs a
+  negative scale in the map for a negative lognormal coefficient; a normal mean and its
+  standard deviation need the same scale (`dce:update:map`).
+  A covariance matrix of the estimates with a variance of zero and a covariance in its
+  row is an error (`dce:update:estimates`).
+  With `'Partial', true` the parameters without an estimate keep the covariances of a
+  correlated prior among themselves (they became independent priors); their covariances
+  with the updated parameters are set to zero, with a note.
+  A model name that two models share is an error in `'Model'` (the first was taken), and
+  the comparison gives each of two models with one name its own respondents. `draws` has
+  `nComparableRespondents`, the draws behind `shareNewFewerRespondents`, and the quantiles
+  of the ratio are numbers when draws are `Inf` (the median of 1, 2 and Inf was `NaN`).
   What an update was worth in the worked example (`examples/pilot.json`: 12 cards, four
   coefficients, exact level balance): little. A design made for the true coefficients has
   a D-error 1.7% below that of a pilot design made from one start with rough priors (0.5%
@@ -299,7 +389,8 @@ New:
   `examples/pilot_estimates.json`. New internal functions: `dd_critvec`, `dd_wtp`,
   `dd_costnames` (criteria), `dd_evalnoise` (noise), `dd_mxlsetup`, `dd_mxlloglik`,
   `dd_mxlfit` (simulated log-likelihood of the mixed logit with its gradient, and the
-  estimator). Self-test sections 8 to 11.
+  estimator), `dd_quant` (quantiles of the comparison after a pilot). Self-test sections 8
+  to 11, and section 14 for the corrections after the review of this version.
 - `result.search.schedule.seconds`: the seconds spent in the main search (all its stages),
   next to `result.search.seconds` for the whole of `dce_design`.
 - `tests/bench_speed.m`: a timing set of seven specifications with fixed starts and
@@ -308,14 +399,20 @@ New:
   "speed of the search": the quick paths against the general functions bit for bit, the
   local search with and without them, exact row keys, and four fixed searches whose
   designs are pinned, so that a change of the inner loop cannot alter designs unnoticed.
-  The pinned check passes for the pinned search bit for bit, for another path to the
+  The pinned check passes for the pinned search bit for bit (design, number of evaluations
+  and objective: the pinned design with another objective fails), for another path to the
   pinned objective, and for another design that is at most 1% worse; in the last two cases
   its detail says that the search differs, which can happen on another processor or
   numerical library.
 - **`dce_cli`**: `Truth`, `Data` and `Model` (or `SimModel`, next to `Update`) reach the
   simulation, and a `Seed` given in the call is also the seed of the simulation. With
   `'Data', true` the simulated choices are written to `<name>_simulated.csv`
-  (`files.simulated`).
+  (`files.simulated`). `Data`, like `Simulate` and `Check`, takes `true`, `false`, 1 or 0;
+  other numbers were taken for `true` and are now `dce:options:value`. Every model in
+  `DCE_RESULT` has `stat`, the statistic over the prior draws that its values are.
+- `result.evaluationOptions`: the integration settings behind the reported values
+  (`DrawType`, `EvalRandomDraws`, `EvalPanelDraws`, `EvalPanelRespondents`,
+  `PanelIntegration`, `PanelExactMax`), for `dce_simulate`.
 - Documentation: `README.md` lists the options of `dce_simulate`, `dce_update` and
   `dce_cli`; `SPEC.md` has the criteria, correlated priors, the file with the estimates of
   a pilot and the results of `dce_simulate` and `dce_update`; `AGENTS.md` has the choice
@@ -324,9 +421,56 @@ New:
 
 Fixed:
 
-Most of these defects were found when the toolbox was ported to Python. No design, D-error
-or other number of a specification that worked changes; what changes are errors, messages,
-notes and the cases named here. Self-test section 13 has one check for each correction.
+Most of these defects were found when the toolbox was ported to Python, the first six
+entries by the review of 0.6.0 before its release. No design, D-error or other number of a
+specification that worked changes, except in the first two entries, where a value was
+wrong; what changes otherwise are errors, messages, notes and the cases named here.
+Self-test sections 13 and 14 have one check for each correction.
+
+- **Several models and `constants = false`: what is a constant is decided model by model**
+  (since 0.4.0 or earlier). The constants of all models were one list of names, so a name
+  that is a constant in one model was also taken out of the criterion of a model in which
+  it is the coefficient of an attribute. The D-error of that model was then computed over
+  its other coefficients only: for a model with `bx*x + bp*p`, next to a model in which
+  `bp` is a constant, 4.7063 (the variance of `bx`) instead of 1.2013, which is what the
+  model gives on its own and what the information matrix gives by hand. The same name
+  could not be the cost coefficient (`wtp`, `'Cost'` of `dce_simulate`). Affected: only
+  specifications with `constants = false` (also Ngene scripts translated with `'Emulate',
+  true`, and without `;con`) and a name that is a constant in one model and not in
+  another; the criterion of every other specification is computed from the same
+  parameters as before.
+- **A choice probability below the smallest number no longer wipes out the information of
+  the design** (since 0.4.0 or earlier; `rp` models, and panel models evaluated with
+  `PanelIntegration = 'prior'`, which includes every panel model without random
+  coefficients). A task in which an alternative is all but certain not to be chosen
+  (utilities more than about 745 apart) made the information matrix `NaN` through 0/0, and
+  the whole design "not identified", although the other tasks identify the model. Such a
+  task now adds what it is worth, nothing: a design with one coefficient of -1 and the
+  levels 1, 1000 and 1001 against an alternative with utility 0 has the D-error 5.0862 (e
+  + 2 + 1/e, the information of its first task) in all three model types, and a design of
+  six tasks with two coefficients, two of the tasks of this kind, has the D-error of the
+  multinomial logit and of its other four tasks, 1.9361, where `rp` and `rppanel` gave
+  `Inf`. Nothing changes for a design whose information was a number. When every task is of this kind the design is
+  still not identified, with the note on certain choices.
+- **Three or more interchangeable alternatives: the check before the search refused
+  designs that exist** (since 0.4.0 or earlier). A task repeats another when one exchange
+  of two alternatives turns it into the other, so the three rotations of a task are no
+  repeats of each other (SPEC.md, `mirror`). The check counted the feasible tasks as if
+  every order of the alternatives were a repeat, and stopped with `dce:search:infeasible`
+  ("Only 1 distinct choice tasks ...") for a design that the search would have found. With
+  more than one pair of interchangeable alternatives it now counts every feasible task,
+  which is never too few; the count in the advice is the same. One pair is counted as
+  before.
+- **Options that are counts** (`Restarts`, `Kicks`, `PanelPolish`, `Extend`,
+  `CandidateMax`, `Seed`, the numbers of draws) refuse `Inf`, which passed the test and
+  ended in an error of MATLAB or a search without end; `PanelRespondents` and
+  `EvalPanelRespondents` must be whole numbers (since 0.4.0 or earlier).
+- **`dce_simulate`**: a model name that two models share is an error in `'Model'`; the
+  first of them was taken (since 0.5.0).
+- **A mixed logit without random coefficients**: `dce_evaluate` of an `rp` or `rppanel`
+  model with one coefficient and none random stopped with an error of MATLAB (since 0.4.0
+  or earlier), and `dce_simulate(..., 'Estimate', 'mxl')` of a panel model without random
+  coefficients did (0.6.0); both work and give the values of the multinomial logit.
 
 - **Ngene scripts: a bracket that is not closed no longer changes a rule.** `;reject: (a.x
   = 30 and b.x = 30` was translated as `(a.x == 30 & b.x == 3)`: the last character was

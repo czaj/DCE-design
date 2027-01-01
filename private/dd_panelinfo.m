@@ -87,6 +87,20 @@ for c0 = 1:chunk:n
     end
     W = exp(LP);
     L = mean(W, 2);
+    % A sequence whose probability is below the smallest number (a task in which a choice is all but certain, answered
+    % the other way) has L = 0 and dL = 0, and 0 / 0 would make the information of the whole design NaN.
+    lost = L == 0;
+    if any(lost)
+        if exact
+            % its share of the expectation, L * score * score', is zero: the score is bounded and L is not a number any more
+            L(lost) = 1;
+        else
+            % a simulated respondent made these choices, so the sequence counts with its score, dL / L, which does
+            % not change when the probabilities of all draws are multiplied by one number: scale them to be numbers
+            W(lost, :) = exp(LP(lost, :) - max(LP(lost, :), [], 2));
+            L(lost) = mean(W(lost, :), 2);
+        end
+    end
     dLm = (A .* (W * dmu') - W * (dmu .* Bsum)') / Rr;
     dLs = (A(:, Mm.ridx) .* (W * dsig') - W * (dsig .* Bsum(Mm.ridx, :))') / Rr;
     dL = [dLm dLs];

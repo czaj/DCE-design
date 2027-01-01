@@ -39,7 +39,8 @@ for m = 1:C.M
     ib = find(Mm.bdist > 0);
     is = Mm.ridx(Mm.sdist(Mm.ridx) > 0);
     nd = numel(ib) + numel(is);
-    d = struct('R', 1, 'B', Mm.b0, 'Sg', Mm.s0(Mm.ridx), 'Beta', {{}}, 'dmu', {{}}, 'dsig', {{}}, ...
+    % Sg is Pr-by-1, also for a model with one coefficient and none random (a scalar indexed by an empty row gives a 1-by-0)
+    d = struct('R', 1, 'B', Mm.b0, 'Sg', reshape(Mm.s0(Mm.ridx), [], 1), 'Beta', {{}}, 'dmu', {{}}, 'dsig', {{}}, ...
         'eta', [], 'etaSim', [], 'uSim', [], 'zIS', [], 'nIS', 0, 'fill', false, 'Bm', [], 'Sm', [], 'cv', []);
     if nd > 0 && ~strcmp(Mm.stat, 'fixed')
         R = nBayes(m);

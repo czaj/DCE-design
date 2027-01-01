@@ -340,13 +340,18 @@ if isfield(spec, 'exclude') && ~isempty(spec.exclude)
     ex = toCellstr(spec.exclude, 'spec.exclude');
 end
 % constants (parameters that multiply no attribute) are part of the criterion
-% unless spec.constants is false
+% unless spec.constants is false. What is a constant is decided model by model
+% (C.model(m).constantNames): a name can be a constant in one model and the
+% coefficient of an attribute in another, and there it stays in the criterion.
+% C.constantNames lists the constants of all models, for the note.
 C.constantNames = {};
 for m = 1:M
+    C.model(m).constantNames = {};
     for j = 1:J
         for t = 1:numel(U{m, j})
             if isempty(U{m, j}(t).attrs)
                 C.constantNames = union(C.constantNames, {U{m, j}(t).par}, 'stable');
+                C.model(m).constantNames = union(C.model(m).constantNames, {U{m, j}(t).par}, 'stable');
             end
         end
     end
@@ -357,12 +362,14 @@ if ~(islogical(cin) || isnumeric(cin)) || ~isscalar(cin)
 end
 C.constantsIn = logical(cin);
 if ~C.constantsIn && ~isempty(C.constantNames)
-    ex = union(ex, C.constantNames, 'stable');
     C.notes{end + 1} = sprintf('spec.constants = false: the constants (%s) are estimated but left out of the criterion.', strjoin(C.constantNames, ', '));
 end
 for m = 1:M
     Mm = C.model(m);
     eff = true(Mm.Pt, 1);
+    if ~C.constantsIn
+        eff(ismember(Mm.thBase, Mm.constantNames)) = false;       % the constants of this model only
+    end
     for q = 1:numel(ex)
         hit = strcmp(ex{q}, Mm.thBase);
         if ~any(hit) && m == 1 && ~any(cellfun(@(mm) any(strcmp(ex{q}, mm)), {C.model.thBase}))
@@ -421,15 +428,17 @@ for m = 1:M
             'the sample size for a t-ratio of 1.96 is defined only for a coefficient that is expected to differ from zero.'], Mm.name);
     end
     % Bayesian priors: what a draw near zero does to these two criteria. The variance of a ratio grows as 1 / b_cost^4 and
-    % the sample size as 1 / b^2, so their means over a prior whose density is positive at zero (a normal one) do not
-    % exist. The default statistic of a model with one of these criteria is therefore the median.
+    % the sample size as 1 / b^2, so their means do not exist when the prior of a coefficient they divide by (the cost
+    % coefficient; for the S-error any coefficient of the criterion) has a positive density at zero, as a normal one has.
+    % The default statistic of a model with one of these criteria is therefore the median.
     if any(strcmp(cm, {'c', 's'})) && strcmp(Mm.stat, 'mean') && ~Mm.statGiven
         Mm.stat = 'median';
         C.model(m).stat = 'median';
         label = struct('c', 'C-error', 's', 'S-error');
         C.notes{end + 1} = sprintf(['Model %s: its criterion, the %s, is summarised by the median over the prior draws, because stat was not given. ' ...
-            'The mean of this criterion does not exist for a prior whose density is positive at zero, such as a normal one, and in a sample of ' ...
-            'draws it rests on the few nearest zero. stat = ''mean'' uses it all the same.'], Mm.name, label.(cm));
+            'The mean of this criterion does not exist when the prior of a coefficient that it divides by (the cost coefficient for the ' ...
+            'C-error, every coefficient of the criterion for the S-error) has a positive density at zero, as a normal prior has; in a sample ' ...
+            'of draws it then rests on the few nearest zero. stat = ''mean'' uses it all the same.'], Mm.name, label.(cm));
     end
     if strcmp(cm, 'c') && strcmp(Mm.stat, 'mean') && Mm.bdist(W.cost) > 0
         C.notes{end + 1} = sprintf(['Model %s is optimised for the C-error with a Bayesian prior on the cost coefficient %s. Every prior draw enters ' ...
@@ -578,11 +587,11 @@ C.unique = flagOf(spec, 'unique');
 C.mirror = flagOf(spec, 'mirror');
 C.mirrorPairs = mirrorPairs(C);
 
-% Key of a task: D * C.hashW. Two tasks have the same key only if they are the same task (dd_rowkeys),
-% so the search can tell a repeated task from its key alone.
+% Key of a task: D * C.hashW. Where the columns fit into the key (keysExact; dd_rowkeys says when), two tasks have
+% the same key only if they are the same task, so the search can tell a repeated task from its key alone.
 [C.hashW, keysExact] = dd_rowkeys(C.L);
 if ~keysExact
-    C.notes{end + 1} = ['With this many possible choice tasks a task is recognised by two hash values and not by an exact number. ' ...
+    C.notes{end + 1} = ['With these numbers of columns and levels a task is recognised by two hash values and not by an exact number. ' ...
         'Two different tasks share them with a probability of about 1e-15; the search then leaves out a move, and never admits a repeated task.'];
 end
 % key of the mirror image of a task: D * C.mirrorW(:, i) for the i-th pair of interchangeable alternatives
@@ -1000,6 +1009,15 @@ if any(asym(:) > 1e-8 * ss(:))
 end
 V = (V + V') / 2;
 pos = v > 0;
+% A parameter without variance is taken out of the matrix below, so the covariances in its row are looked at here:
+% with a variance of zero they must all be zero, otherwise the matrix as it was given is not a covariance matrix.
+k = find(~pos & any(V ~= 0, 1), 1);
+if ~isempty(k)
+    [~, j] = max(abs(V(k, :)));
+    dd_err('spec:priorCovariance', ['%s: matrix is not a covariance matrix: %s has the variance 0 and the covariance %.6g with %s. A parameter ' ...
+        'without variance has a row and a column of zeros. Check that all of the matrix was copied, in the order of names.'], ...
+        field, names{k}, V(k, j), names{j});
+end
 if ~any(pos)
     return
 end
@@ -1019,7 +1037,9 @@ if lowest < -1e-6
     dd_err('spec:priorCovariance', ['%s: matrix is not a covariance matrix: it is not positive semidefinite (smallest eigenvalue of the correlation ' ...
         'matrix %.3g).%s Check that all of it was copied, in the order of names, and with enough digits.'], field, lowest, hint);
 elseif lowest < -1e-12
-    % indefinite by rounding (a matrix copied with few digits): the nearest positive semidefinite matrix with the same variances
+    % indefinite by rounding (a matrix copied with few digits): the negative eigenvalues of the correlation matrix are set
+    % to zero and the diagonal is scaled back to one, which keeps the variances. A valid matrix close to the one given,
+    % not the nearest one in any norm; at this size of the defect (below 1e-6) the difference is of that order.
     [Q, E] = eig(Rm);
     Rm = Q * max(E, 0) * Q';
     Rm = (Rm + Rm') / 2;

@@ -3,9 +3,12 @@ function [th, V, ok, info] = dd_mxlfit(Mm, K, Y, th0)
 %   [th, V, ok, info] = DD_MXLFIT(Mm, K, Y, th0) maximises the simulated
 %   log-likelihood dd_mxlloglik(Mm, K, Y, th) from the starting values th0.
 %   th  Pt-by-1 estimates (means, then spreads; a spread can come out with
-%       either sign, the likelihood depends on its absolute value only);
+%       either sign: the model depends on its absolute value only, the
+%       simulated likelihood nearly so, because the draws are not symmetric);
 %   V   their covariance: the inverse of the observed Hessian of minus the
-%       log-likelihood, from central differences of the analytic gradient;
+%       log-likelihood at th itself, from central differences of the
+%       analytic gradient (the Hessian is computed again at the last point
+%       when the last Newton steps used the one of an earlier point);
 %   ok  true only if a maximum was found: the Newton step computed with that
 %       Hessian is negligible (its decrement below 1e-8 and every element
 %       below 1e-6 of the parameter), the Hessian is positive definite and
@@ -136,7 +139,8 @@ V = Vz .* (sc * sc');
         H = [];
         zH = z;
         se = inf(Pt, 1);
-        for it = 1:20
+        it = 0;
+        while it < 20                            % at most 20 Newton steps
             % the Hessian is computed again when the estimate has left the point where it was taken
             if isempty(H) || any(abs(z - zH) > 0.02 * se)
                 H = hessian(z);
@@ -159,9 +163,17 @@ V = Vz .* (sc * sc');
             step = -(H \ g);
             dec = -g' * step;
             if dec < 1e-8 && all(abs(step) <= 1e-6 * (1 + abs(z)))
-                status = 'ok';
-                return
+                if isequal(zH, z)
+                    status = 'ok';
+                    return
+                end
+                % The step is negligible, but this Hessian is that of an earlier point (at most 0.02 standard
+                % errors away). The covariance of the estimates is the inverse of the Hessian at the estimates
+                % themselves: take it there, check it, and test the step once more.
+                H = [];
+                continue
             end
+            it = it + 1;
             t = 1;
             accepted = false;
             for h = 1:25

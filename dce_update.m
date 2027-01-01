@@ -36,7 +36,16 @@ function out = dce_update(spec, estimates, oldDesign, varargin)
 %       logit with uncorrelated normal and lognormal coefficients, both in
 %       preference space and without covariates. Its estimates are named by
 %       EstimOpt.NamesA (the standard deviations sd(name)), so a 'Map' says
-%       which coefficient of the specification each one is.
+%       which coefficient of the specification each one is. The result must
+%       be usable: an estimation that DCE marks as not identified, without
+%       valid standard errors or not converged (a Newton step of more than
+%       0.1 standard errors), one with robust standard errors (RobustStd = 1:
+%       ihess is then not the inverse of the Hessian) and one without any
+%       standard error are errors. A lognormal coefficient of DCE (the mean
+%       and the standard deviation of its logarithm) can only become a
+%       lognormal coefficient of the specification, and other coefficients
+%       only coefficients that are not lognormal; for anything else pass the
+%       converted estimates and their covariance matrix as a struct.
 %   oldDesign  the cards of the pilot, as in dce_evaluate: a matrix or table
 %              of level values (a variable Block gives the blocks), a result
 %              of dce_design, or a .csv / .xlsx / .ngd file. [] if there are
@@ -44,10 +53,14 @@ function out = dce_update(spec, estimates, oldDesign, varargin)
 %
 %   Names. An estimate belongs to the coefficient of the same name; dummy and
 %   effects coded levels are called par[level], as dce_check lists them
-%   (b_q[1], b_q[2]), and the spread of a random coefficient sd(par). Upper
-%   and lower case and punctuation may differ (b_q_1 is b_q[1]). An estimate
-%   that fits no coefficient and a coefficient without an estimate are errors,
-%   so that a misspelt name is not passed over.
+%   (b_q[1], b_q[2]), and the spread of a random coefficient sd(par). Names
+%   that are equal are matched first, then names that differ in upper and
+%   lower case, then names that differ in spaces, underscores and brackets
+%   (b_q_1 is b_q[1]). A minus sign and a decimal point always count: b_q_1
+%   is not b_q[-1], and -cost is not cost. Where two names could be meant,
+%   the update stops and asks for a 'Map'. An estimate that fits no
+%   coefficient and a coefficient without an estimate are errors, so that a
+%   misspelt name is not passed over.
 %
 %   Options (name-value):
 %     'Model'         the model of the specification that the estimates belong
@@ -99,9 +112,13 @@ function out = dce_update(spec, estimates, oldDesign, varargin)
 %   out.new           the new design (a result of dce_design). When the search
 %                     found nothing better than the old cards, out.new is
 %                     out.old, out.kept is true and out.searched holds what the
-%                     search returned
+%                     search returned. The old cards are kept only with the
+%                     blocks that the specification asks for: an old design
+%                     with other block sizes is a start of the search, and a
+%                     note says how its criterion compares
 %   out.startUsed     true if the old cards were one of the starts. They are
-%                     not when they have another number of rows than the
+%                     not with Method 'exhaustive', which lists all designs,
+%                     when they have another number of rows than the
 %                     specification, or break its constraints under the new
 %                     priors: the dominance check ranks the levels by the
 %                     priors, so new priors can make old cards inadmissible,
@@ -118,7 +135,9 @@ function out = dce_update(spec, estimates, oldDesign, varargin)
 %                     and the 5% and 95% quantiles of the ratio of the
 %                     D-errors new / old, mean standard errors, the median of
 %                     the respondents needed and the share of draws in which
-%                     the new design needs fewer. With 'Priors', 'fixed' the
+%                     the new design needs fewer (of the nComparableRespondents
+%                     draws in which the number is finite for both designs).
+%                     With 'Priors', 'fixed' the
 %                     draws still come from the distribution of the estimates,
 %                     so that the comparison shows how the designs do when the
 %                     estimates are not exactly right.
@@ -213,6 +232,41 @@ for m = mlist
     a = scl;
     shift = zeros(Mm.Pt, 1);
     got = src > 0;
+    if ~isempty(E.logScale)
+        % A result of the package DCE says what each of its parameters is: a mean or a standard deviation, of a
+        % coefficient or of its logarithm. It can only become the same kind of parameter here; a number in
+        % levels taken for the mean of a logarithm (or the reverse) is a prior for another coefficient.
+        s = src(got);
+        bad = find(got);
+        bad = bad(E.logScale(s) ~= ln(got) | E.isSpread(s) ~= isSpread(got));
+        if ~isempty(bad)
+            t = bad(1);
+            kinds = {'a coefficient in levels (fixed or normal)', 'the mean of the logarithm of a lognormal coefficient'; ...
+                'the standard deviation of a normal coefficient', 'the standard deviation of the logarithm of a lognormal coefficient'};
+            dd_err('update:results', ['In the result of the package DCE ''%s'' is %s, and in the specification %s of model %s is %s. ' ...
+                'One cannot become the prior of the other as it is. Give the coefficient the same distribution in both, or convert the ' ...
+                'estimates and their covariance matrix to the parameters of the specification and pass them as a struct ' ...
+                '(names, estimates, covariance).'], E.names{src(t)}, kinds{E.isSpread(src(t)) + 1, E.logScale(src(t)) + 1}, ...
+                Mm.thNames{t}, Mm.name, kinds{isSpread(t) + 1, ln(t) + 1});
+        end
+        logMean = find(got & ln & ~isSpread);
+        wrong = logMean(sign(scl(logMean)) ~= reshape(Mm.rsign(par(logMean)), [], 1));
+        if ~isempty(wrong)
+            t = wrong(1);
+            dd_err('update:map', ['A lognormal coefficient of the package DCE is positive, and %s of model %s is a %s lognormal coefficient: ' ...
+                'the scale of ''%s'' in Map must be %s (the estimate then belongs to %s the attribute of the specification).'], ...
+                Mm.thNames{t}, Mm.name, tern(Mm.rsign(par(t)) < 0, 'negative', 'positive'), E.names{src(t)}, ...
+                tern(Mm.rsign(par(t)) < 0, 'negative', 'positive'), tern(Mm.rsign(par(t)) < 0, 'minus', 'plus'));
+        end
+        for t = find(got & isSpread & ~ln)'
+            p = par(t);
+            if got(p) && abs(scl(p)) ~= abs(scl(t))
+                dd_err('update:map', ['Map gives %s the scale %g and its standard deviation %s the scale %g. Both come from one model and ' ...
+                    'are in the same unit: give them the same scale (its sign does not matter for the standard deviation).'], ...
+                    Mm.thNames{p}, scl(p), Mm.thNames{t}, scl(t));
+            end
+        end
+    end
     bsrc = zeros(Mm.Pt, 1);
     bsrc(got) = E.b(src(got));
     a(ln & ~isSpread) = 1;                                   % mean of the logarithm: the unit shifts it
@@ -346,7 +400,7 @@ for i = 1:numel(M)
     if strcmp(mode, 'fixed'), continue; end
     if isfield(getModel(specNew, M(i).m), 'stat') && strcmpi(char(getModel(specNew, M(i).m).stat), 'fixed')
         notes{end + 1} = sprintf(['Model %s has stat = ''fixed'': its priors are now Bayesian, but the design is optimised at their means. ' ...
-            'Set stat to ''mean'' to optimise over the prior draws.'], Mn.name); %#ok<AGROW>
+            'Take stat out of the model to optimise over the prior draws.'], Mn.name); %#ok<AGROW>
     end
     low = Mn.ridx(Mn.sdist(Mn.ridx) == 1 & Mn.sa(Mn.ridx) - 2 * Mn.sb(Mn.ridx) <= 0);
     if ~isempty(low)
@@ -395,12 +449,14 @@ end
 rNew = [];
 searched = [];
 kept = false;
+startUsed = false;
 if q.Search
     args = pass;
     if startOK
         args = [{'Start', rOld.design} args];
     end
     rNew = dce_design(specNew, 'Verbose', 2 * (q.Verbose >= 2), args{:});
+    startUsed = startOK && ~strcmp(rNew.search.method, 'exhaustive');      % the exhaustive method lists all designs and has no starts
     if startOK
         % no worse than the cards in the field: the search and the reported
         % values use different prior draws, so a design found on the first can
@@ -410,12 +466,22 @@ if q.Search
         scale = rNew.search.evaluationReference;
         cn = [rNew.models.criterion];
         co = [rOld.models.criterion];
-        if sum(w(act) .* co(act) ./ scale(act)) <= sum(w(act) .* cn(act) ./ scale(act))
+        oldNoWorse = all(isfinite(co(act))) && sum(w(act) .* co(act) ./ scale(act)) <= sum(w(act) .* cn(act) ./ scale(act));
+        % The old cards can take the place of the new design only with the blocks that the specification asks
+        % for: the result is the design to field, and its blocks are the cards of one respondent.
+        sizesOld = sort(accumarray(rOld.blocks(:), 1))';
+        sizesNew = sort(accumarray(rNew.blocks(:), 1))';
+        if oldNoWorse && isequal(sizesOld, sizesNew)
             kept = true;
             searched = rNew;
             rNew = rOld;
             notes{end + 1} = ['The search found no design that is better than the old cards under the new priors: the old design is kept ' ...
                 '(out.searched holds the result of the search).'];
+        elseif oldNoWorse
+            notes{end + 1} = sprintf(['The search found no design with a lower criterion than the old cards under the new priors, but the old design is ' ...
+                'not kept: it has %d block(s) of %s task(s) and the specification asks for %d block(s) of %s. The new design has the blocks asked ' ...
+                'for. To keep the old cards, divide them into these blocks (a variable Block in the old design, or ''Blocks'') and update again.'], ...
+                numel(sizesOld), mat2str(sizesOld), numel(sizesNew), mat2str(sizesNew));
         end
     end
 end
@@ -442,7 +508,7 @@ out.old = rOld;
 out.new = rNew;
 out.searched = searched;
 out.kept = kept;
-out.startUsed = startOK && q.Search;
+out.startUsed = startUsed;
 out.comparison = cmp;
 out.notes = notes(:);
 out.text = summaryText(out);
@@ -497,7 +563,9 @@ end
 function E = readEstimates(in, field)
 % Names, values, standard errors and covariance matrix of the estimates, from
 % any of the accepted forms.
-E = struct('names', {{}}, 'b', [], 'se', [], 'V', [], 'map', [], 'model', [], 'source', '', 'respondents', []);
+% logScale and isSpread are filled for a result of the package DCE only: which estimates are the mean or the
+% standard deviation of the logarithm of a lognormal coefficient, and which are standard deviations.
+E = struct('names', {{}}, 'b', [], 'se', [], 'V', [], 'map', [], 'model', [], 'source', '', 'respondents', [], 'logScale', [], 'isSpread', []);
 if ischar(in) || (isstring(in) && isscalar(in))
     file = char(in);
     if ~isfile(file)
@@ -567,6 +635,13 @@ if ~isempty(E.V)
     s = sqrt(max(diag(V), 0));
     if any(diag(V) < 0) || any(abs(V - V') > 1e-8 * (s * s'), 'all')
         dd_err('update:estimates', 'The covariance matrix of the estimates is not symmetric with a non-negative diagonal. Check that all of it was copied.');
+    end
+    k = find(s == 0 & any(V ~= 0, 2), 1);
+    if ~isempty(k)
+        % looked at before the estimates without a variance are set aside: afterwards the matrix that is left can be valid
+        dd_err('update:estimates', ['The covariance matrix of the estimates cannot be one: %s has the variance 0 and a covariance with another ' ...
+            'estimate that is not 0. An estimate without a variance has a row and a column of zeros. Check that all of the matrix was copied, ' ...
+            'in the order of the names.'], E.names{k});
     end
     if ~isempty(E.se) && any(abs(E.se - s) > 0.01 * s + 1e-12 & isfinite(E.se))
         k = find(abs(E.se - s) > 0.01 * s + 1e-12 & isfinite(E.se), 1);
@@ -722,6 +797,30 @@ end
 if ~isfield(O, 'NVarA') || ~isfield(R, 'ihess')
     dd_err('update:results', 'The results have no EstimOpt.NVarA or no ihess; they do not look like a model of the package DCE.');
 end
+% An estimation that failed must not become priors, least of all fixed ones that look certain. The package says so
+% in its diagnostics (versions that write them), and a failed Hessian leaves no standard error at all.
+asStruct = 'If these estimates are to be used all the same, pass names, estimates and standard errors as a struct.';
+dg = struct();
+if isfield(R, 'diagnostics') && isstruct(R.diagnostics) && isscalar(R.diagnostics), dg = R.diagnostics; end
+if isfield(dg, 'Identified') && isequal(dg.Identified, false)
+    dd_err('update:results', ['The package DCE reports that this model is not identified by the data (Results.diagnostics.Identified is false), ' ...
+        'so its estimates are no basis for priors. Simplify the model or collect more data. %s'], asStruct);
+end
+if isfield(R, 'HessDiagnostics') && isstruct(R.HessDiagnostics) && isfield(R.HessDiagnostics, 'ValidInference') && isequal(R.HessDiagnostics.ValidInference, false)
+    dd_err('update:results', ['The package DCE reports that this model has no valid standard errors (Results.HessDiagnostics.ValidInference is ' ...
+        'false: the Hessian at the estimates cannot be inverted to a covariance matrix). Check the estimation before it becomes priors. %s'], asStruct);
+end
+if isfield(dg, 'MaxNewtonStepSE') && isnumeric(dg.MaxNewtonStepSE) && isscalar(dg.MaxNewtonStepSE) && dg.MaxNewtonStepSE > 0.1
+    dd_err('update:results', ['The estimation did not converge: a Newton step at the estimates is %.3g standard errors long ' ...
+        '(Results.diagnostics.MaxNewtonStepSE; the package DCE warns above 0.1). Estimate the model again, starting from these values. %s'], ...
+        dg.MaxNewtonStepSE, asStruct);
+end
+if num('RobustStd')
+    dd_err('update:results', ['The model was estimated with RobustStd = 1, so ihess holds the robust (sandwich) covariance matrix and not the ' ...
+        'inverse of the Hessian. The priors take the covariance of the estimates from the inverse of the observed Hessian: estimate the model ' ...
+        'with EstimOpt.RobustStd = 0. If the robust covariance is what the prior should have, pass names, estimates and that covariance ' ...
+        'matrix as a struct.']);
+end
 nA = O.NVarA;
 b = double(R.bhat(:));
 if isfield(O, 'NamesA') && iscell(O.NamesA) && numel(O.NamesA) == nA
@@ -744,10 +843,20 @@ else
 end
 E.names = names;
 E.b = b(take);
+E.isSpread = reshape(take > nA, [], 1);
+E.logScale = false(numel(take), 1);
+if numel(b) == 2 * nA
+    attr = take(:);
+    attr(E.isSpread) = attr(E.isSpread) - nA;
+    E.logScale = reshape(double(O.Dist(attr)) == 1, [], 1);        % mean and standard deviation of the logarithm
+end
 if isequal(size(V), [numel(b) numel(b)]) && all(isfinite(V(take, take)), 'all')
     E.V = V(take, take);
-elseif isfield(R, 'std') && numel(R.std) == numel(b)
+elseif isfield(R, 'std') && numel(R.std) == numel(b) && any(isfinite(R.std(take)) & R.std(take) > 0)
     E.se = double(R.std(take));               % some parameters have no standard error (NaN): they get fixed priors
+else
+    dd_err('update:results', ['The result has no standard error for any of its coefficients (ihess and std are missing or not finite), as after ' ...
+        'an estimation whose Hessian could not be inverted. Check the estimation before it becomes priors. %s'], asStruct);
 end
 if isfield(O, 'NP') && isscalar(O.NP), E.respondents = double(O.NP); end
 end
@@ -834,7 +943,11 @@ mlist = zeros(1, numel(which));
 for i = 1:numel(which)
     w = which{i};
     if ischar(w) || (isstring(w) && isscalar(w))
-        m = find(strcmp(char(w), {C.model.name}), 1);
+        m = find(strcmp(char(w), {C.model.name}));
+        if numel(m) > 1
+            dd_err('update:model', 'The specification has %d models called ''%s'' (models %s). Give Model the number of the one that is meant.', ...
+                numel(m), char(w), strjoin(arrayfun(@(k) sprintf('%d', k), m, 'UniformOutput', false), ', '));
+        end
         if isempty(m)
             dd_err('update:model', 'Model ''%s'' is not in the specification (%s).', char(w), strjoin({C.model.name}, ', '));
         end
@@ -871,17 +984,35 @@ for i = 1:numel(map)
     scl(t) = map(i).scale;
     usedMap(i) = true;
 end
-plain = @(c) lower(regexprep(c, '[^A-Za-z0-9]', ''));
-for t = find(src == 0)'
+% Names that are equal first, for all parameters, then names that differ in case, then names that differ in
+% spaces, underscores and brackets as well. A weaker rule never takes an estimate that a stronger one gives to
+% another parameter. A minus sign and a decimal point always count: b_q[-1] is not b_q[1], and -cost is not cost.
+plain = @(c) lower(regexprep(c, '[\s_\[\]\(\)]', ''));
+for rule = 1:3
+    targets = find(src == 0)';
     free = setdiff(1:numel(names), src(src > 0));
-    c = free(strcmp(T{t}, names(free)));
-    if isempty(c), c = free(strcmpi(T{t}, names(free))); end
-    if isempty(c), c = free(strcmp(plain(T{t}), plain(names(free)))); end
-    if numel(c) > 1
-        dd_err('update:unknown', 'The estimates %s could all be %s. Name the estimates as the coefficients, or pass ''Map''.', strjoin(names(c), ', '), T{t});
+    if isempty(free) || isempty(targets), break, end
+    left = T(targets);
+    right = names(free);
+    if rule == 2
+        left = lower(left);
+        right = lower(right);
+    elseif rule == 3
+        left = plain(left);
+        right = plain(right);
     end
-    if isscalar(c)
-        src(t) = c;
+    for j = 1:numel(targets)
+        hits = find(strcmp(left{j}, right));
+        if isempty(hits), continue, end
+        same = targets(strcmp(left{j}, left));
+        if numel(hits) > 1
+            dd_err('update:unknown', 'The estimates %s could all be %s. Name the estimates as the coefficients, or pass ''Map''.', ...
+                strjoin(names(free(hits)), ', '), T{targets(j)});
+        elseif numel(same) > 1
+            dd_err('update:unknown', 'The estimate %s could be %s. Name the estimates as the coefficients, or pass ''Map''.', ...
+                names{free(hits)}, strjoin(T(same), ' or '));
+        end
+        src(targets(j)) = free(hits);
     end
 end
 end
@@ -941,6 +1072,7 @@ for i = 1:numel(M)
     if ~isempty(Mm.pcov)
         inOld([Mm.pcov.par(~Mm.pcov.spread), P + arrayfun(@(p) find(Mm.ridx == p), Mm.pcov.par(Mm.pcov.spread))]) = true;
     end
+    keepOld = inOld & ~got;
     mdl = getModel(spec, m);
     pri = struct();
     if isfield(mdl, 'priors') && isstruct(mdl.priors), pri = mdl.priors; end
@@ -957,7 +1089,7 @@ for i = 1:numel(M)
                 p = ix(k);
                 if got(p) && bayes(p) && strcmp(mode, 'independent')
                     ent{k} = sprintf('N(%s, %s)', num(th(p)), num(sdv(p)));
-                elseif got(p)
+                elseif got(p) || keepOld(p)
                     ent{k} = th(p);
                 else
                     ent{k} = priorText(Mm.bdist(p), Mm.ba(p), Mm.bb(p), Mm.b0(p));
@@ -981,7 +1113,7 @@ for i = 1:numel(M)
                 t = P + find(Mm.ridx == p);
                 if got(t) && bayes(t) && strcmp(mode, 'independent')
                     sp = sprintf('N(%s, %s)', num(th(t)), num(sdv(t)));
-                elseif got(t)
+                elseif got(t) || keepOld(t)
                     sp = num(th(t));
                 else
                     sp = priorText(Mm.sdist(p), Mm.sa(p), Mm.sb(p), Mm.s0(p));
@@ -1002,6 +1134,24 @@ for i = 1:numel(M)
     if strcmp(mode, 'correlated') && any(bayes)
         sub = bayes(got);                          % M(i).V has the rows of the parameters with an estimate
         mdl.priorCovariance = struct('names', {reshape(Mm.thNames(bayes), 1, [])}, 'matrix', M(i).V(sub, sub));
+    end
+    if any(keepOld)
+        % Parameters of a correlated prior that get no estimate keep their part of its covariance matrix (Mm.pcov
+        % lists its members in the order of the parameters). The estimates say nothing about their covariances
+        % with the parameters that are updated, so these are zero from now on.
+        saved = keepOld(inOld);
+        V0 = Mm.pcov.V(saved, saved);
+        names0 = reshape(Mm.thNames(keepOld), 1, []);
+        if isfield(mdl, 'priorCovariance')
+            V0 = blkdiag(V0, mdl.priorCovariance.matrix);
+            names0 = [names0, mdl.priorCovariance.names];
+        end
+        mdl.priorCovariance = struct('names', {names0}, 'matrix', V0);
+        if any(~saved) && any(Mm.pcov.V(saved, ~saved) ~= 0, 'all')
+            notes{end + 1} = sprintf(['Model %s: %s keep the covariances that their correlated prior had among them. Their covariances with ' ...
+                'the parameters that were updated (%s) are set to zero, because the estimates say nothing about them.'], ...
+                Mm.name, strjoin(Mm.thNames(keepOld), ', '), strjoin(Mm.thNames(inOld & got), ', ')); %#ok<AGROW>
+        end
     end
     spec = setModel(spec, m, mdl);
     % ---- one row per parameter for the summary
@@ -1099,17 +1249,18 @@ for m = 1:numel(ref.models)
         c.DerrorOld = r.Derror;
         c.DerrorAtEstimatesOld = r.DerrorFixed;
         c.seOld = r.se(:)';
-        [c.respondentsOld, c.weakestOld] = needed(rOld, r.name);
+        [c.respondentsOld, c.weakestOld] = needed(rOld, m);
     end
     if ~isempty(rNew)
         r = rNew.models(m);
         c.DerrorNew = r.Derror;
         c.DerrorAtEstimatesNew = r.DerrorFixed;
         c.seNew = r.se(:)';
-        [c.respondentsNew, c.weakestNew] = needed(rNew, r.name);
+        [c.respondentsNew, c.weakestNew] = needed(rNew, m);
     end
     d = struct('n', 0, 'DerrorMeanOld', NaN, 'DerrorMeanNew', NaN, 'shareNewBetter', NaN, 'ratioMedian', NaN, 'ratioQ05', NaN, 'ratioQ95', NaN, ...
-        'seMeanOld', [], 'seMeanNew', [], 'respondentsMedianOld', NaN, 'respondentsMedianNew', NaN, 'shareNewFewerRespondents', NaN);
+        'seMeanOld', [], 'seMeanNew', [], 'respondentsMedianOld', NaN, 'respondentsMedianNew', NaN, 'shareNewFewerRespondents', NaN, ...
+        'nComparableRespondents', 0);
     if ~isempty(pdOld) && ~isempty(pdOld(m).D)
         d.n = numel(pdOld(m).D);
         d.DerrorMeanOld = mean(pdOld(m).D);
@@ -1127,10 +1278,12 @@ for m = 1:numel(ref.models)
         ratio(isinf(pdNew(m).D) & isinf(pdOld(m).D)) = 1;          % neither design identifies the model at this draw
         d.shareNewBetter = mean(pdNew(m).D < pdOld(m).D);
         rs = sort(ratio(~isnan(ratio)));
-        d.ratioMedian = quant(rs, 0.5);
-        d.ratioQ05 = quant(rs, 0.05);
-        d.ratioQ95 = quant(rs, 0.95);
+        d.ratioMedian = dd_quant(rs, 0.5);
+        d.ratioQ05 = dd_quant(rs, 0.05);
+        d.ratioQ95 = dd_quant(rs, 0.95);
+        % the share is taken over the draws in which both designs have a number of respondents; how many these are is reported with it
         both = isfinite(pdOld(m).respondents) & isfinite(pdNew(m).respondents);
+        d.nComparableRespondents = nnz(both);
         if any(both)
             d.shareNewFewerRespondents = mean(pdNew(m).respondents(both) < pdOld(m).respondents(both));
         end
@@ -1142,15 +1295,20 @@ for m = 1:numel(ref.models)
 end
 end
 
-function [n, weakest] = needed(R, name)
+function [n, weakest] = needed(R, m)
+% Respondents that model m needs, from R.sampleSize. dd_result writes one entry for every model that has a finite
+% S-estimate, in the order of the models; the entry is found by counting and not by the name, which two models
+% can share.
 n = NaN;
 weakest = '';
-if isfield(R, 'sampleSize') && ~isempty(R.sampleSize)
-    k = find(strcmp({R.sampleSize.model}, name), 1);
-    if ~isempty(k)
-        n = R.sampleSize(k).respondents;
-        weakest = R.sampleSize(k).weakest;
-    end
+if ~isfield(R, 'sampleSize') || isempty(R.sampleSize)
+    return
+end
+has = arrayfun(@(r) any(isfinite(r.Sestimate(logical(r.inCriterion)))), R.models);
+if has(m) && numel(R.sampleSize) == nnz(has)
+    k = nnz(has(1:m));
+    n = R.sampleSize(k).respondents;
+    weakest = R.sampleSize(k).weakest;
 end
 end
 
@@ -1231,17 +1389,6 @@ for m = 1:C.M
 end
 end
 
-function v = quant(x, p)
-% Quantile of a sorted vector.
-if isempty(x)
-    v = NaN;
-    return
-end
-n = numel(x);
-h = (n - 1) * p + 1;
-v = x(floor(h)) + (h - floor(h)) * (x(min(n, floor(h) + 1)) - x(floor(h)));
-end
-
 % =============================================================================
 function txt = summaryText(out)
 L = {};
@@ -1302,7 +1449,12 @@ for m = 1:numel(out.comparison)
             L{end + 1} = add('  The new design has the lower D-error in %.1f%% of the %d draws (ratio new / old: median %.3f, 5%% to 95%% %.3f to %.3f)', ...
                 100 * d.shareNewBetter, d.n, d.ratioMedian, d.ratioQ05, d.ratioQ95); %#ok<AGROW>
             if isfinite(d.shareNewFewerRespondents)
-                L{end + 1} = add('  and needs fewer respondents in %.1f%% of them.', 100 * d.shareNewFewerRespondents); %#ok<AGROW>
+                if d.nComparableRespondents == d.n
+                    L{end + 1} = add('  and needs fewer respondents in %.1f%% of them.', 100 * d.shareNewFewerRespondents); %#ok<AGROW>
+                else
+                    L{end + 1} = add('  and needs fewer respondents in %.1f%% of the %d draws in which both designs have a number of respondents (of %d draws).', ...
+                        100 * d.shareNewFewerRespondents, d.nComparableRespondents, d.n); %#ok<AGROW>
+                end
             end
         end
     end

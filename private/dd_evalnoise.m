@@ -30,6 +30,13 @@ function meas = dd_evalnoise(C, D, y, o, meas)
 %   of repetitions.criterion is a more exact value of the criterion (its noise
 %   is the figure divided by sqrt(K + 1)).
 %
+%   A repetition can fail where the reported evaluation did not (a criterion
+%   that is Inf or NaN: with those draws the design does not identify the
+%   model). The figure is then NaN, with a NaN interval: the noise is larger
+%   than any number computed from the other evaluations, and leaving the failed
+%   one out would make the criterion look exact. repetitions holds all values,
+%   and the advice has a warning.
+%
 %   repetitions: count (K), evaluations (K + 1), df, factor95, seeds, and for
 %   criterion, criterionFixed, Derror, DerrorFixed, Aerror and AerrorFixed the
 %   values of all evaluations (the reported one first) and, in relSD, their
@@ -130,15 +137,15 @@ v = [r.criterion; cf; r.Derror; r.DerrorFixed; r.Aerror; r.AerrorFixed];
 end
 
 function [s, ci, df, f95] = relativeSD(x)
-% Standard deviation of the finite values relative to their mean, with the
-% 95% interval that the chi-square distribution of a variance estimate gives
-% (chi-square quantiles through gammaincinv: no toolbox needed).
-x = x(isfinite(x));
+% Standard deviation of the values relative to their mean, with the 95%
+% interval that the chi-square distribution of a variance estimate gives
+% (chi-square quantiles through gammaincinv: no toolbox needed). NaN when a
+% value is not finite: the others alone would understate the spread.
 df = numel(x) - 1;
 s = NaN;
 ci = [NaN NaN];
 f95 = [NaN NaN];
-if df < 1 || mean(x) == 0
+if any(~isfinite(x)) || df < 1 || mean(x) == 0
     return
 end
 s = std(x) / abs(mean(x));

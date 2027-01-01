@@ -35,7 +35,9 @@ if enumerable
     feasShare = mean(ok);
     Dfeas = Dall(ok, :);
     nFeas = size(Dfeas, 1);
-    if C.unique
+    if C.unique && numel(C.mirrorPairs) <= 1
+        % with one pair of interchangeable alternatives a task and its mirror image count once; with several
+        % pairs the count of dd_dups is too small (see dd_precheck), and every feasible task is counted
         nFeas = nFeas - nnz(dd_dups(C, Dfeas));
     end
 else
@@ -295,6 +297,16 @@ for m = 1:numel(result.models)
                 'of the design, i.e. %.0f respondents%s (weakest: %s). This holds only if the priors are right.'], r.name, worst, worst * nb, ...
                 each, r.parameters{iw}));
         end
+    end
+    if isfield(r, 'panelIntegration') && ~isempty(r.panelIntegration) && isfield(r.panelIntegration, 'repetitions') && ~isempty(r.panelIntegration.repetitions) && ...
+            any(~isfinite(r.panelIntegration.repetitions.criterion))
+        rp = r.panelIntegration.repetitions;
+        adv = add(adv, 'parameters', 'warning', sprintf(['Model %s: %d of the %d evaluations of the simulated panel %s-error with independent draws ' ...
+            'are not finite (with those draws the design does not identify the model), so the noise of the reported value cannot be given as a ' ...
+            'number: it is larger than the spread of the other evaluations. The reported value is one draw from a distribution that includes ' ...
+            'such failures. Use more draws (EvalPanelRespondents where choice sequences are simulated, EvalPanelDraws where all of them are ' ...
+            'listed) before the value is compared with another, and check that the design identifies the model (rows, blocks, parameters).'], ...
+            r.name, nnz(~isfinite(rp.criterion)), numel(rp.criterion), upper(r.criterionName)));
     end
     if isfield(r, 'panelIntegration') && ~isempty(r.panelIntegration) && isfield(r.panelIntegration, 'seMethod') && ...
             strcmp(r.panelIntegration.seMethod, 'repetitions') && r.panelIntegration.se > 0.01
