@@ -48,7 +48,9 @@ function result = dce_design(spec, varargin)
 %   spec.search). The main ones:
 %     'Seed'            1     one seed fixes the starts and all draws
 %     'Restarts'        12    independent random starts (4 for costly problems)
-%     'Kicks'           240   perturb-and-reoptimise rounds of the best start (60)
+%     'Kicks'           960   perturb-and-reoptimise rounds of the best start
+%                             (multinomial logit with fixed priors; 60 with a
+%                             panel model, 24 with Bayesian priors or rp models)
 %     'Method'          'auto' 'swap' (exchanges within columns), 'rowexchange'
 %                             (whole tasks from the feasible candidates), 'both',
 %                             or 'exhaustive' (every design; small problems).

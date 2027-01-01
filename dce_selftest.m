@@ -44,6 +44,9 @@ function report = dce_selftest(varargin)
 %        a pilot (dce_update, dce_cli with Update): the prior draws, names
 %        and units of the estimates, the comparison of the old and the new
 %        design, results of the package DCE, and the errors.
+%    12. The quick paths of the search against the general functions, bit
+%        for bit, the local search with and without them, exact row keys,
+%        and four fixed searches whose designs are pinned.
 %    13. Defects that the port of the toolbox to Python found (one check for
 %        each correction): the Ngene translator and the reader of .ngd files,
 %        identification, panel models without random coefficients, priors

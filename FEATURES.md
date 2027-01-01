@@ -76,7 +76,7 @@ In rough order of usefulness for the designs made here:
 1. A runtime without MATLAB: the same specification, self-test and task set (`tests/ai_tasks`) for a free language, or a compiled program; most AI agents in the cloud have no MATLAB.
 2. Criteria: a list of criteria inside one model (a weighted sum now lists the model twice and evaluates it twice); a t-ratio other than 1.96 for the S-error; the B-error.
 3. After a pilot: estimating the pilot from its choice data inside the toolbox; estimates in WTP space or with correlated random coefficients; designs that hold over a grid of shifted priors.
-4. Speed of the inner loop for small problems (a compiled kernel or fewer interpreted calls per move), and exact evaluation of a move through the matrix determinant lemma for models with many parameters.
+4. Speed of the inner loop: a compiled kernel (the interpreted loop makes fewer calls per move since version 0.6.0), and exact evaluation of a move through the matrix determinant lemma for models with many parameters.
 5. Panel models: exchanges between blocks in the block-by-block stage (now only within blocks, to keep the blocks' level balance); a second-order control variate for uniform and triangular coefficients (now first order; normal and lognormal coefficients have the exact one); the noise figure for the other simulated values (cross-sectional mixed logit, Bayesian values of a multinomial logit).
 6. Simulation with the mixed logit: correlated random coefficients; a likelihood ratio test for the spreads (the t-ratio of a spread is only a guide); an estimator that integrates around each respondent's mode, for long panels with many random coefficients.
 7. Partial profiles and overlap constraints; export of cards to survey tools.
