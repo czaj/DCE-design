@@ -60,7 +60,7 @@ else
     txt = src;
 end
 notes = {};
-txt = strrep(txt, char(13), '');
+txt = regexprep(txt, '\r\n?', '\n');            % CR LF, and CR alone, end a line as LF does (comments run to the end of a line)
 txt = strrep(txt, char(65279), '');
 txt = regexprep(txt, '(^|\n)\s*//[^\n]*', '$1');
 txt = regexprep(txt, '\?[^\n]*', '');
@@ -83,6 +83,9 @@ for i = 1:numel(parts)
         error('dce:ngene:syntax', 'Cannot read the property starting with ''%s''.', s(1:min(30, end)));
     end
     rest = strtrim(s(numel(tk) + 1:end));
+    % the script is split at separators outside brackets, and rules are read by
+    % their brackets: one that does not match would change what is translated
+    mustBalance(rest, lower(tk));
     mdl = '';
     if ~isempty(rest) && rest(1) == '('
         close = matchParen(rest, 1);
@@ -156,6 +159,9 @@ if isempty(ir)
     error('dce:ngene:syntax', ';rows is missing.');
 end
 rv = str2double(P(ir).value);
+if any(P(ir).value == ',')
+    rv = NaN;                           % '1,2' is no number of rows, but str2double reads it as 12
+end
 isFull = any(strcmp(names, 'fact')) || any(strcmp(names, 'rand'));
 if isFull
     spec.type = 'full';
@@ -523,7 +529,7 @@ end
 il = find(strcmp(names, 'alg'), 1);
 if ~isempty(il)
     v = lower(P(il).value);
-    if contains(v, 'neldermead') || ~isempty(regexp(v, '^\s*all\b', 'once')) || contains(v, 'eval(')
+    if contains(v, 'neldermead') || ~isempty(regexp(v, '^\s*all\>', 'once')) || contains(v, 'eval(')
         error('dce:ngene:unsupported', ';alg = %s is not supported.', P(il).value);
     end
     if contains(v, 'mfed')
@@ -596,6 +602,9 @@ for u = 1:numel(utils)
         error('dce:ngene:syntax', 'U(%s): %s is not listed in ;alts.', alt, alt);
     end
     alt = alts{ja};
+    if ~isvarname(alt)
+        error('dce:ngene:unsupported', 'Alternative name ''%s'' is not a valid identifier here (start it with a letter).', alt);
+    end
     terms = splitTop(tk{2}, '+');
     out = cell(1, numel(terms));
     for t = 1:numel(terms)
@@ -780,7 +789,7 @@ elseif ~isempty(regexp(inner, 'fcn\s*\(', 'once'))
     error('dce:ngene:unsupported', 'Attribute functions (fcn) are not supported: ''%s''.', s);
 elseif any(inner == ':')
     pr = str2double(strsplit(inner, ':'));
-    if numel(pr) ~= 3 || any(isnan(pr))
+    if numel(pr) ~= 3 || ~all(isfinite(pr))
         error('dce:ngene:unsupported', 'Continuous attribute levels ''%s'' are not supported.', s);
     end
     lev = pr(1):pr(3):pr(2) + 1e-9 * pr(3);
@@ -954,6 +963,9 @@ function [spec, notes] = jointBalance(spec, notes, given)
 % differ by one task), so a level that is part of few combinations is rare: with
 % if(a.x = 1, a.z = 1), if(a.x = 2, a.z < 3) and three levels each, x takes its
 % levels 3, 6 and 9 times in 18 rows. Other alternatives keep equal counts.
+if ~isfield(spec, 'rows')
+    return                                   % a full factorial without a number of rows: level counts mean nothing
+end
 tok = '\<([A-Za-z_]\w*)\.([A-Za-z_]\w*)';
 link = struct('alt', {}, 'x', {}, 'z', {}, 'expr', {});
 for q = 1:numel(spec.reject)
@@ -985,6 +997,9 @@ for a = unique({link.alt})
             grp = new;
         end
         todo = setdiff(todo, grp);
+        if ~all(isfield(spec.attributes, grp))
+            continue                         % no attribute of that name: the compiler reports the rule
+        end
         lev = cellfun(@(g) levelsOf(spec, a{1}, g), grp, 'UniformOutput', false);
         if prod(cellfun(@numel, lev)) > 1e6
             continue
@@ -997,11 +1012,27 @@ for a = unique({link.alt})
             val.(grp{j}) = reshape(lev{j}(X{j}), [], 1);
         end
         ok = true(numel(X{1}), 1);
+        alone = true;
         for r = here(more)
-            f = str2func(['@(' a{1} ') ' r.expr]);
-            ok = ok & ~f(val);
+            % the rule is evaluated with the attributes of this alternative alone
+            try
+                f = str2func(['@(' a{1} ') ' r.expr]);
+                ok = ok & ~f(val);
+            catch
+                alone = false;
+                notes{end + 1} = sprintf(['The rule ''%s'' ties attributes of %s, but it cannot be evaluated with these attributes alone ' ...
+                    '(it also uses another name, such as a scenario variable, or it is no valid expression), so the level counts that Ngene ' ...
+                    'would use cannot be worked out. The counts of %s are not changed for it; set spec.frequency if they should differ.'], ...
+                    r.expr, a{1}, strjoin(grp, ', ')); %#ok<AGROW>
+            end
+        end
+        if ~alone || ~any(ok)
+            continue                         % nothing is allowed: no counts; the search reports the rules
         end
         for j = 1:numel(grp)
+            if isscalar(lev{j})
+                continue                     % one level in this alternative: no design column, so no counts
+            end
             n = arrayfun(@(v) spec.rows * nnz(ok & val.(grp{j}) == v) / nnz(ok), lev{j});
             count(end + 1) = struct('attr', grp{j}, 'alt', a{1}, 'lo', floor(n + 1e-9), 'hi', ceil(n - 1e-9)); %#ok<AGROW>
         end
@@ -1031,6 +1062,9 @@ v = spec.attributes.(attr);
 if isfield(spec, 'altLevels') && isfield(spec.altLevels, alt) && isfield(spec.altLevels.(alt), attr)
     v = spec.altLevels.(alt).(attr);
 end
+if isfield(spec, 'fixed') && isfield(spec.fixed, alt) && isfield(spec.fixed.(alt), attr)
+    v = spec.fixed.(alt).(attr);
+end
 v = v(:)';
 end
 
@@ -1047,7 +1081,8 @@ function [spec, notes] = nestedBounds(spec, notes, name, why)
 % a half times the balanced count, unless the script gives frequencies.
 an = fieldnames(spec.attributes);
 hit = find(strcmpi(name, an), 1);
-if isempty(hit) || numel(spec.attributes.(an{hit})) < 2 || (isfield(spec, 'frequency') && isfield(spec.frequency, an{hit}))
+if isempty(hit) || numel(spec.attributes.(an{hit})) < 2 || (isfield(spec, 'frequency') && isfield(spec.frequency, an{hit})) || ...
+        ~isfield(spec, 'rows')              % a full factorial without a number of rows: level counts mean nothing
     return
 end
 bal = spec.rows / numel(spec.attributes.(an{hit}));
@@ -1094,9 +1129,51 @@ end
 parts{end + 1} = str(st:end);
 end
 
+function mustBalance(s, prop)
+% Stops when a ( or [ of the property prop is not closed, or a ) or ] closes
+% nothing or the other kind of bracket.
+open = '';
+why = '';
+for i = 1:numel(s)
+    ch = s(i);
+    if ch == '(' || ch == '['
+        open(end + 1) = ch; %#ok<AGROW>
+    elseif ch == ')' || ch == ']'
+        want = '(';
+        if ch == ']', want = '['; end
+        if isempty(open)
+            why = sprintf('a %s closes nothing', ch);
+        elseif open(end) ~= want
+            why = sprintf('a %s is closed by %s', open(end), ch);
+        end
+        if ~isempty(why)
+            break
+        end
+        open(end) = [];
+    end
+end
+if isempty(why) && ~isempty(open)
+    why = sprintf('a %s is never closed', open(end));
+end
+if isempty(why)
+    return
+end
+txt = regexprep(strtrim(regexprep(s, '\s+', ' ')), '^[=:]\s*', '');
+if numel(txt) > 80
+    txt = [txt(1:77) '...'];
+end
+what = 'property';
+if any(strcmp(prop, {'cond', 'reject', 'require'}))
+    what = 'rule';
+end
+error('dce:ngene:syntax', ['The brackets of the ;%s %s ''%s'' do not match: %s. Nothing is translated, because the %s would be read as ' ...
+    'another one. Correct the brackets in the script.'], prop, what, txt, why, what);
+end
+
 function close = matchParen(s, open)
+% Position of the ) that closes the ( at open; 0 when nothing closes it.
 depth = 0;
-close = numel(s);
+close = 0;
 for i = open:numel(s)
     if s(i) == '('
         depth = depth + 1;
