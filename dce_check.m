@@ -264,7 +264,7 @@ for p = 1:Mm.P
         lvl = r.nb(p - r.idx(1) + 1);
         s = sprintf(['%s: %s = %g compared with the average over the levels of %s (effects coding; the base level %g has minus the sum of the ' ...
             'other coefficients)'], nm, r.attr, lvl, r.attr, C.base.(r.attr));
-    elseif isempty(attrs) && any(strcmp(r.name, C.constantNames))
+    elseif isempty(attrs) && any(strcmp(r.name, Mm.constantNames))
         s = sprintf('%s: constant of %s (relative to the other alternatives)', nm, strjoin(alts, ', '));
     elseif isempty(attrs)
         s = sprintf('%s: enters only through fixed levels of %s', nm, strjoin(alts, ', '));

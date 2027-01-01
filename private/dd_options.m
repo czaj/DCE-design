@@ -61,32 +61,33 @@ for i = 1:2:numel(varargin)
     o = setOne(o, names, char(varargin{i}), varargin{i + 1});
 end
 
-if ~isempty(o.Restarts) && (~isnumeric(o.Restarts) || ~isscalar(o.Restarts) || o.Restarts < 1 || o.Restarts ~= round(o.Restarts))
+% A count is a real, finite whole number. Inf equals its rounded value, so a test on that alone lets it through,
+% and the run then fails in an allocation or does not end.
+notCount = @(v, lowest) ~isnumeric(v) || ~isscalar(v) || ~isreal(v) || ~isfinite(v) || v < lowest || v ~= round(v);
+if ~isempty(o.Restarts) && notCount(o.Restarts, 1)
     dd_err('options:value', 'Option Restarts must be a positive integer.');
 end
 intPos = {'KickSize', 'MaxPasses', 'BayesDraws', 'EvalBayesDraws', 'RandomDraws', ...
     'EvalRandomDraws', 'PanelExactMax', 'PanelBayesDraws', 'Candidates', 'BlockRestarts', ...
     'ScreenDraws', 'ScreenTop', 'PanelDraws', 'EvalPanelDraws', 'LaplaceDraws'};
 for i = 1:numel(intPos)
-    v = o.(intPos{i});
-    if ~isnumeric(v) || ~isscalar(v) || v < 1 || v ~= round(v)
+    if notCount(o.(intPos{i}), 1)
         dd_err('options:value', 'Option %s must be a positive integer.', intPos{i});
     end
 end
-if ~isempty(o.Kicks) && (~isnumeric(o.Kicks) || ~isscalar(o.Kicks) || o.Kicks < 0 || o.Kicks ~= round(o.Kicks))
+if ~isempty(o.Kicks) && notCount(o.Kicks, 0)
     dd_err('options:value', 'Option Kicks must be a non-negative integer.');
 end
-if ~isempty(o.PanelPolish) && (~isnumeric(o.PanelPolish) || ~isscalar(o.PanelPolish) || o.PanelPolish < 0 || o.PanelPolish ~= round(o.PanelPolish))
+if ~isempty(o.PanelPolish) && notCount(o.PanelPolish, 0)
     dd_err('options:value', 'Option PanelPolish must be a non-negative integer.');
 end
-if ~isnumeric(o.PanelRespondents) || ~isscalar(o.PanelRespondents) || o.PanelRespondents < 0 || ...
-        ~isnumeric(o.EvalPanelRespondents) || ~isscalar(o.EvalPanelRespondents) || o.EvalPanelRespondents < 0
+if notCount(o.PanelRespondents, 0) || notCount(o.EvalPanelRespondents, 0)
     dd_err('options:value', 'Options PanelRespondents and EvalPanelRespondents must be non-negative integers.');
 end
-if ~isnumeric(o.EvalNoiseReps) || ~isscalar(o.EvalNoiseReps) || ~(o.EvalNoiseReps >= 0) || o.EvalNoiseReps ~= round(o.EvalNoiseReps) || ~isfinite(o.EvalNoiseReps)
+if notCount(o.EvalNoiseReps, 0)
     dd_err('options:value', 'Option EvalNoiseReps must be a non-negative integer (0 switches the repetitions of the evaluation off).');
 end
-if ~isnumeric(o.Seed) || ~isscalar(o.Seed) || o.Seed < 0 || o.Seed ~= round(o.Seed)
+if notCount(o.Seed, 0)
     dd_err('options:value', 'Option Seed must be a non-negative integer.');
 end
 o.DrawType = lower(char(o.DrawType));
@@ -102,14 +103,14 @@ o.Schedule = lower(char(o.Schedule));
 if ~any(strcmp(o.Schedule, {'adaptive', 'halving'}))
     dd_err('options:value', 'Option Schedule must be ''adaptive'' or ''halving''.');
 end
-if ~isnumeric(o.Extend) || ~isscalar(o.Extend) || o.Extend < 0 || o.Extend ~= round(o.Extend)
+if notCount(o.Extend, 0)
     dd_err('options:value', 'Option Extend must be a non-negative integer.');
 end
 o.Method = lower(char(o.Method));
 if ~any(strcmp(o.Method, {'auto', 'swap', 'rowexchange', 'both', 'exhaustive'}))
     dd_err('options:value', 'Option Method must be ''auto'', ''swap'', ''rowexchange'', ''both'' or ''exhaustive''.');
 end
-if ~isnumeric(o.CandidateMax) || ~isscalar(o.CandidateMax) || o.CandidateMax < 10 || o.CandidateMax ~= round(o.CandidateMax)
+if notCount(o.CandidateMax, 10)
     dd_err('options:value', 'Option CandidateMax must be an integer of at least 10.');
 end
 o.method = o.Method;

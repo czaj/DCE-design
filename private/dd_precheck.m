@@ -31,12 +31,18 @@ if nFull <= 2e5
     Dall = cell2mat(cellfun(@(v) v(:), g, 'UniformOutput', false));
     Dall = Dall(dd_rowok(C, Dall), :);
     nFeasible = size(Dall, 1);
-    if C.unique
+    if C.unique && numel(C.mirrorPairs) <= 1
+        % One pair of interchangeable alternatives: a task and its mirror image can appear once, and dd_dups
+        % counts exactly that. With several pairs it does not: a task repeats another when ONE exchange of two
+        % alternatives turns it into the other, so of the six orders of three alternatives the three rotations
+        % are no repeats of each other, while dd_dups on the whole list flags five of the six (each is one
+        % exchange away from some earlier one). The number of feasible tasks is then used, which is never too
+        % small: this check must not refuse a design that exists.
         nFeasible = nFeasible - nnz(dd_dups(C, Dall));
     end
     if nFeasible == 0 || (C.unique && nFeasible < C.S)
         mirrorNote = '';
-        if C.unique && C.mirror && ~isempty(C.mirrorPairs)
+        if C.unique && C.mirror && isscalar(C.mirrorPairs)
             mirrorNote = ' (mirror images counted once)';
         end
         if isempty(txt)

@@ -27,7 +27,7 @@ ridx = Mm.ridx;
 mu = th(1:P);
 sg = th(P + 1:Pt);
 ess = NaN;
-[Beta, dmu, dsig] = dd_betas(Mm, mu, sg, reshape(K.eta, Mm.Pr, []));      % all draws at once
+[Beta, dmu, dsig] = dd_betas(Mm, mu, sg, reshape(K.eta, Mm.Pr, size(K.eta,2) * size(K.eta,3)));      % all draws at once
 Dm = [dmu; dsig]';                                  % d coefficient / d parameter, draws-by-Pt
 if strcmp(K.type, 'rp')
     [J, ~, S] = size(K.X);

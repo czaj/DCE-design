@@ -19,6 +19,12 @@ R.toolbox = ['DCE-design ' C.version];
 R.created = char(datetime('now', 'Format', 'yyyy-MM-dd HH:mm:ss'));
 R.specHash = C.hash;
 R.seed = o.Seed;
+% The settings of the integration behind the reported values, also where they were options of the call and are
+% not in the specification: with the seed they are what dce_simulate needs to predict the same standard errors.
+R.evaluationOptions = struct();
+for name = {'DrawType', 'EvalRandomDraws', 'EvalPanelDraws', 'EvalPanelRespondents', 'PanelIntegration', 'PanelExactMax'}
+    R.evaluationOptions.(name{1}) = o.(name{1});
+end
 R.design = T;
 R.columns = C.colName;
 R.levels = D;

@@ -38,7 +38,12 @@ else
         G0 = p .* (X - sum(p .* X, 1));
         Gm = mean(G0 .* reshape(d.dmu{r}, 1, P, 1, Rr), 4);
         Gs = mean(G0(:, Mm.ridx, :, :) .* reshape(d.dsig{r}, 1, Mm.Pr, 1, Rr), 4);
-        Z = [Gm, Gs] ./ sqrt(mean(p, 4));
+        % An alternative whose probability is below the smallest number for every draw has Pbar = 0 and g = 0
+        % (a choice that is all but certain). Its term g g' / Pbar is zero, and 0 / 0 would make the information
+        % of the whole design NaN. Where Pbar is not zero the division is what it was.
+        den = sqrt(mean(p, 4));
+        den(den == 0) = 1;
+        Z = [Gm, Gs] ./ den;
         I(:, :, :, r) = pagemtimes(Z, 'transpose', Z, 'none');
     end
 end

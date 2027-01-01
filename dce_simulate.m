@@ -52,7 +52,11 @@ function out = dce_simulate(spec, design, varargin)
 %                     of the same choices with spreads of half the
 %                     coefficients. In a power study the truth is known, so
 %                     starting there is legitimate and fastest; 'mnl' shows
-%                     that the estimates do not depend on it.
+%                     whether the estimates depend on it. A replication in
+%                     which the multinomial logit cannot be estimated still
+%                     starts at the true values, and so does a lognormal
+%                     coefficient whose multinomial logit estimate has the
+%                     wrong sign.
 %     'Parallel'      with 'mxl': 'auto' (default) estimates the replications
 %                     on a parallel pool if one is open; true opens one;
 %                     false never. The choices are simulated in the same
@@ -83,9 +87,11 @@ function out = dce_simulate(spec, design, varargin)
 %   Estimate = 'mxl'. The rows of out.parameters are the parameters of the
 %   mixed logit: the means, then the spreads sd(.) of the random coefficients
 %   in absolute value (for a lognormal coefficient the mean and the spread of
-%   the underlying normal). With 'Truth' it is the mixed logit of that
-%   specification. MeanSE comes from the inverse of the observed
-%   Hessian, PredictedSE from the information matrix of the same model at the
+%   the underlying normal; the estimation can end at either sign of a
+%   spread, which is the same model, and with a finite set of draws the
+%   simulated likelihood at the two signs differs slightly). With 'Truth' it
+%   is the mixed logit of that specification. MeanSE comes from the inverse
+%   of the observed Hessian at the estimates, PredictedSE from the information matrix of the same model at the
 %   true values, as dce_evaluate computes it, for the respondents of this
 %   simulation. A replication counts as estimated only if a maximum of the
 %   simulated likelihood was found (negligible Newton step, positive definite
@@ -246,7 +252,7 @@ if ~isempty(q.Cost)
         error('dce:simulate:cost', 'Option Cost names ''%s'', which is not a coefficient of model %s (%s).', char(q.Cost), Mm.name, strjoin(Mm.parNames, ', '));
     end
 end
-isConst = cellfun(@(nm) any(strcmp(nm, C.constantNames)), Mm.parBase(:));
+isConst = cellfun(@(nm) any(strcmp(nm, Mm.constantNames)), Mm.parBase(:));
 
 if ic > 0
     rc = Mm.reg(cellfun(@(ix) any(ix == ic), {Mm.reg.idx}));
@@ -316,6 +322,18 @@ else
         Cg = Ct;
     end
     oe = dd_options(es);
+    % The predicted standard errors are those of the result that was passed: its settings of the integration,
+    % also where they were options of the call that made it and are not in the specification (a result of an
+    % earlier version has them only after a search, in search.options; otherwise the defaults are used).
+    used = struct();
+    if isfield(result, 'evaluationOptions') && isstruct(result.evaluationOptions)
+        used = result.evaluationOptions;
+    elseif isfield(result, 'search') && isstruct(result.search) && isfield(result.search, 'options')
+        used = result.search.options;
+    end
+    for key = {'DrawType', 'EvalRandomDraws', 'EvalPanelDraws', 'EvalPanelRespondents', 'PanelIntegration', 'PanelExactMax'}
+        if isfield(used, key{1}), oe.(key{1}) = used.(key{1}); end
+    end
     if isfield(result, 'seed') && ~isempty(result.seed)
         oe.Seed = result.seed;              % the draws behind the standard errors of the result
     end
@@ -381,7 +399,7 @@ else
         r0 = r0 + nb;
     end
     secFit = toc(tFit);
-    est(Mt.P + 1:end, :) = abs(est(Mt.P + 1:end, :));      % the likelihood does not depend on the sign of a spread
+    est(Mt.P + 1:end, :) = abs(est(Mt.P + 1:end, :));      % either sign of a spread is the same model; the standard error is that of the estimate found
     estimation = struct('method', 'maximum simulated likelihood', 'draws', nDraws, 'drawSets', K.sets, 'drawType', oe.DrawType, ...
         'startValues', q.StartValues, 'parallelWorkers', nW, 'seconds', secFit, 'evaluations', mean(evalsR, 'omitnan'), ...
         'effectiveDraws', NaN, 'failures', struct(), 'spreadAtZero', table(), 'predictedFrom', predHow);
@@ -477,7 +495,11 @@ end
 % =============================================================================
 function m = modelIndex(C, which)
 if ischar(which) || isstring(which)
-    m = find(strcmp(char(which), {C.model.name}), 1);
+    m = find(strcmp(char(which), {C.model.name}));
+    if numel(m) > 1
+        error('dce:simulate:model', 'The specification has %d models called ''%s'' (models %s). Give Model the number of the one that is meant.', ...
+            numel(m), char(which), strjoin(arrayfun(@(k) sprintf('%d', k), m, 'UniformOutput', false), ', '));
+    end
     if isempty(m)
         error('dce:simulate:model', 'Model ''%s'' is not in the specification (%s).', char(which), strjoin({C.model.name}, ', '));
     end

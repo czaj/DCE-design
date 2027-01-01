@@ -4,7 +4,8 @@ function [ok, why] = dd_rowok(C, Dr)
 %   the first violated rule: 0 none, 1 reject expression, 2 require expression,
 %   3 dominated alternative, 4 identical alternatives, 5 maxProb.
 %   The comparisons of the dominance rules are read from tables with one entry
-%   per pair of levels (dd_domtab, made by dd_compile).
+%   per pair of levels (dd_domtab, made by dd_compile), or made for every task
+%   where an attribute has too many levels for a table.
 
 n = size(Dr, 1);
 ok = true(n, 1);
@@ -29,16 +30,45 @@ for i = 1:numel(C.dom)
     % The comparisons of every pair of levels are in the tables of dd_domtab:
     % partial utilities ua - ub against the tolerance 1e-12, and va == vb.
     d = C.dom(i);
-    idx = Dr1(:, d.ca) + (Dr1(:, d.cb) - 1) .* d.La + d.off;
-    eq = reshape(d.tEQ(idx), n, d.nq);
-    ident = all(eq, 2);
-    ic = idx(:, d.comp);
-    aDom = all(reshape(d.tGE(ic), n, d.nc), 2) & any(reshape(d.tGT(ic), n, d.nc), 2);
-    bDom = all(reshape(d.tLE(ic), n, d.nc), 2) & any(reshape(d.tLT(ic), n, d.nc), 2);
-    if d.nc < d.nq
+    if d.direct
+        % no tables for this pair of alternatives (too many pairs of levels, see dd_domtab):
+        % the same differences and the same tolerance, worked out for the tasks at hand
+        nq = numel(d.ka);
+        eq = false(n, nq);
+        dl = zeros(n, nq);
+        for q = 1:nq
+            ua = d.ua{q}(:);
+            ub = d.ub{q}(:);
+            va = d.va(q);
+            vb = d.vb(q);
+            if d.ka(q) > 0
+                ua = ua(Dr(:, d.ka(q)));
+                va = C.LV{d.ka(q)}(Dr(:, d.ka(q)));
+            end
+            if d.kb(q) > 0
+                ub = ub(Dr(:, d.kb(q)));
+                vb = C.LV{d.kb(q)}(Dr(:, d.kb(q)));
+            end
+            dl(:, q) = ua - ub;
+            eq(:, q) = va(:) == vb(:);
+        end
+        dc = dl(:, d.comp);
+        ident = all(eq, 2);
         unknown = any(~eq(:, ~d.comp), 2);
-        aDom = aDom & ~unknown;
-        bDom = bDom & ~unknown;
+        aDom = all(dc >= -1e-12, 2) & any(dc > 1e-12, 2) & ~unknown;
+        bDom = all(dc <= 1e-12, 2) & any(dc < -1e-12, 2) & ~unknown;
+    else
+        idx = Dr1(:, d.ca) + (Dr1(:, d.cb) - 1) .* d.La + d.off;
+        eq = reshape(d.tEQ(idx), n, d.nq);
+        ident = all(eq, 2);
+        ic = idx(:, d.comp);
+        aDom = all(reshape(d.tGE(ic), n, d.nc), 2) & any(reshape(d.tGT(ic), n, d.nc), 2);
+        bDom = all(reshape(d.tLE(ic), n, d.nc), 2) & any(reshape(d.tLT(ic), n, d.nc), 2);
+        if d.nc < d.nq
+            unknown = any(~eq(:, ~d.comp), 2);
+            aDom = aDom & ~unknown;
+            bDom = bDom & ~unknown;
+        end
     end
     if wantWhy
         why(ok & (aDom | bDom)) = 3;
