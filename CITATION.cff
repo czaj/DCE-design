@@ -2,12 +2,12 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below, and report the version, the seed and the specification of the design."
 type: software
 title: "DCE-design: experimental designs for discrete choice experiments in MATLAB"
-abstract: "Efficient (D-error; multinomial logit, cross-sectional and panel mixed logit, weighted models, Bayesian priors), orthogonal and full factorial designs for discrete choice experiments, with constraints, balanced blocking, evaluation of existing designs and a translator for Ngene scripts."
+abstract: "Efficient (D-, A-, C- and S-error; multinomial logit, cross-sectional and panel mixed logit, weighted models, Bayesian priors), orthogonal and full factorial designs for discrete choice experiments, with constraints, balanced blocking, evaluation of existing designs, simulation of the survey, update of a design after a pilot and a translator for Ngene scripts."
 authors:
   - family-names: Czajkowski
     given-names: Mikołaj
-version: 0.4.0
-date-released: "2026-12-30"
+version: 0.6.0
+date-released: "2027-01-01"
 url: "https://github.com/czaj/DCE-design"
 doi: 10.5281/zenodo.25133465
 repository-code: "https://github.com/czaj/DCE-design"

@@ -1,6 +1,6 @@
 # Features: this toolbox, Ngene and other design software
 
-Version 0.6.0, 2026-12-31. Ngene is software of ChoiceMetrics; this toolbox is independent of it and of the other packages named here. Sources: the Ngene 1.4 manual and Ngene Online syntax reference; the documentation of idefix 1.1.0, spdesign 0.0.8, cbcTools 0.7.1, the SAS `%ChoicEff` / `%MktBlock` macros, Stata `dcreate`, JMP Choice Design, Sawtooth CBC, choicedesign (Python) and DCEDesignSA; and the papers listed at the end.
+Version 0.6.0, 2027-01-01. Ngene is software of ChoiceMetrics; this toolbox is independent of it and of the other packages named here. Sources: the Ngene 1.4 manual and Ngene Online syntax reference; the documentation of idefix 1.1.0, spdesign 0.0.8, cbcTools 0.7.1, the SAS `%ChoicEff` / `%MktBlock` macros, Stata `dcreate`, JMP Choice Design, Sawtooth CBC, choicedesign (Python) and DCEDesignSA; and the papers listed at the end.
 
 ## Compared with Ngene 1.4
 

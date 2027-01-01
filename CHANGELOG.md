@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0 (not released; branch next, 2026-12-31)
+## 0.6.0 (2027-01-01)
 
 Results that change for the same specification and seed: **the designs for a multinomial
 logit with fixed priors**, which get more rounds, and possibly designs of large problems
@@ -69,6 +69,12 @@ confirmed in MATLAB are corrected in the entries below: those of features that a
   that ran other searches in both series, so the like-for-like figure is the 3.3 to 3.4
   times above). E and O improved by 0.65% and 0.86%, J, K, M and N by 0.03 to 0.06%, I not
   at all; with seed 2 the design K is 0.03% worse than that of 0.4.0.
+- **README: the time to the quality of Ngene, measured again.** For the three designs of
+  the section "Time to the same D-error on one computer" version 0.6.0 reaches the best
+  D-error that Ngene found in an hour after 1.6, 0.67 and 2.1 seconds (medians of three
+  seeds; 1.8, 0.79 and 3.0 with version 0.4.0 in the same series), where Ngene needed
+  1,403, 1,847 and 3,302 seconds. The whole default call takes 214, 89 and 28 seconds
+  (90, 37 and 18 with 0.4.0).
 - **The search no longer takes two different choice tasks for the same one.** The search
   recognises a repeated task (and the mirror image of one) by a number computed from its
   levels. Until 0.5.0 that number was a hash value with weights below 2^20, which two
@@ -576,7 +582,7 @@ Removed:
   respondents are simulated, and for a Bayesian value it described the wrong quantity
   (0.15 and 0.74 times its noise in two cases).
 
-## 0.5.0 (not released; branch review-fable, 2026-12-31)
+## 0.5.0 (2026-12-31; not released on its own, part of the release of 0.6.0)
 
 Results that change for the same specification and seed:
 

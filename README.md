@@ -308,6 +308,16 @@ We reran three fixed-prior MNL studies (J, K and O above) on the same Intel Core
 
 Time to target runs from the start of computation to the first design at or below the target, using Ngene's six displayed decimal places. DCE-design times are medians over seeds 1, 2 and 3. The full default calls, including final evaluation and blocking, took 54, 33 and 36 seconds respectively (medians). For the one-hour comparison, DCE-design continued with independent starts and kept the best design found within 3,600 seconds. An independent MNL calculation reproduced the scores of all nine first qualifying designs from MATLAB and all three of its one-hour designs. A default call of version 0.4.0 gives lower D-errors than these one-hour runs: 0.061022 (J), 0.259643 (K) and 0.126569 (O), in 80, 35 and 15 seconds. The level counts of two attributes of K, tied by `;cond` rules, had more room in these runs than in Ngene's (0.5 to 1.5 times the balanced count); with the counts of the first table the default call gives 0.260551, still 5.0% below Ngene's target.
 
+The measurement was repeated for version 0.6.0 on the same computer on 31 December 2026: MATLAB R2026b, one thread, a new MATLAB process for every run, seeds 1, 2 and 3, the same targets, the level counts of the first table, and a clock that starts before the script is translated.
+
+| Design | Ngene time to target | Version 0.4.0 | Version 0.6.0 | Ngene's time / that of 0.6.0 | Whole default call, 0.4.0 | Whole default call, 0.6.0 | D-error of the default call, 0.6.0 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| J | 1,403 s | 1.81 s | 1.60 s | 880 | 90 s | 214 s | 0.061007–0.061018 |
+| K | 1,847 s | 0.79 s | 0.67 s | 2,800 | 37 s | 89 s | 0.260416–0.260647 |
+| O | 3,302 s | 3.01 s | 2.12 s | 1,600 | 18 s | 28 s | 0.125480–0.125690 |
+
+Times are medians over the three seeds, the D-errors their range. Every first design at or below a target was evaluated again and kept the constraints and the level counts. The default call of 0.6.0 takes longer than that of 0.4.0 because it runs 960 rounds instead of 240 (see Search), and it ends at a lower D-error in eight of the nine runs (K with seed 2 ends 0.03% higher). The three designs were chosen in November among those in which the toolbox had matched Ngene, so the ratios illustrate the order of magnitude; they are not an average over designs.
+
 ## Two designs from a project-specific Python search
 
 A separate comparison used two archived Bayesian MNL designs produced with a Python swap search, each with 48 tasks and four blocks. The original Python code reproduced both sets of cards exactly. Both tools started from the earlier survey and used the same prior distributions and task constraints. The final designs were scored in MATLAB and independently in Python using 8,192 fresh Sobol draws in each implementation.
@@ -362,7 +372,7 @@ Requires MATLAB R2022a or later (paged matrix functions) and the Statistics and 
 
 If you use the toolbox, please cite it:
 
-> Czajkowski, M. (2026). *DCE-design: experimental designs for discrete choice experiments in MATLAB* (version 0.4.0). Zenodo. https://doi.org/10.5281/zenodo.25133465
+> Czajkowski, M. (2027). *DCE-design: experimental designs for discrete choice experiments in MATLAB* (version 0.6.0). Zenodo. https://doi.org/10.5281/zenodo.25133465
 
 The DOI covers all versions and resolves to the latest one; the DOI of each release is listed on its Zenodo page. Source code: https://github.com/czaj/DCE-design. Record the version, seed, specification, command, starting cards (if supplied) and draw method. The methods it builds on are listed in [FEATURES.md](FEATURES.md); the blocking criterion is that of Bliemer, Hess, Collins & Amaris (2026) and the orthogonal arrays are found with the algorithm of Xu (2002).
 
