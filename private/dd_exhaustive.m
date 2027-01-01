@@ -76,7 +76,7 @@ for c0 = 1:chunk:nValid
         f = fb;
         best = ii(ib);
     end
-    if posixtime(datetime('now')) > o.deadline
+    if ii(end) < nValid && posixtime(datetime('now')) > o.deadline       % after the last design nothing is cut short
         dd_err('search:exhaustive', 'MaxTime was reached after %d of %d designs; an exhaustive search cannot be cut short.', ii(end), nValid);
     end
 end

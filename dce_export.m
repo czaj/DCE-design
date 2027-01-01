@@ -11,7 +11,8 @@ function files = dce_export(result, folder, varargin)
 %                         not have the attribute)
 %     <name>.xlsx         sheets Design, Long, Labels (when spec.labels is
 %                         given), Models (an infinite D-error is an empty cell,
-%                         explained in Notes; with Bayesian priors Serror and
+%                         explained in Notes, and so is any other infinite
+%                         number on any sheet; with Bayesian priors Serror and
 %                         Cerror are medians over the prior draws unless one
 %                         of them is the criterion), WTP (the willingness-to-pay
 %                         ratios, when a cost coefficient is known),
@@ -122,8 +123,12 @@ if any(strcmp(fmt, 'json'))
 end
 if any(strcmp(fmt, 'xlsx'))
     files.xlsx = target(folder, [stem '.xlsx'], p.Results.Overwrite);
-    writetable(result.design, files.xlsx, 'Sheet', 'Design');
-    writetable(long, files.xlsx, 'Sheet', 'Long');
+    % a workbook has no Inf (writetable would store 65535, also for -Inf): on every sheet such a cell stays empty, and the sheet Notes says where
+    emptied = {};
+    [sheet, emptied] = noInf(result.design, 'Design', emptied);
+    writetable(sheet, files.xlsx, 'Sheet', 'Design');
+    [sheet, emptied] = noInf(long, 'Long', emptied);
+    writetable(sheet, files.xlsx, 'Sheet', 'Long');
     if ~isempty(fieldnames(C.labels))
         lab = long;
         for a = 1:numel(att)
@@ -135,6 +140,7 @@ if any(strcmp(fmt, 'xlsx'))
                 lab.(attVar{a}) = txt;
             end
         end
+        [lab, emptied] = noInf(lab, 'Labels', emptied);
         writetable(lab, files.xlsx, 'Sheet', 'Labels');
     end
     M = table();
@@ -147,13 +153,7 @@ if any(strcmp(fmt, 'xlsx'))
             'VariableNames', {'Model', 'Type', 'Parameter', 'Prior', 'SE_N1', 't_N1', 'N_for_t196', 'InCriterion', 'Derror', 'Aerror', 'Serror', 'Cerror', ...
             'SerrorAtPriorMeans', 'CerrorAtPriorMeans'})]; %#ok<AGROW>
     end
-    % a workbook has no Inf (writetable would store 65535): the cell stays empty and the Notes sheet says why
-    M.Derror(isinf(M.Derror)) = NaN;
-    M.Aerror(isinf(M.Aerror)) = NaN;
-    M.Serror(isinf(M.Serror)) = NaN;
-    M.Cerror(isinf(M.Cerror)) = NaN;
-    M.SerrorAtPriorMeans(isinf(M.SerrorAtPriorMeans)) = NaN;
-    M.CerrorAtPriorMeans(isinf(M.CerrorAtPriorMeans)) = NaN;
+    [M, emptied] = noInf(M, 'Models', emptied);
     writetable(M, files.xlsx, 'Sheet', 'Models');
     Wt = table();
     for m = 1:numel(result.models)
@@ -166,16 +166,17 @@ if any(strcmp(fmt, 'xlsx'))
         end
     end
     if ~isempty(Wt)
-        Wt.SE_N1(isinf(Wt.SE_N1)) = NaN;
-        Wt.N_for_t196(isinf(Wt.N_for_t196)) = NaN;
+        [Wt, emptied] = noInf(Wt, 'WTP', emptied);
         writetable(Wt, files.xlsx, 'Sheet', 'WTP');
     end
     Pt = array2table([(1:S)' result.blocks result.probabilities], 'VariableNames', ...
         [{'Task', 'Block'}, strcat('P_', result.alternatives(:)')]);
+    [Pt, emptied] = noInf(Pt, 'Probabilities', emptied);
     writetable(Pt, files.xlsx, 'Sheet', 'Probabilities');
     lc = result.levelCounts';
     lcT = array2table(lc, 'VariableNames', arrayfun(@(i) sprintf('Level%d', i), 1:size(lc, 2), 'UniformOutput', false));
     lcT = [table(result.columns(:), 'VariableNames', {'Column'}) lcT];
+    [lcT, emptied] = noInf(lcT, 'LevelCounts', emptied);
     writetable(lcT, files.xlsx, 'Sheet', 'LevelCounts');
     info = [{sprintf('Design %s', result.name)}; {result.toolbox}; {['Created ' result.created]}; ...
         {sprintf('Seed %d, specification hash %s', result.seed, result.specHash)}; ...
@@ -187,6 +188,11 @@ if any(strcmp(fmt, 'xlsx'))
             if ~r.identified, when = 'at the prior means'; end
             info{end + 1} = sprintf('Model %s is not identified %s: its D-error and A-error are infinite (empty cells on the sheet Models).', r.name, when); %#ok<AGROW>
         end
+    end
+    % the criteria of a model that is not identified are explained above; whatever else was infinite is listed
+    emptied = setdiff(emptied, strcat('Models.', {'Derror', 'Aerror', 'Serror', 'Cerror', 'SerrorAtPriorMeans', 'CerrorAtPriorMeans'}), 'stable');
+    if ~isempty(emptied)
+        info{end + 1} = sprintf('Infinite values are empty cells in this workbook, which cannot hold them (sheet and column: %s).', strjoin(emptied, ', '));
     end
     writetable(table(info, 'VariableNames', {'Notes'}), files.xlsx, 'Sheet', 'Notes');
 end
@@ -208,6 +214,20 @@ if isfile(f)
         delete(f);
     else
         error('dce:export:exists', '%s already exists. Choose another Name or folder, or set Overwrite to true.', f);
+    end
+end
+end
+
+function [T, where] = noInf(T, sheet, where)
+% Infinite numbers of a table as NaN (an empty cell of the workbook); where
+% collects the columns that had one, as Sheet.Column.
+vn = T.Properties.VariableNames;
+for i = 1:numel(vn)
+    v = T.(vn{i});
+    if isfloat(v) && any(isinf(v(:)))
+        v(isinf(v)) = NaN;
+        T.(vn{i}) = v;
+        where{end + 1} = [sheet '.' vn{i}]; %#ok<AGROW>
     end
 end
 end

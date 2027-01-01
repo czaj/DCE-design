@@ -47,7 +47,7 @@ for m = 1:numel(result.models)
         b = r.bayes;
         L{end + 1} = add('  Bayesian %s over %d prior draws; at the prior means %.6g; median %.6g; 5%%-95%% %.4g-%.4g%s', ...
             r.stat, b.draws, r.DerrorFixed, b.median, b.q05, b.q95, ...
-            ternary(b.shareNotIdentified > 0, add('; NOT identified for %.1f%% of draws', 100 * b.shareNotIdentified), ''));
+            ternary(b.shareNotIdentified > 0, add('; NOT identified for %s of draws', dd_pct(b.shareNotIdentified, 1)), ''));
     end
     hasCS = isfield(r, 'Serror');           % results of version 0.5.0 and earlier do not hold them
     if hasCS && ~strcmp(result.criterion, 'd')
@@ -129,10 +129,15 @@ for k = 1:numel(result.columns)
 end
 cr = result.correlations;
 if ~any(isnan(cr(:))) && size(cr, 1) > 1
-    off = abs(cr - diag(diag(cr)));
+    off = abs(cr);
+    off(1:size(off, 1) + 1:end) = -1;           % a column with itself does not count
     [mx, ix] = max(off(:));
     [i1, i2] = ind2sub(size(off), ix);
-    L{end + 1} = add('Largest correlation between design columns: %.2f (%s, %s)', mx, result.columns{i1}, result.columns{i2});
+    if mx == 0
+        L{end + 1} = 'Largest correlation between design columns: 0.00 (no two columns are correlated)';
+    else
+        L{end + 1} = add('Largest correlation between design columns: %.2f (%s, %s)', mx, result.columns{i1}, result.columns{i2});
+    end
 end
 if ~isempty(result.blocking)
     b = result.blocking;

@@ -4,7 +4,8 @@ function result = dce_full(spec, varargin)
 %   result = DCE_FULL(spec) returns every possible choice task of the
 %   specification: all combinations of the levels of all design columns (the
 %   attributes of every alternative, and the scenario variables). spec is the
-%   specification of dce_design; spec.rows is not needed. Tasks that break
+%   specification of dce_design; spec.rows is not needed and not used here
+%   (dce_design with spec.type = 'full' passes it on as 'Rows'). Tasks that break
 %   the constraints of spec (reject, require, dominance) and repeats of a task
 %   with interchangeable alternatives exchanged are left out, so the result is
 %   the set of all distinct feasible tasks. The design is evaluated like any
@@ -19,6 +20,8 @@ function result = dce_full(spec, varargin)
 %     'Constraints'  true   leave out infeasible and repeated tasks; false
 %                           returns the raw full factorial
 %     'MaxRows'      20000  refuse a larger design (use 'Rows')
+%     'Block'        true   assign blocks when spec.blocks > 1; false leaves
+%                           the tasks in one block
 %     and the evaluation options of dce_design ('Seed', 'EvalBayesDraws', ...).
 %
 %   A full factorial is the reference for what a fraction gives up, and a
@@ -43,7 +46,7 @@ for i = 1:2:numel(varargin)
     end
 end
 varargin = varargin(keep);
-if ~(islogical(useCons) || isnumeric(useCons)) || ~isscalar(useCons)
+if ~(islogical(useCons) || isnumeric(useCons)) || ~isscalar(useCons) || isnan(useCons)
     dd_err('options:value', 'Option Constraints must be true or false.');
 end
 useCons = logical(useCons);
@@ -55,6 +58,7 @@ end
 s0 = baseSpec(spec, 1e6);
 C0 = dd_compile(s0);
 o = dd_options(C0.spec, varargin{:});
+nBlocks = dd_specint(spec, 'blocks', 1, 1);     % checked here: it is used before the specification is compiled with its rows
 nAll = prod(C0.L);
 if nAll > 5e6
     dd_err('full:size', 'The full factorial has about 10^%.0f choice tasks; too many to list. Use dce_design for an efficient fraction.', log10(nAll));
@@ -76,15 +80,20 @@ if ~isempty(nRows)
     if ~isnumeric(nRows) || ~isscalar(nRows) || nRows < 2 || nRows ~= round(nRows)
         dd_err('full:rows', 'Rows must be an integer of at least 2.');
     end
-    if nRows > nDistinct
+    if nRows > nDistinct && useCons
         dd_err('full:rows', 'Rows = %d, but only %d distinct feasible choice tasks exist.', nRows, nDistinct);
+    elseif nRows > nDistinct
+        dd_err('full:rows', 'Rows = %d, but the full factorial has only %d choice tasks.', nRows, nDistinct);
     end
     rs = RandStream('mt19937ar', 'Seed', mod(o.Seed + 31, 2^32 - 1));
     D = D(sort(randperm(rs, nDistinct, nRows)), :);
 end
 S = size(D, 1);
-if S > maxRows
-    dd_err('full:size', ['The full factorial has %d choice tasks (limit MaxRows = %d). Give ''Rows'' for a random fraction, ' ...
+if S > maxRows && ~isempty(nRows)
+    dd_err('full:size', ['The random fraction asked for has %d choice tasks (limit MaxRows = %g). Give fewer ''Rows'', ' ...
+        'raise ''MaxRows'', or use dce_design for an efficient fraction.'], S, maxRows);
+elseif S > maxRows
+    dd_err('full:size', ['The full factorial has %d choice tasks (limit MaxRows = %g). Give ''Rows'' for a random fraction, ' ...
         'raise ''MaxRows'', or use dce_design for an efficient fraction.'], S, maxRows);
 end
 if S < 2
@@ -93,8 +102,8 @@ end
 
 % evaluate as an existing design
 s1 = baseSpec(spec, S);
-if isfield(spec, 'blocks') && ~isempty(spec.blocks) && spec.blocks > 1
-    s1.blocks = spec.blocks;
+if nBlocks > 1
+    s1.blocks = nBlocks;
 end
 if ~useCons
     s1.unique = false;
@@ -102,7 +111,7 @@ end
 C = dd_compile(s1);
 y = [];
 bout = [];
-if C.B > 1
+if C.B > 1 && o.Block
     V = zeros(S, C.K);
     for k = 1:C.K
         V(:, k) = C.LV{k}(D(:, k));
@@ -132,8 +141,10 @@ if isempty(nRows)
     if useCons
         txt = sprintf('%s, %d feasible, %d distinct (all used)', txt, nFeas, nDistinct);
     end
-else
+elseif useCons
     txt = sprintf('random fraction of the full factorial: %d of %d distinct feasible choice tasks (%d possible)', S, nDistinct, nAll);
+else
+    txt = sprintf('random fraction of the full factorial: %d of %d possible choice tasks (constraints not applied)', S, nAll);
 end
 result.search = struct('construction', txt, 'possibleTasks', nAll, 'feasibleTasks', nFeas, 'distinctTasks', nDistinct, 'seed', o.Seed);
 result.advice = dd_advice(C, result);

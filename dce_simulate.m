@@ -637,8 +637,8 @@ for b = 1:numel(nPer)
     T = numel(rows);
     n = nPer(b);
     y = chosen{b};                               % T-by-n
-    resp = repelem(id0 + (1:n)', T * J);
-    task = repmat(repelem(rows, J), n, 1);
+    resp = repelem(id0 + (1:n)', T * J, 1);          % columns, also for one respondent or one task
+    task = repmat(repelem(rows(:), J, 1), n, 1);
     alt = repmat((1:J)', T * n, 1);
     ch = reshape(repelem(y(:), J), [], 1) == alt;
     parts{b} = [table(resp, reshape(result.blocks(task), [], 1), task, repmat(result.alternatives(:), T * n, 1), double(ch), ...

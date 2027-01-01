@@ -44,6 +44,11 @@ function report = dce_selftest(varargin)
 %        a pilot (dce_update, dce_cli with Update): the prior draws, names
 %        and units of the estimates, the comparison of the old and the new
 %        design, results of the package DCE, and the errors.
+%    13. Defects that the port of the toolbox to Python found (one check for
+%        each correction): the Ngene translator and the reader of .ngd files,
+%        identification, panel models without random coefficients, priors
+%        that make choices certain, full factorial and orthogonal designs,
+%        blocking, advice, report, export, the command line.
 
 quick = any(strcmpi(varargin, 'quick'));
 T = struct('group', {}, 'check', {}, 'pass', {}, 'detail', {});
@@ -2520,6 +2525,475 @@ T = add(T, 'speed', 'Four fixed searches return the designs of version 0.5.0, or
 T = add(T, 'speed', 'Comparison with a pinned search: another path to its objective and a design at most 1% worse pass with a remark, a worse design fails', ...
     p1Z && strcmp(t1Z, 'ffffffff 2') && p2Z && contains(t2Z, 'but its objective') && contains(t2Z, 'another processor') && ...
     p3Z && contains(t3Z, 'differs from the pinned one') && contains(t3Z, 'another processor') && ~p4Z && contains(t4Z, 'is worse'), '');
+
+
+% ======================= 13. defects found when the toolbox was ported to Python =================
+% (checks of this feature go between this line and the next section)
+% Every check here failed before its correction. The numbers in brackets are those of the list of
+% findings of the port (line by line, against MATLAB's numbers).
+% ---- Ngene translator (32 to 36)
+ngX = ['design ;alts = bus, tram ;rows = 12 ;eff = (mnl,d) ;model: U(bus) = b_fare[-0.05] * fare[10,20,30] + b_wait[-0.1] * wait[5,10] ' ...
+    '+ b_seat[0.3] * seats[0,1,2] / U(tram) = b_fare * fare + b_wait * wait + b_seat * seats '];
+msgX = '';
+try
+    dce_ngene([ngX ';reject: (bus.fare = 30 and tram.fare = 30 $']);
+catch errX
+    msgX = [errX.identifier ' ' errX.message];
+end
+spX = dce_ngene([ngX ';reject: (bus.fare = 30 and tram.fare = 30) $']);
+T = add(T, 'fixes', 'Ngene: a bracket that is not closed in ;reject, ;require, ;cond or a label is a syntax error that quotes the rule (it used to drop a character: fare = 30 became fare == 3)', ...
+    startsWith(msgX, 'dce:ngene:syntax') && contains(msgX, ';reject rule ''(bus.fare = 30 and tram.fare = 30''') && contains(msgX, 'never closed') && ...
+    isequal(spX.reject, {'(bus.fare == 30 & tram.fare == 30)'}) && ...
+    throws(@() dce_ngene([ngX ';require: bus.fare = 30) or tram.fare = 10 $']), 'dce:ngene:syntax') && ...
+    throws(@() dce_ngene([ngX ';cond: if(bus.fare = 30, bus.wait = [5,10) $']), 'dce:ngene:syntax') && ...
+    throws(@() dce_ngene(strrep(ngX, ';model:', ';model(M1:')), 'dce:ngene:syntax') && ...
+    throws(@() dce_ngene(strrep(ngX, 'b_fare[-0.05] * fare[10,20,30]', 'b_fare[-0.05 * fare[10,20,30]')), 'dce:ngene:syntax'), msgX);
+spX = dce_ngene(strrep([ngX '$'], ';eff = (mnl,d)', ';eff = (mnl,d) ;alg = swap(stop = total(2 mins))'));
+T = add(T, 'fixes', 'Ngene: ;alg = all is refused, ;rows = 1,2 is not read as 12 rows, an infinite range of levels and an alternative called 1 are errors of the translator', ...
+    throws(@() dce_ngene(strrep([ngX '$'], ';eff = (mnl,d)', ';eff = (mnl,d) ;alg = all')), 'dce:ngene:unsupported') && spX.search.MaxTime == 120 && ...
+    throws(@() dce_ngene(strrep([ngX '$'], ';rows = 12', ';rows = 1,2')), 'dce:ngene:unsupported') && ...
+    throws(@() dce_ngene(strrep([ngX '$'], 'seats[0,1,2]', 'seats[0:inf:1]')), 'dce:ngene:unsupported') && ...
+    throws(@() dce_ngene('design ;alts = 1, 2 ;rows = 8 ;model: U(1) = b[0.1] * x[0,1] / U(2) = b * x $'), 'dce:ngene:unsupported'), '');
+spX = dce_ngene(strrep([ngX ';cond: if(bus.fare = 30, bus.wait = 5) $'], ';rows = 12 ;eff = (mnl,d)', ';rows = all ;fact'));
+spE = dce_ngene(strrep([ngX ';cond: if(bus.fare = 30, bus.wait = 5) $'], ';rows = 12 ;eff = (mnl,d)', ';rows = all ;fact'), 'Emulate', true);
+T = add(T, 'fixes', 'Ngene: a full factorial without a number of rows and a nesting ;cond translates (no level counts), also with Emulate', ...
+    strcmp(spX.type, 'full') && ~isfield(spX, 'rows') && ~isfield(spX, 'frequency') && isscalar(spX.reject) && ~isfield(spE, 'frequency'), '');
+ngS = ['design ;alts = bus, tram ;rows = 12 ;eff = (mnl,d) ;cond: if(season = 1 and bus.fare = 30, bus.wait = 5) ;model: U(bus) = b_fare[-0.05] * fare[10,20,30] * season[0,1] ' ...
+    '+ b_wait[-0.1] * wait[5,10] / U(tram) = b_fare * fare * season[season] + b_wait * wait $'];
+spX = dce_ngene(ngS);
+spE = dce_ngene(ngS, 'Emulate', true);
+ngL = ['design ;alts = bus, tram ;rows = 12 ;eff = (mnl,d) ;cond: if(bus.fare = 30, bus.comfort = 1) ;model: U(bus) = b_fare[-0.05] * fare[10,20,30] + b_c[0.2] * comfort[1] ' ...
+    '/ U(tram) = b_fare * fare + b_c * comfort[1] $'];
+spL = dce_ngene(ngL, 'Emulate', true);
+spN = dce_ngene(strrep(strrep(ngX, ';rows = 12', ';rows = 18'), ';model:', ';cond: if(bus.fare > 0, bus.wait > 100) ;model:'), 'Emulate', true);
+okX = true;
+try
+    dd_compile(spE);
+    dd_compile(spL);
+catch
+    okX = false;
+end
+T = add(T, 'fixes', 'Ngene with Emulate: a rule that also names a scenario variable gets a note instead of a MATLAB error, and no level counts that the compiler refuses or that are NaN', ...
+    isequal(spE.reject, spX.reject) && any(contains(spE.notes, 'cannot be evaluated with these attributes alone')) && isequal(spE.frequency, spX.frequency) && okX && ...
+    isequal(fieldnames(spL.frequency), {'fare'}) && isequal(spL.frequency.fare.bus.min(:)', [4 4 4]) && ...
+    ~any(contains(spN.notes, 'NaN')) && ~isfield(spN.frequency.wait, 'bus'), '');
+% ---- simulated data of one respondent or one task per block (39)
+spP = struct('alternatives', {{'a', 'b', 'sq'}}, 'rows', 12, 'blocks', 3);
+spP.attributes = struct('access', [0 1], 'quality', [0 1 2], 'cost', [10 20 30]);
+spP.model.utility = struct('a', 'b_q*quality + b_access*access + b_cost*cost', 'b', 'b_q*quality + b_access*access + b_cost*cost', 'sq', 'asc_sq');
+spP.model.priors = struct('b_q', 0.4, 'b_access', 0.25, 'b_cost', -0.05, 'asc_sq', 0.1);
+VP = [0 1 30 1 2 20; 1 0 10 0 2 30; 1 2 20 0 0 10; 0 2 10 1 1 30; 1 1 30 0 2 10; 0 0 20 1 1 10; 1 2 30 0 1 20; 0 1 10 1 0 20; 0 2 20 1 0 30; 1 0 20 0 1 30; 1 1 10 0 0 20; 0 0 30 1 2 10];
+rP = dce_evaluate(spP, VP, 'Blocks', repmat((1:3)', 4, 1), 'Verbose', 0);
+r1P = dce_evaluate(spP, VP, 'Blocks', (1:12)', 'Verbose', 0);
+okX = true;
+detX = '';
+try
+    sa = dce_simulate(rP, 'Respondents', 3, 'Replications', 2, 'Data', true, 'Verbose', 0);
+    sb = dce_simulate(rP, 'Respondents', 3, 'Replications', 2, 'Verbose', 0);
+    sc = dce_simulate(r1P, 'Respondents', 24, 'Replications', 2, 'Data', true, 'Verbose', 0);
+    da = sa.data;
+    dc = sc.data;
+    okX = height(da) == 3 * 4 * 3 && isequal(unique(da.Respondent)', 1:3) && sum(da.Chosen) == 12 && isequaln(sa.parameters, sb.parameters) && ...
+        all(accumarray(da.Respondent, da.Block, [], @(v) isscalar(unique(v)))) && ...
+        height(dc) == 24 * 1 * 3 && isequal(unique(dc.Task)', 1:12) && sum(dc.Chosen) == 24 && isequal(dc.Block, dc.Task);
+catch errX
+    okX = false;
+    detX = errX.message;
+end
+T = add(T, 'fixes', 'dce_simulate with Data: one respondent in a block, and blocks of one task, give the table of choices (it stopped with a table error)', okX, detX);
+% ---- coefficients that no design can tell apart (1 to 4)
+z = struct('alternatives', {{'car', 'bus'}}, 'rows', 12, 'scenario', {{'season'}});
+z.attributes = struct('time', [20 30 40], 'cost', [2 4 6], 'season', [0 1]);
+z.fixed.car = struct('time', 1e17, 'cost', 2e17);
+z.model.utility = struct('car', 'b_tc*time + b_cc*cost + b_s*season', 'bus', 'b_time*time + b_cost*cost + b_s*season');
+z.model.priors = struct('b_time', -0.04, 'b_cost', -0.2, 'b_s', 0.1, 'b_tc', -1e-18, 'b_cc', -1e-18);
+okX = true;
+msgX = {};
+try
+    msgX = dd_identify(dd_compile(z));
+catch
+    okX = false;
+end
+T = add(T, 'fixes', 'Identification: regressors of the order 1e17 in one dependency next to another dependency do not stop the check (rref leaves an empty row)', ...
+    okX && isscalar(msgX) && contains(msgX{1}, 'b_s has no variation'), '');
+zc = struct('alternatives', {{'car', 'bus', 'train'}}, 'rows', 18);
+zc.attributes = struct('time', [2 20 30 40], 'cost', [3 4 6]);
+zc.altLevels = struct('bus', struct('time', [20 30 40]), 'train', struct('time', [20 30 40]));
+zc.fixed.car = struct('time', 2, 'cost', 3);
+zc.model.utility = struct('car', 'asc_car + b_tc*time + b_cc*cost', 'bus', 'b_time*time + b_cost*cost', 'train', 'asc_train + b_time*time + b_cost*cost');
+zc.model.priors = struct('b_time', -0.04, 'b_cost', -0.2, 'asc_train', 0.1, 'asc_car', 0.2, 'b_tc', -0.03, 'b_cc', -0.2);
+[msgX, stopX] = dd_identify(dd_compile(zc));
+zd = zc;                                        % a level with decimals: exact arithmetic is not possible, so nothing is certified
+zd.attributes.time = [2.5 20 30 40];
+zd.fixed.car.time = 2.5;
+[msgD, stopD] = dd_identify(dd_compile(zd));
+T = add(T, 'fixes', 'Identification: an exact dependency with the weights 3 and -2 is certain too (whole numbers after doubling), one with decimals stays a warning', ...
+    isscalar(stopX) && isscalar(msgX) && contains(stopX{1}, 'asc_car, b_cc cannot be told apart') && contains(stopX{1}, 'b_tc - 0.6667 x b_cc') && ...
+    isempty(stopD) && isscalar(msgD) && contains(msgD{1}, 'may not be identified'), '');
+zu = struct('alternatives', {{'car', 'bus', 'train'}}, 'rows', 18);
+zu.attributes = struct('time', [20 30 40 2e7], 'cost', [2 4 6]);
+zu.altLevels = struct('bus', struct('time', [20 30 40]), 'train', struct('time', [20 30 40]));
+zu.fixed.car = struct('time', 2e7);
+zu.model.utility = struct('car', 'asc_car + b_tc*time + b_cost*cost', 'bus', 'b_time*time + b_cost*cost', 'train', 'asc_train + b_time*time + b_cost*cost');
+zu.model.priors = struct('b_time', -0.04, 'b_cost', -0.2, 'asc_train', 0.1, 'asc_car', 0.2, 'b_tc', -1e-8);
+[msgX, stopX] = dd_identify(dd_compile(zu));
+T = add(T, 'fixes', 'Identification: a level of 20 million does not hide the second coefficient of a dependency (the message named one coefficient and was a warning)', ...
+    isscalar(stopX) && isscalar(msgX) && contains(stopX{1}, 'asc_car, b_tc cannot be told apart') && ~contains(msgX{1}, 'no variation') && ...
+    throws(@() dce_design(zu, 'Verbose', 0), 'dce:search:notIdentified'), '');
+zf = struct('alternatives', {{'a', 'sq'}}, 'rows', 4, 'unique', false);
+zf.attributes = struct('q', [0 1 2]);
+zf.altLevels.a = struct('q', [1 2]);
+zf.fixed.sq = struct('q', 0);
+zf.model.utility = struct('a', 'b_q.dummy*q', 'sq', 'asc_sq');
+zf.model.priors = struct('b_q', [0.3 0.5], 'asc_sq', 0.2);
+[msgX, stopX] = dd_identify(dd_compile(zf));
+T = add(T, 'fixes', 'Identification: feasible tasks that give fewer observations than the model has coefficients are reported (the model was skipped without a word)', ...
+    isempty(stopX) && isscalar(msgX) && contains(msgX{1}, 'cannot be identified by any design') && contains(msgX{1}, '2 feasible choice task(s) give at most 2'), '');
+% ---- panel model without random coefficients (12, 13); probabilities below the smallest number (14, 38)
+spQ = struct('alternatives', {{'a', 'b', 'sq'}}, 'rows', 12, 'blocks', 2);
+spQ.attributes = struct('quality', [0 1 2], 'access', [0 1], 'cost', [10 20 30 40]);
+uQ = 'b_q*quality + b_acc*access + b_cost*cost';
+spQ.model = struct('type', 'rppanel', 'utility', struct('a', uQ, 'b', uQ, 'sq', 'asc_sq'), ...
+    'priors', struct('b_q', 0.5, 'b_acc', 0.4, 'b_cost', -0.03, 'asc_sq', 0.2), 'random', struct('b_q', 'fixed', 'b_acc', 'fixed'));
+VQ = [0 0 20 0 1 40; 1 0 10 1 1 30; 1 0 10 0 0 20; 1 1 40 0 0 40; 2 0 20 1 1 20; 2 0 10 2 1 10; 2 1 40 2 0 30; 1 0 30 2 0 10; 1 0 20 0 1 40; 0 1 30 0 0 10; 1 1 10 2 0 10; 0 0 30 0 1 30];
+bQ = repmat([1; 2], 6, 1);
+spM = spQ;
+spM.model.type = 'mnl';
+spM.model = rmfield(spM.model, 'random');
+rM = dce_evaluate(spM, VQ, 'Blocks', bQ, 'Verbose', 0);
+rE = dce_evaluate(spQ, VQ, 'Blocks', bQ, 'Verbose', 0, 'EvalNoiseReps', 0);
+okX = true;
+detX = '';
+try
+    rS = dce_evaluate(spQ, VQ, 'Blocks', bQ, 'Verbose', 0, 'EvalNoiseReps', 0, 'PanelExactMax', 100, 'EvalPanelRespondents', 20000);
+    detX = sprintf('D-error with simulated sequences %.4f, exact %.4f', rS.models.Derror, rE.models.Derror);
+    okX = abs(rS.models.Derror / rE.models.Derror - 1) < 0.05 && contains(rS.models.method, 'simulated respondents');
+catch errX
+    okX = false;
+    detX = errX.identifier;
+end
+T = add(T, 'fixes', 'Panel model without random coefficients: its sequences can be simulated (it asked for respondents that were there), and it is the multinomial logit', ...
+    okX && relErr(rE.models.information, rM.models.information) < 1e-10, detX);
+T = add(T, 'fixes', 'Panel model without random coefficients: a note says that PanelIntegration has no effect, and the advice does not warn about draws that are not used', ...
+    any(contains(rE.notes, 'without random coefficients')) && strcmp(rE.models.panelIntegration.integration, 'prior') && ...
+    ~any(contains({rE.advice.text}, 'same draws for all choice')) && ~any(contains(rM.notes, 'without random coefficients')), '');
+spU = spQ;                                      % a cost coefficient in the wrong unit: the programmes are never chosen
+spU.model.priors.b_cost = -100;
+spU.model.random = struct('b_q', 'normal(0.4)', 'b_acc', 'normal(0.5)');
+rU = dce_evaluate(spU, VQ, 'Blocks', bQ, 'Verbose', 0, 'EvalNoiseReps', 0, 'PanelIntegration', 'prior', 'EvalRandomDraws', 64);
+rI = dce_evaluate(spU, VQ, 'Blocks', bQ, 'Verbose', 0, 'EvalNoiseReps', 0, 'EvalRandomDraws', 64);
+spR = spM;                                      % the same for a cross-sectional mixed logit: 0/0 in dd_rowinfo
+spR.model.type = 'rp';
+spR.model.random = struct('b_q', 'normal(0.4)');
+spR.model.priors.b_cost = -100;
+rR = dce_evaluate(spR, VQ, 'Blocks', bQ, 'Verbose', 0, 'EvalRandomDraws', 16);
+whyX = @(r) any(contains(r.notes, 'utilities of the alternatives differ by 4000')) && any(contains(r.notes, 'In task ')) && ...
+    any(contains({r.advice(strcmp({r.advice.level}, 'warning')).text}, 'so that one choice is certain there'));
+spH = spQ;
+spH.model.random = struct('b_q', 'normal(0.4)', 'b_acc', 'normal(0.5)');
+rH13 = dce_evaluate(spH, VQ, 'Blocks', bQ, 'Verbose', 0, 'EvalNoiseReps', 0, 'EvalRandomDraws', 64);
+T = add(T, 'fixes', 'A prior that makes choices certain (utilities 4000 apart, probabilities that are no numbers any more): the design is "not identified" with the reason, the size and the task, in a note and in the advice', ...
+    ~rU.models.identified && any(isnan(rU.models.information(:))) && whyX(rU) && ~rI.models.identified && whyX(rI) && ...
+    ~rR.models.identified && any(isnan(rR.models.information(:))) && whyX(rR) && ...
+    rH13.models.identified && ~any(contains(rH13.notes, 'utilities of the alternatives differ')), '');
+% ---- full factorial (15 to 18)
+spF = struct('alternatives', {{'left', 'right'}}, 'type', 'full');
+spF.attributes = struct('quality', [1 2 3], 'price', [10 20 30]);
+spF.model.utility = struct('left', 'b_q*quality + b_p*price', 'right', 'b_q*quality + b_p*price');
+spF.model.priors = struct('b_q', 0.5, 'b_p', -0.05);
+spB = spF;
+spB.blocks = 3;
+rB = dce_full(spB, 'Verbose', 0);
+rN = dce_full(spB, 'Verbose', 0, 'Block', false);
+rD = dce_design(spB, 'Verbose', 0, 'Block', false);
+T = add(T, 'fixes', 'dce_full: spec.blocks is checked before it is used (text stopped MATLAB, 0 and 0.5 meant no blocks), and Block = false leaves the tasks in one block', ...
+    throws(@() dce_full(setfield(spF, 'blocks', 'two'), 'Verbose', 0), 'dce:spec:blocks') && throws(@() dce_full(setfield(spF, 'blocks', 0.5), 'Verbose', 0), 'dce:spec:blocks') && ...
+    throws(@() dce_full(setfield(spF, 'blocks', 0), 'Verbose', 0), 'dce:spec:blocks') && max(dce_full(setfield(spF, 'blocks', 1), 'Verbose', 0).blocks) == 1 && ...
+    max(rB.blocks) == 3 && ~isempty(rB.blocking) && max(rN.blocks) == 1 && isempty(rN.blocking) && max(rD.blocks) == 1 && ...
+    isequal(sortrows(rN.levels), sortrows(rB.levels)), ''); %#ok<SFLD>
+msgX = '';
+try
+    dce_full(spF, 'Verbose', 0, 'Constraints', false, 'Rows', 60, 'MaxRows', 50.5);
+catch errX
+    msgX = errX.message;
+end
+rX = dce_full(spF, 'Verbose', 0, 'Constraints', false, 'Rows', 10);
+msgY = '';
+try
+    dce_full(spF, 'Verbose', 0, 'Constraints', false, 'Rows', 100);
+catch errX
+    msgY = errX.message;
+end
+T = add(T, 'fixes', 'dce_full: the messages fit the case (a fraction above MaxRows, a fraction of the raw factorial, MaxRows that is not whole, Constraints = NaN)', ...
+    contains(msgX, 'The random fraction asked for has 60 choice tasks (limit MaxRows = 50.5)') && ...
+    strcmp(rX.search.construction, 'random fraction of the full factorial: 10 of 81 possible choice tasks (constraints not applied)') && ...
+    contains(msgY, 'the full factorial has only 81 choice tasks') && throws(@() dce_full(spF, 'Verbose', 0, 'Constraints', NaN), 'dce:options:value') && ...
+    dce_full(setfield(spF, 'rows', 4), 'Verbose', 0).rows == 9, msgX); %#ok<SFLD>
+% ---- blocking (22)
+VB = [3 3 60 1 3 50; 3 5 50 1 1 50; 2 3 40 3 3 60; 1 1 60 3 3 40; 1 1 40 2 5 60; 3 1 50 1 5 40; 2 5 50 2 1 60; 1 3 60 3 5 40; 2 5 40 2 1 50; ...
+      1 1 50 2 5 50; 3 5 40 1 1 60; 3 5 50 2 1 50; 2 1 40 3 5 60; 2 3 60 1 3 40; 1 3 40 3 3 50; 3 3 60 1 3 40; 2 1 60 2 5 40; 1 5 50 3 1 60];
+[~, oB] = dce_block(VB, 2, 'Verbose', false);
+gX = cell(1, 4);
+[gX{:}] = ndgrid(1:3, 1:3, 1:2, 1:2);
+[~, oG] = dce_block(cell2mat(cellfun(@(v) v(:), gX, 'UniformOutput', false)), 3, 'Verbose', false, 'Restarts', 20);
+T = add(T, 'fixes', 'dce_block: the table of candidates and the restarts show the Psi of the result (99.9999988 stood next to 100 for the same blocks)', ...
+    oB.Psi == 100 && oB.candidates.Psi(oB.candidates.Chosen) == oB.Psi && max(oB.search.restartPsi) == 100 && ...
+    oG.Psi == 100 && max(oG.search.restartPsi) == 100 && oG.candidates.Psi(oG.candidates.Chosen) == 100 && ~any(oG.search.restartPsi < 100 & oG.search.restartPsi > 99.999), ...
+    sprintf('%.10f %.10f', max(oB.candidates.Psi), max(oG.candidates.Psi)));
+okX = false;
+try
+    dce_block(VB, 2, 'Verbose', false, 'Restarts', 0);
+catch errX
+    okX = strcmp(errX.identifier, 'dce_block:options');
+end
+try
+    dce_block(VB, 2, 'Verbose', false, 'Iterations', 2.5);
+    okX = false;
+catch errX
+    okX = okX && strcmp(errX.identifier, 'dce_block:options');
+end
+T = add(T, 'fixes', 'dce_block: Restarts and Iterations that are no whole numbers are refused with an identifier of dce_block', okX, '');
+% ---- advice (23, 24, 25)
+spA = struct('alternatives', {{'a', 'b', 'sq'}}, 'rows', 12, 'blocks', 2);
+spA.attributes = struct('quality', [0 1 2], 'access', [0 1], 'cost', [0 10 20 30 40]);
+spA.altLevels = struct('a', struct('cost', [10 20 30 40]), 'b', struct('cost', [10 20 30 40]));
+spA.fixed.sq = struct('quality', 0, 'access', 0, 'cost', 0);
+spA.model.utility = struct('a', uQ, 'b', uQ, 'sq', 'asc_sq');
+spA.model.priors = struct('b_q', 0.5, 'b_acc', 0.4, 'b_cost', -0.03, 'asc_sq', 0.2);
+nA = zeros(1, 4);
+vA = {'auto', 'off', "OFF", false};
+for i = 1:4
+    spA.dominance = vA{i};
+    rA = dce_evaluate(spA, VQ, 'Blocks', bQ, 'Verbose', 0);
+    nA(i) = nnz(contains({rA.advice.text}, 'a designed alternative and sq are identical or'));
+end
+T = add(T, 'fixes', 'Advice: dominance = ''off'' counts as false (the remark on tasks no better than the status quo is for the default only)', isequal(nA, [1 0 0 0]), mat2str(nA));
+T = add(T, 'fixes', 'Shares in messages: one that is not exactly 0 or 100 per cent is never printed as such', ...
+    isequal({dd_pct(0), dd_pct(1), dd_pct(0.42), dd_pct(0.00175), dd_pct(1 - 0.00175), dd_pct(1e-5), dd_pct(1 - 1e-5), dd_pct(0.0004, 1), dd_pct(1e-6, 1), dd_pct(0.99996, 1), dd_pct(0.5, 1)}, ...
+    {'0%', '100%', '42%', '0.2%', '99.8%', 'under 0.1%', 'over 99.9%', '0.04%', 'under 0.01%', 'over 99.99%', '50.0%'}), '');
+spS = struct('alternatives', {{'a', 'b'}}, 'rows', 12, 'balance', 'none');
+spS.attributes = struct('x1', 0:5, 'x2', 0:5, 'x3', 0:5, 'x4', 0:5);
+spS.model.utility = struct('a', 'bx1*x1 + bx2*x2 + bx3*x3 + bx4*x4', 'b', 'bx1*x1 + bx2*x2 + bx3*x3 + bx4*x4');
+spS.model.priors = struct('bx1', -0.1, 'bx2', 0.2, 'bx3', -0.3, 'bx4', 0.1);
+spS.reject = {'a.x1 ~= b.x2', 'a.x3 < 3', 'b.x4 > 1 | a.x4 > 1', 'a.x2 > 0 & b.x1 > 0'};
+adS = dd_advice(dd_compile(spS));
+rateS = cell(1, 12);
+for i = 1:12
+    ai = dd_advice(dd_compile(spS));
+    rateS{i} = regexp(ai(1).text, 'at about (.*?) per second', 'tokens', 'once');
+    rateS{i} = rateS{i}{1};
+end
+T = add(T, 'fixes', 'Advice: 2939 feasible tasks of 1.7 million are 0.2%, not 0%, and the constraints exclude 99.8%, not 100%', ...
+    contains(adS(1).text, '2939 of them feasible (0.2%)') && any(contains({adS.text}, 'The constraints exclude 99.8% of all possible choice tasks')), '');
+T = add(T, 'fixes', 'Advice: the measured speed behind the time of an exhaustive search is the fastest of several timings (twelve calls give one figure, or two neighbouring ones)', ...
+    numel(unique(rateS)) <= 2, strjoin(unique(rateS), ', '));
+% ---- report, export, evaluation (27, 28, 29)
+spO = struct('alternatives', {{'alt1', 'alt2'}}, 'rows', 8, 'type', 'orthogonal');
+spO.attributes = struct('range', [100 200], 'price', [10 20], 'charge', [1 2]);
+spO.model.utility = struct('alt1', 'b1*range + b2*price + b3*charge', 'alt2', 'b1*range + b2*price + b3*charge');
+spO.model.priors = struct('b1', 0.01, 'b2', -0.05, 'b3', 0.2);
+rO = dce_design(spO, 'Verbose', 0);
+lineO = regexp(dce_report(rO), 'Largest correlation[^\n]*', 'match', 'once');
+lineP = regexp(dce_report(rP), 'Largest correlation[^\n]*\((.*?), (.*?)\)', 'tokens', 'once');
+T = add(T, 'fixes', 'Report: with all correlations zero the line does not name one column twice', ...
+    strcmp(lineO, 'Largest correlation between design columns: 0.00 (no two columns are correlated)') && numel(lineP) == 2 && ~strcmp(lineP{1}, lineP{2}), lineO);
+rX = rP;
+rX.models(1).tRatio(1) = Inf;
+rX.models(1).Sestimate(2) = -Inf;
+rX.probabilities(1, 1) = Inf;
+fX = dce_export(rX, fullfile(tmp, 'fixes'), 'Name', 'inf', 'Formats', {'xlsx'}, 'Verbose', false);
+fP = dce_export(rP, fullfile(tmp, 'fixes'), 'Name', 'fine', 'Formats', {'xlsx', 'csv'}, 'Verbose', false);
+MX = readtable(fX.xlsx, 'Sheet', 'Models');
+PX = readtable(fX.xlsx, 'Sheet', 'Probabilities');
+NX = readcell(fX.xlsx, 'Sheet', 'Notes');
+NP = readcell(fP.xlsx, 'Sheet', 'Notes');
+T = add(T, 'fixes', 'Export: an infinite number on any sheet of the workbook is an empty cell with a note (writetable stores 65535 for Inf and -Inf)', ...
+    isnan(MX.t_N1(1)) && isnan(MX.N_for_t196(2)) && isnan(PX.P_a(1)) && ~any(MX{:, vartype('numeric')} == 65535, 'all') && ...
+    contains(NX{end}, 'Models.t_N1, Models.N_for_t196, Probabilities.P_a') && size(NX, 1) == size(NP, 1) + 1 && ~any(contains(NP(:, 1), 'Infinite')), NX{end});
+spE = rmfield(spP, 'blocks');
+rA = dce_evaluate(spE, VP, 'Verbose', 0);
+fA = dce_export(rA, fullfile(tmp, 'fixes'), 'Name', 'oneblock', 'Formats', {'csv'}, 'Verbose', false);
+rB = dce_evaluate(spE, fA.design, 'Verbose', 0);
+rC = dce_evaluate(spP, fP.design, 'Verbose', 0);
+T = add(T, 'fixes', 'dce_evaluate: an exported design without blocks, evaluated again from its file, keeps the specification and its hash (the Block column of ones added blocks = 1)', ...
+    strcmp(rA.specHash, rB.specHash) && ~isfield(rB.spec, 'blocks') && rB.models.Derror == rA.models.Derror && strcmp(rC.specHash, rP.specHash) && rC.spec.blocks == 3, ...
+    [rA.specHash ' ' rB.specHash]);
+% ---- starts that cannot be built (37); exhaustive search and MaxTime
+spI = struct('alternatives', {{'a', 'sq'}}, 'rows', 4, 'dominance', false);
+spI.attributes = struct('x', [0 1], 'y', [0 1]);
+spI.fixed.sq = struct('x', 0, 'y', 0);
+spI.model.utility = struct('a', 'b_x*x + b_y*y', 'sq', 'asc_sq');
+spI.model.priors = struct('b_x', 0.4, 'b_y', -0.3, 'asc_sq', 0.1);
+spI.frequency = struct('x', struct('exact', [3 1]), 'y', struct('exact', [3 1]));
+msgX = '';
+try
+    dd_precheck(dd_compile(spI), false);
+catch errX
+    msgX = [errX.identifier ' ' errX.message];
+end
+spJ = spI;                                      % counts 3 and 1 allowed as a maximum of 3: three distinct tasks at most
+spJ.frequency = struct('x', struct('min', [1 1], 'max', [3 1]), 'y', struct('min', [0 0], 'max', [4 4]));
+msgY = '';
+try
+    dd_precheck(dd_compile(spJ), false);
+catch errX
+    msgY = [errX.identifier ' ' errX.message];
+end
+spK = spI;
+spK.frequency = struct('x', struct('exact', [2 2]), 'y', struct('exact', [2 2]));
+spL = struct('alternatives', {{'a', 'b'}}, 'rows', 6, 'dominance', false);       % too many tasks to list: the message of the starts
+spL.attributes = struct('x', 1:6, 'y', 1:6, 'z', 1:6, 'w', 1:6);
+spL.model.utility = struct('a', 'bx*x + by*y + bz*z + bw*w', 'b', 'bx*x + by*y + bz*z + bw*w');
+spL.model.priors = struct('bx', 0.1, 'by', 0.1, 'bz', -0.1, 'bw', -0.1);
+fqL = struct('exact', [6 0 0 0 0 0]);
+spL.frequency = struct('x', fqL, 'y', fqL, 'z', fqL, 'w', fqL);
+msgL = '';
+try
+    dd_initial(dd_compile(spL), RandStream('mt19937ar', 'Seed', 1));
+catch errX
+    msgL = [errX.identifier ' ' errX.message];
+end
+T = add(T, 'fixes', 'Level frequencies that force a repeated task are named as the cause, with what to change (the message read "100.0% are feasible (excluded by: )")', ...
+    startsWith(msgX, 'dce:search:infeasible') && contains(msgX, 'force a repeated choice task: level 0 of a.x must appear at least 3 times, but only 2 feasible') && ...
+    contains(msgX, 'spec.unique = false') && startsWith(msgY, 'dce:search:infeasible') && contains(msgY, 'at most 3 distinct feasible choice tasks fit') && ...
+    ~dd_precheck(dd_compile(spK), false) && isequal(size(dd_initial(dd_compile(spK), RandStream('mt19937ar', 'Seed', 1))), [4 2]) && ...
+    startsWith(msgL, 'dce:search:infeasible') && contains(msgL, 'without repeating a choice task') && ~contains(msgL, '(excluded by: )'), msgX);
+spT = struct('alternatives', {{'a', 'b'}}, 'rows', 3, 'balance', 'none');
+spT.attributes = struct('x', [0 1], 'y', [0 1 2]);
+spT.model.utility = struct('a', 'bx*x + by*y', 'b', 'bx*x + by*y');
+spT.model.priors = struct('bx', 0.3, 'by', -0.2);
+rT = dce_design(spT, 'Verbose', 0, 'Method', 'exhaustive');
+okX = true;
+try
+    rU13 = dce_design(spT, 'Verbose', 0, 'Method', 'exhaustive', 'MaxTime', 1e-6);
+    okX = isequal(rU13.levels, rT.levels);
+catch
+    okX = false;
+end
+T = add(T, 'fixes', 'Exhaustive search: a time limit that passes while the last designs are evaluated is no error (every design was evaluated)', okX, '');
+% ---- command line: options of the simulation (40)
+spFile = fullfile(tmp, 'fixes', 'cli_spec.json');
+fid = fopen(spFile, 'w');
+fprintf(fid, '%s', jsonencode(setfield(spP, 'name', 'clifix'))); %#ok<SFLD>
+fclose(fid);
+spW = spP;
+spW.model.priors.b_cost = -0.08;
+trFile = fullfile(tmp, 'fixes', 'cli_truth.json');
+fid = fopen(trFile, 'w');
+fprintf(fid, '%s', jsonencode(spW));
+fclose(fid);
+m1X = setfield(spP.model, 'name', 'first'); %#ok<SFLD>
+m2X = setfield(spW.model, 'name', 'second'); %#ok<SFLD>
+twFile = fullfile(tmp, 'fixes', 'cli_two.json');
+fid = fopen(twFile, 'w');
+fprintf(fid, '%s', jsonencode(setfield(rmfield(setfield(spP, 'name', 'clitwo'), 'model'), 'models', {m1X, m2X}))); %#ok<SFLD>
+fclose(fid);
+qX = {'Restarts', 1, 'Kicks', 0, 'Simulate', true, 'Respondents', 60, 'Replications', 10};
+txt = evalc(['c1 = dce_cli(spFile, fullfile(tmp, ''fixes'', ''c1''), qX{:}, ''Seed'', 7, ''Truth'', trFile, ''Data'', true); ' ...
+    'c2 = dce_cli(twFile, fullfile(tmp, ''fixes'', ''c2''), qX{:}, ''Model'', ''second''); ' ...
+    'c3 = dce_cli(twFile, fullfile(tmp, ''fixes'', ''c3''), qX{:}, ''SimModel'', 2);']);
+sD = dce_simulate(dce_evaluate(spFile, c1.files.design, 'Verbose', 0), 'Truth', trFile, 'Seed', 7, 'Respondents', 60, 'Replications', 10, 'Data', true, 'Verbose', 0);
+dC = readtable(c1.files.simulated);
+T = add(T, 'fixes', 'dce_cli: Truth, Data and Model reach the simulation, and Seed is also its seed (the simulation always ran with seed 1, the first model and the priors as truth)', ...
+    c1.seed == 7 && c1.simulation.seed == 7 && isequal([c1.simulation.parameters.Truth], [0.4 0.25 -0.08 0.1]) && ...
+    max(abs([c1.simulation.parameters.MeanEstimate]' - sD.parameters.MeanEstimate)) < 1e-12 && height(dC) == height(sD.data) && isequal(dC.Chosen, sD.data.Chosen) && ...
+    contains(txt, 'Simulated choices saved to: ') && strcmp(c2.simulation.model, 'second') && strcmp(c3.simulation.model, 'second') && c2.simulation.seed == 1, '');
+fclose(fopen(fullfile(tmp, 'fixes', 'c1', 'other_simulated.csv'), 'w'));
+txt = evalc(['e1 = throws(@() dce_cli(spFile, fullfile(tmp, ''fixes'', ''e1''), ''Restarts'', 1, ''Kicks'', 0, ''Model'', 1), ''dce:options:value''); ' ...
+    'e2 = throws(@() dce_cli(spFile, fullfile(tmp, ''fixes'', ''e2''), ''Restarts'', 1, ''Kicks'', 0, ''Truth'', trFile), ''dce:options:value''); ' ...
+    'e3 = throws(@() dce_cli(twFile, fullfile(tmp, ''fixes'', ''e3''), qX{:}, ''Model'', 1, ''SimModel'', 2), ''dce:options:value''); ' ...
+    'e4 = throws(@() dce_cli(spFile, fullfile(tmp, ''fixes'', ''e4''), qX{:}, ''Data'', ''yes''), ''dce:options:value''); ' ...
+    'e5 = throws(@() dce_cli(spFile, fullfile(tmp, ''fixes'', ''c1''), qX{:}, ''Name'', ''other'', ''Data'', true), ''dce:export:exists'');']); %#ok<NASGU>
+T = add(T, 'fixes', 'dce_cli: Model without an update or a simulation, options of the simulation without Simulate, Model next to SimModel, Data that is no true or false, and an existing file of choices are errors', ...
+    e1 && e2 && e3 && e4 && e5, '');
+% ---- orthogonal designs (45 to 48)
+spO = struct('alternatives', {{'left', 'right'}}, 'rows', 12);
+spO.attributes = struct('quality', [1 2 3], 'price', [10 20 30], 'extra', [0 1]);
+uO = 'b_q*quality + b_p*price + b_e*extra';
+spO.model.utility = struct('left', uO, 'right', uO);
+spO.model.priors = struct('b_q', 0.5, 'b_p', -0.05, 'b_e', 0.2);
+okX = true;
+for v = {-5, 0, 1, 12.5, NaN, Inf, 'x', [12 24]}
+    okX = okX && throws(@() dce_orthogonal(setfield(spO, 'rows', v{1}), 'Verbose', 0), 'dce:spec:rows'); %#ok<SFLD>
+end
+for v = {0, 0.5, NaN, 'two', [2 3], 2.5}
+    okX = okX && throws(@() dce_orthogonal(setfield(spO, 'blocks', v{1}), 'Verbose', 0), 'dce:spec:blocks'); %#ok<SFLD>
+end
+rO1 = dce_orthogonal(setfield(spO, 'blocks', 2), 'Verbose', 0); %#ok<SFLD>
+rO2 = dce_orthogonal(setfield(spO, 'blocks', 2), 'Verbose', 0, 'Block', false); %#ok<SFLD>
+T = add(T, 'fixes', 'dce_orthogonal: rows and blocks of the specification are checked before they are used, and Block = false leaves the tasks in one block', ...
+    okX && max(rO1.blocks) == 2 && max(rO2.blocks) == 1 && isempty(rO2.blocking) && rO2.search.orthogonal && ~rO2.search.blockInArray, '');
+T = add(T, 'fixes', 'dce_orthogonal: Tries, Orders and MaxRows without an end are refused', ...
+    throws(@() dce_orthogonal(spO, 'Verbose', 0, 'Tries', Inf), 'dce:options:value') && throws(@() dce_orthogonal(spO, 'Verbose', 0, 'Type', 'sequential', 'Orders', Inf), 'dce:options:value') && ...
+    throws(@() dce_orthogonal(spO, 'Verbose', 0, 'MaxRows', Inf), 'dce:options:value'), '');
+spQ2 = spO;                                     % the second alternative has another number of levels: no sequential design
+spQ2.altLevels.right = struct('quality', [1 2]);
+spQ2.type = 'orthogonal-sequential';
+sqFile = fullfile(tmp, 'fixes', 'cli_seq.json');
+fid = fopen(sqFile, 'w');
+fprintf(fid, '%s', jsonencode(spQ2));
+fclose(fid);
+txt = evalc('eC = throws(@() dce_cli(sqFile, '''', ''Check'', true), ''dce:orthogonal:type'');');
+T = add(T, 'fixes', 'Check mode: a sequential orthogonal design that the construction refuses is refused by dce_check too, with the same error', ...
+    throws(@() dce_check(spQ2), 'dce:orthogonal:type') && throws(@() dce_design(spQ2, 'Verbose', 0), 'dce:orthogonal:type') && ...
+    isstruct(dce_check(setfield(spQ2, 'type', 'orthogonal'))) && isstruct(dce_check(setfield(spO, 'type', 'orthogonal-sequential'))) && eC && ...
+    contains(txt, '"ok":false') && contains(txt, 'dce:orthogonal:type'), ''); %#ok<SFLD>
+spR2 = spO;
+spR2.model.type = 'rp';
+spR2.model.random = struct('b_q', 'normal(0.3)');
+rO3 = dce_orthogonal(spR2, 'Verbose', 0, 'Type', 'sequential', 'Orders', 5, 'EvalRandomDraws', 32);
+rO4 = dce_orthogonal(spO, 'Verbose', 0, 'Type', 'sequential', 'Orders', 5);
+spN8 = struct('alternatives', {{'left', 'right'}}, 'rows', 5);          % eight columns of 3 levels: no orthogonal array of 9 rows
+spN8.attributes = struct('q1', [1 2 3], 'q2', [1 2 3], 'q3', [1 2 3], 'q4', [1 2 3]);
+spN8.model.utility = struct('left', 'b1*q1 + b2*q2 + b3*q3 + b4*q4', 'right', 'b1*q1 + b2*q2 + b3*q3 + b4*q4');
+spN8.model.priors = struct('b1', 0.1, 'b2', 0.2, 'b3', -0.1, 'b4', -0.2);
+rO5 = dce_orthogonal(spN8, 'Verbose', 0, 'MaxRows', 9, 'Tries', 1);
+T = add(T, 'fixes', 'dce_orthogonal: notes say that a first model other than a multinomial logit ranks the row orders by the constraints only, and that another Seed can find an array that was missed', ...
+    any(contains(rO3.notes, 'is not a multinomial logit, so the row order was chosen only for the fewest tasks')) && ~any(contains(rO4.notes, 'is not a multinomial logit')) && ...
+    ~rO5.search.orthogonal && any(contains(rO5.notes, 'More ''Tries'', another ''Seed'' or a larger ''MaxRows'' may find one')), '');
+% ---- reader of .ngd files (50 to 52), and line ends of a script
+ngdX = fullfile(tmp, 'fixes', 'mark.ngd');
+fid = fopen(ngdX, 'w');
+fwrite(fid, [239 187 191 double(sprintf('Design\tx\r\n1\t5\r\n2\t6\r\n'))]);
+fclose(fid);
+dX = dce_readngd(ngdX);
+d2X = dce_readngd(ngdX, int8(2));
+T = add(T, 'fixes', 'dce_readngd: a byte order mark at the start of the file does not hide the column Design (two designs were read as one)', ...
+    isequal(size(dX), [1 1]) && isequal(dX.Properties.VariableNames, {'x'}) && dX.x == 5 && d2X.x == 6, '');
+oneX = fullfile(tmp, 'fixes', 'one.ngd');
+fid = fopen(oneX, 'w');
+fprintf(fid, 'x\ty\n1\t2\n3\t4\n');
+fclose(fid);
+msgX = '';
+try
+    dce_readngd(ngdX, 3);
+catch errX
+    msgX = [errX.identifier ' ' errX.message];
+end
+okX = startsWith(msgX, 'dce:ngd:design') && contains(msgX, 'holds 2 design(s), numbered 1, 2 in its column Design') && contains(msgX, '3 was requested') && height(dce_readngd(oneX, 1)) == 2;
+for v = {0, -1, 1.5, NaN, '2', [1 2]}
+    okX = okX && throws(@() dce_readngd(ngdX, v{1}), 'dce:ngd:design');
+end
+T = add(T, 'fixes', 'dce_readngd: the number of the design is checked, also for a file without the column Design, and the error says which designs the file holds', ...
+    okX && throws(@() dce_readngd(oneX, 2), 'dce:ngd:design'), msgX);
+dupX = fullfile(tmp, 'fixes', 'dup.ngd');
+fid = fopen(dupX, 'w');
+fprintf(fid, 'x\tx\n1\t2\n3\t4\n');
+fclose(fid);
+rowX = fullfile(tmp, 'fixes', 'row.ngd');
+fid = fopen(rowX, 'w');
+fprintf(fid, 'Row\ty\n1\t2\n3\t4\n');
+fclose(fid);
+crX = fullfile(tmp, 'fixes', 'cr.ngd');
+ngC = sprintf('design\n;alts = bus, tram ? two alternatives\n;rows = 12\n;eff = (mnl,d)\n;model:\nU(bus) = b_fare[-0.05] * fare[10,20,30] + b_wait[-0.1] * wait[5,10] /\nU(tram) = b_fare * fare + b_wait * wait $');
+fid = fopen(crX, 'w');
+fwrite(fid, strrep([sprintf('Design\tx\n1\t5\n1\t7\n||||\n') ngC newline], newline, char(13)));
+fclose(fid);
+[dC, scC] = dce_readngd(crX);
+T = add(T, 'fixes', 'dce_readngd: a column name twice or a name that a table cannot have is an error of the reader; line ends of CR alone are line ends (in an Ngene script too)', ...
+    throws(@() dce_readngd(dupX), 'dce:ngd:format') && throws(@() dce_readngd(rowX), 'dce:ngd:format') && isequal(dC.x, [5; 7]) && startsWith(scC, 'design') && ...
+    isequal(dce_ngene(strrep(ngC, newline, char(13))), dce_ngene(ngC)) && isequal(dce_ngene(strrep(ngC, newline, char([13 10]))), dce_ngene(ngC)) && ...
+    isequal(rmfield(dce_ngene(crX), 'name'), rmfield(dce_ngene(ngC), 'name')), '');
 
 
 % ======================= end of the feature sections =============================================

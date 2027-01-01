@@ -41,10 +41,16 @@ function summary = dce_cli(specFile, outFolder, varargin)
 %
 %   DCE_CLI(..., 'Simulate', true) also simulates the survey with dce_simulate
 %   (options 'Respondents', 'Replications', 'Cost', 'Estimate', 'Draws',
-%   'StartValues') and puts the result under simulation: which model was
-%   estimated ('mnl', or 'mxl' with 'Estimate', 'mxl': the mixed logit of the
-%   specification itself), for every parameter the bias, standard error and
-%   power, and with 'Cost' the willingness to pay.
+%   'StartValues', 'Truth', 'Data' and 'Model') and puts the result under
+%   simulation: which model was estimated ('mnl', or 'mxl' with 'Estimate',
+%   'mxl': the mixed logit of the specification itself), for every parameter
+%   the bias, standard error and power, and with 'Cost' the willingness to
+%   pay. 'Truth' is the file of a second specification whose priors are the
+%   true values. 'Data', true writes the choices of the first replication to
+%   <name>_simulated.csv (files.simulated). 'Model' (name or number) is the
+%   model that generates the choices; together with 'Update' it is the model
+%   of the update, and the model of the simulation is then 'SimModel'. A
+%   'Seed' given in the call is the seed of the design and of the simulation.
 %
 %   DCE_CLI(specFile, '', 'Check', true) only checks the specification (see
 %   dce_check) and writes nothing. DCE_RESULT then holds how the specification
@@ -68,6 +74,10 @@ try
     simulate = false;
     simArgs = {};
     simPar = {};
+    simSeed = {};
+    simModel = {};
+    simData = false;
+    modelArg = {};
     checkOnly = false;
     exportArgs = {};
     updFile = [];
@@ -89,7 +99,13 @@ try
                     error('dce:options:value', 'Option Update needs the file with the estimates of the pilot; it is empty.');
                 end
                 keep([i i + 1]) = false;
-            case {'model', 'priors', 'semultiplier', 'correlated', 'map', 'partial', 'maxeffect', 'field', 'search'}
+            case 'model'
+                modelArg = varargin(i:i + 1);       % of the update, or of the simulation when there is no update (decided below)
+                keep([i i + 1]) = false;
+            case 'simmodel'
+                simModel = {'Model', varargin{i + 1}};
+                keep([i i + 1]) = false;
+            case {'priors', 'semultiplier', 'correlated', 'map', 'partial', 'maxeffect', 'field', 'search'}
                 updArgs = [updArgs varargin(i:i + 1)]; %#ok<AGROW>
                 keep([i i + 1]) = false;
             case 'check'
@@ -106,11 +122,21 @@ try
                 end
                 simulate = logical(simulate);
                 keep([i i + 1]) = false;
-            case {'respondents', 'replications', 'cost', 'estimate', 'draws', 'startvalues'}
+            case {'respondents', 'replications', 'cost', 'estimate', 'draws', 'startvalues', 'truth'}
                 simArgs = [simArgs varargin(i:i + 1)]; %#ok<AGROW>
+                keep([i i + 1]) = false;
+            case 'data'
+                simData = varargin{i + 1};
+                if ~((islogical(simData) || isnumeric(simData)) && isscalar(simData))
+                    error('dce:options:value', 'Option Data must be true or false.');
+                end
+                simData = logical(simData);
+                simArgs = [simArgs {'Data', simData}]; %#ok<AGROW>
                 keep([i i + 1]) = false;
             case 'parallel'
                 simPar = varargin(i:i + 1);      % for the search and for the simulation
+            case 'seed'
+                simSeed = varargin(i:i + 1);     % for the design and for the simulation
             case {'name', 'overwrite'}
                 exportArgs = [exportArgs varargin(i:i + 1)]; %#ok<AGROW>
                 given.(lower(char(varargin{i}))) = varargin{i + 1};
@@ -122,8 +148,22 @@ try
         error('dce:options:value', 'Option Overwrite must be true or false.');
     end
     spec = dd_readspec(specFile);
-    if ~simulate && ~isempty(simArgs)
-        error('dce:options:value', 'Respondents, Replications, Cost, Estimate, Draws and StartValues require Simulate=true.');
+    if ~isempty(modelArg)
+        % Model names the model of the update; without an update it names the model of the simulation
+        if ~isempty(updFile)
+            updArgs = [updArgs modelArg];
+        elseif simulate && isempty(simModel)
+            simModel = modelArg;
+        elseif simulate
+            error('dce:options:value', ['Model and SimModel both name the model of the simulation: give one of them. (Together with ''Update'', ' ...
+                'Model is the model of the update and SimModel the model of the simulation.)']);
+        else
+            error('dce:options:value', ['Option Model needs ''Update'' with the file of the estimates (it then names the model of the update) ' ...
+                'or ''Simulate'', true (it then names the model that generates the choices).']);
+        end
+    end
+    if ~simulate && (~isempty(simArgs) || ~isempty(simModel))
+        error('dce:options:value', 'Respondents, Replications, Cost, Estimate, Draws, StartValues, Truth, Data and SimModel require Simulate=true.');
     end
     if isempty(updFile) && ~isempty(updArgs)
         error('dce:options:value', 'Option %s belongs to an update after a pilot: it requires ''Update'' with the file of the estimates.', char(updArgs{1}));
@@ -164,6 +204,14 @@ try
         end
         dd_checkfree(dd_fullpath(outFolder), stem, {'csv', 'xlsx', 'json', 'mat', 'txt'});
     end
+    simFile = '';
+    if simulate && simData
+        % the simulated choices: one more file, looked for before the search as well
+        simFile = fullfile(dd_fullpath(outFolder), [fileStem(given.name, spec) '_simulated.csv']);
+        if isfile(simFile) && ~given.overwrite
+            error('dce:export:exists', '%s already exists. Choose another Name or folder, or set Overwrite to true.', simFile);
+        end
+    end
     up = [];
     if ~isempty(updFile)
         % update after a pilot: two more files, looked for before the search as well
@@ -187,7 +235,12 @@ try
         r = dce_evaluate(spec, evalFile, 'Verbose', 0, args{:});
     end
     if simulate
-        sim = dce_simulate(r, simArgs{:}, simPar{:}, 'Verbose', 0);
+        sim = dce_simulate(r, simArgs{:}, simModel{:}, simSeed{:}, simPar{:}, 'Verbose', 0);
+        if ~isempty(simFile)
+            if ~isfolder(dd_fullpath(outFolder)), mkdir(dd_fullpath(outFolder)); end
+            writetable(sim.data, simFile);
+            dd_saved('Simulated choices', simFile);
+        end
     end
     if ~isempty(up)
         if ~isfolder(dd_fullpath(outFolder)), mkdir(dd_fullpath(outFolder)); end
@@ -203,6 +256,9 @@ try
     if ~isempty(up)
         files.spec = extra.spec;
         files.update = extra.update;
+    end
+    if ~isempty(simFile)
+        files.simulated = simFile;
     end
     summary = struct('ok', true, 'name', r.name, 'rows', r.rows, 'blocks', max(r.blocks), ...
         'criterion', r.criterion, 'objective', r.objective, ...

@@ -96,7 +96,13 @@ if ~isempty(blocks)
         dd_err('design:blocks', 'Blocks must have one entry per row of the design (%d).', S);
     end
     [~, ~, blocks] = unique(blocks);
-    spec.blocks = max(blocks);
+    if max(blocks) > 1
+        spec.blocks = max(blocks);
+    elseif isfield(spec, 'blocks') && ~isequal(spec.blocks, 1)
+        % one block is no blocking: the specification stays what it is without block labels
+        % (a Block column of ones, as in an exported design, must not change the specification and its hash)
+        spec = rmfield(spec, 'blocks');
+    end
     sizes = accumarray(blocks, 1);
 elseif isfield(spec, 'blocks')
     spec = rmfield(spec, 'blocks');
