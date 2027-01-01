@@ -73,6 +73,10 @@ for m = 1:numel(result.models)
                 txt = add('%s; at the prior means %.2g%% (%.2g%% to %.2g%%)', txt, 100 * pg.seFixed, 100 * pg.seFixedInterval(1), 100 * pg.seFixedInterval(2));
             end
             L{end + 1} = txt;
+        elseif ~isempty(pg) && isfield(pg, 'repetitions') && ~isempty(pg.repetitions) && any(~isfinite(pg.repetitions.criterion))
+            % a repetition failed: no figure is better than one computed from the repetitions that did not
+            L{end + 1} = add('  Simulation noise: not given, because %d of the %d evaluations of the %s-error with independent draws are not finite (see the advice)', ...
+                nnz(~isfinite(pg.repetitions.criterion)), numel(pg.repetitions.criterion), upper(r.criterionName));
         end
     end
     if ~r.identified

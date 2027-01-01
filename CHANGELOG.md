@@ -240,8 +240,9 @@ New:
   above 1% the advice warns and says what to do. The reported values stay those of `Seed`.
   When a repetition is not finite (with its draws the design does not identify the model)
   there is no figure: `se` and its interval are `NaN`, `simulationSE` is empty,
-  `simulationSEEvaluations` and `repetitions` say how many evaluations were made, and the
-  advice has a warning. The figure is not computed from the other repetitions, which
+  `simulationSEEvaluations` and `repetitions` say how many evaluations were made, the
+  advice has a warning and the report the line "Simulation noise: not given". The figure
+  is not computed from the other repetitions, which
   would make the criterion look exact (for the values 1, 1 and Inf it would be 0).
   What it is worth: with the default of two repetitions the figure is rough (it is below
   half the true value in about one run of five). Checked against the standard deviation of
