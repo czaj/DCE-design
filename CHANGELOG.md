@@ -26,8 +26,8 @@ confirmed in MATLAB are corrected in the entries below: those of features that a
   (60 with a panel model and 24 with Bayesian priors or `rp` models, as before).
   `dce_design` then finds other, as a rule slightly better designs and takes about three
   times as long; `'Kicks', 240` gives the earlier number of rounds.
-  Measured with fixed numbers of rounds, and with the time each took (not with equal time
-  budgets: what a method reaches within a given number of seconds was not measured): 122
+  Measured twice: with fixed numbers of rounds and the time each took, and with the same
+  seconds for every method (below). The first measurement: 122
   pairs of design and seed on one Linux computer, for each pair the default run first and
   the other variants after it in the same process in random order, against 240 rounds,
   with the default repeated among the variants for the multinomial-logit designs. 480 rounds
@@ -45,9 +45,24 @@ confirmed in MATLAB are corrected in the entries below: those of features that a
   with twice and four times the rounds was at least as good for its time on the 16 other
   designs (-0.44% at 2.2 times the time and -0.67% at 3.6 times, against -0.15% at 1.9
   times and -0.46% at 3.4 times) and about equal on the five (-0.17% at 2.0 times and
-  -0.32% at 3.7 times, against -0.16% at 1.8 times and -0.27% at 3.3 times); it is not the
-  default, because the decision taken was between 480 and 960 rounds of the halving
-  schedule.
+  -0.32% at 3.7 times, against -0.16% at 1.8 times and -0.27% at 3.3 times).
+  The second measurement gave every method the same seconds: 73 pairs of design and seed
+  (the 21 multinomial-logit designs; five seeds for five of them, three for the others) on
+  the same computer, for each pair in one process the halving schedule with 240, 480 and
+  960 rounds run to its end, then in random order the other methods with `MaxTime` set so
+  that they ended when the run with 480 rounds, or with 960, had ended. 960 rounds were
+  again better than 480 (-0.25% for 1.8 times the seconds; better for 14 of the 21
+  designs, worse for 2; Wilcoxon signed-rank test over the designs, p = 0.001). Given the
+  same seconds and the same number of rounds, neither the adaptive schedule (+0.02% and
+  +0.00%; p = 0.35 and 0.46) nor 48 starts (+0.01% and -0.01%; p = 0.80 and 0.70) differed
+  from the halving schedule, and a plan twice as long cut half way by the clock was not
+  better (+0.04%, p = 0.08, and +0.09%, p = 0.32). Run to its end, the adaptive schedule
+  with 480 rounds took 1.07 times the seconds of the halving schedule with 480 rounds and
+  0.58 of those with 960; its criterion was 0.21% lower than the first (p = 0.048; most of
+  it from two designs) and 0.05% higher than the second (p = 0.067). The default stays the
+  halving schedule with 960 rounds, which gave the lowest criterion of the plans measured;
+  `'Schedule', 'adaptive', 'Kicks', 480` gives most of that gain in about 60% of the time.
+  Details in the README, section Search.
   In the comparison with Ngene (README) the seven multinomial-logit designs with fixed
   priors took 1.8 to 3.4 times as long as with 0.4.0 (23 to 362 seconds against 12 to 115,
   seed 1; over the 21 runs of the three seeds 1.8 to 6.0 times, median 2.9, on a computer
