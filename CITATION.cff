@@ -6,8 +6,8 @@ abstract: "Efficient (D-, A-, C- and S-error; multinomial logit, cross-sectional
 authors:
   - family-names: Czajkowski
     given-names: Mikołaj
-version: 0.6.0
-date-released: "2027-01-01"
+version: 0.6.1
+date-released: "2027-01-02"
 url: "https://github.com/czaj/DCE-design"
 doi: 10.5281/zenodo.25133465
 repository-code: "https://github.com/czaj/DCE-design"

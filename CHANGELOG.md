@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.1 (not released)
+## 0.6.1 (2027-01-02)
 
 Results that change for the same specification and seed: the designs for an Ngene script
 that puts a star on an alternative whose utility has no attribute (one of the 248 scripts
