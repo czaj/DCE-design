@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.6.1 (not released)
+
+Results that change for the same specification and seed: the designs for an Ngene script
+that puts a star on an alternative whose utility has no attribute (one of the 248 scripts
+of our archive). Nothing else: the values reported for a given design, and the designs
+for every specification that is not such a script, are those of 0.6.0.
+
+Fixed:
+
+- **Ngene scripts: a star on an alternative without attributes.** For
+  `;alts = sq*, a*, b*` with `U(sq) = c0` the translator put the status quo into the
+  `dominance` list. Since 0.5.0 an alternative in that list is compared with the designed
+  ones on every attribute, and an attribute that it does not have counts as the base
+  level. A programme that is at or below the base level on all of its attributes was
+  therefore a dominated alternative, and tasks with such a programme were excluded from
+  the design and reported as violations in a design that had them. Ngene compares nothing
+  in that case: the design that Ngene made for the archived script has such a programme in
+  10 of its 50 tasks. The translator now leaves an alternative without attributes out of
+  the list and says so in a note, with and without `'Emulate'`. For the archived script
+  the default design of 0.6.0 was 0.60% worse than Ngene's on Ngene's criterion (0.31% to
+  0.80% over three seeds and 240 to 960 rounds), where 0.4.0, which never compared a
+  status quo, was 1.58% better; with the correction it is 1.88% better (seed 1). A
+  `dominance` list written in a specification is read as before: naming a status quo
+  there still compares it with the programmes (SPEC.md, Dominance).
+
 ## 0.6.0 (2027-01-01)
 
 Results that change for the same specification and seed: **the designs for a multinomial

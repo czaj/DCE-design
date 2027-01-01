@@ -395,7 +395,7 @@ Taken over as written:
 | Ngene | Here |
 |---|---|
 | base level = last level listed | `base` set to that level |
-| `*` after an alternative | `dominance` lists those alternatives |
+| `*` after an alternative | `dominance` lists those alternatives. One whose utility has no attribute (a status quo with a constant only) is left out, with a note: Ngene compares nothing there, while an alternative in a `dominance` list of this toolbox is compared on every attribute of the others |
 | `;cond: if(a, b)` | `reject: (a) & ~(b)` |
 | `;reject`, `;require` | `reject`, `require` |
 | `x[1,2,3](4,4,4)`, `(2-6,2-6)` | `frequency` |

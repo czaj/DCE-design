@@ -516,6 +516,21 @@ end
 if ~isempty(req)
     spec.require = cellfun(@(e) canonNames(e, alts, attrAll), req, 'UniformOutput', false);
 end
+if ~isempty(starred)
+    % A star on an alternative whose utility has no attribute (a constant only, as a status quo often is)
+    % gives Ngene nothing to compare. In a dominance list of this toolbox such an alternative would count as
+    % dominating every alternative that is at or below the base level on all of its attributes.
+    used = {};
+    for i = 1:numel(A)
+        used = [used A(i).defAlt A(i).plainAlt A(i).copyAlt]; %#ok<AGROW>
+    end
+    bare = starred(~ismember(starred, used));
+    if ~isempty(bare)
+        notes{end + 1} = sprintf(['%s: starred in ;alts, but its utility has no attribute, so there is nothing to compare it on; it is left out of ' ...
+            'the dominance check, as in Ngene.'], strjoin(bare, ', '));
+        starred = starred(ismember(starred, used));
+    end
+end
 if isempty(starred)
     spec.dominance = false;
     if emulate
