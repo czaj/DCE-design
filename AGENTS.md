@@ -159,7 +159,7 @@ The toolbox warns about some of these; the others only a comparison of the `read
 
 These are default runs of version 0.6.0 for the 15 designs of the comparison with Ngene in README.md (seeds 1 to 3), on one thread of an Intel Xeon W-2245 that ran other searches at the same time. A multinomial logit with fixed priors takes 1.8 to 3.4 times as long as in version 0.4.0 with seed 1 (1.8 to 6.0 times over the three seeds, median 2.9, on a computer that was shared in both series), because it gets 960 rounds instead of 240; `'Kicks', 240` takes about a third of the time for a criterion 0.3 to 0.5% higher on average. The times of panel models include the two repetitions of the final evaluation (`'EvalNoiseReps', 0` avoids them). On top of these: `criterion` `'c'` 10 to 35%, `'s'` up to 50%, a weighted sum of two criteria about twice the time. An update after a pilot is one evaluation and one search with Bayesian priors.
 
-These are times of MATLAB. The Python package, on one thread of a desktop computer that ran other programs, took 10 to 30 s for default searches on the C-error, the S-error and a weighted sum for four specifications (MATLAB, on two threads of slower cores, 22 to 53 s) and about 100 s for 60 rows in 10 blocks with a multinomial logit (MATLAB 99 s). See README.md, "Speed".
+These are times of MATLAB. The Python package takes about half as long for designs of the same quality: for the same 15 designs and seeds, both languages in turn on one thread of an Intel Core i9-13900KS that ran other computations, it took 0.34 to 0.78 of MATLAB's time with a median of 0.52 (7 to 116 s against 15 to 290 s). See README.md, "Speed".
 
 ## Error identifiers
 

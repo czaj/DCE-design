@@ -157,7 +157,29 @@ The 26 gold specifications of `tests/ai_tasks` were run through `python -m dcede
 
 ### Speed
 
-Each of these comparisons was made on one computer that other programs were using, so the ratio counts more than the seconds, and none of them is a promise for another problem. The first two are with version 0.5.0 of both languages; the MATLAB loop has become faster since.
+**Default runs take about half as long as in MATLAB, for designs of the same quality.** The 15 designs of the [comparison with Ngene](#compared-with-designs-made-in-ngene) were generated in both languages with the default settings: MATLAB 0.6.1 and the package 0.7.0, seeds 1 to 3, every run a process of its own on one thread of the same performance core of an Intel Core i9-13900KS, the two languages in turn, while the other cores ran other computations. The seconds are those of the call of `dce_design` or `dcedesign.design` (search, blocks and final evaluation) after a small first call, so they leave out the start of MATLAB or Python. Ngene's design and the two new ones were then evaluated by one judge, MATLAB 0.6.1 under Ngene's conventions, for a panel model as the mean of four evaluations with 8,000 simulated respondents. The table gives the medians over the three seeds; its last column gives the range.
+
+| Design | Rows / blocks | Models | MATLAB, seconds | Python, seconds | Python's time / MATLAB's | MATLAB's design against Ngene's | Python's design against Ngene's | Python's against MATLAB's |
+|---|---|---|---|---|---|---|---|---|
+| A | 48 / 4 | Bayesian MNL | 41 | 20 | 0.51 | −3.4% | −3.4% | −0.02 to +0.01% |
+| B | 48 / 4 | Bayesian MNL | 123 | 65 | 0.49 | −8.0% | −8.0% | +0.00 to +0.02% |
+| C | 32 / 4 | Bayesian MNL + panel MXL | 129 | 86 | 0.69 | −15.2% | −15.1% | +0.08 to +0.60% |
+| D | 20 / 5 | MNL + panel MXL | 101 | 39 | 0.42 | −15.4% | −15.3% | −0.06 to +0.35% |
+| E | 18 / 1 | MNL | 18 | 10 | 0.47 | −11.4% | −11.4% | the same tasks |
+| F | 36 / 3 | 2 MNL + 2 panel MXL | 126 | 72 | 0.57 | −5.2% | −5.4% | −0.29 to +0.12% |
+| G | 18 / 1 | panel MXL | 27 | 15 | 0.53 | −9.1% | −9.1% | −1.51 to +0.01% |
+| H | 36 / 3 | MNL + panel MXL | 174 | 73 | 0.42 | −11.2% | −11.4% | −0.67 to +0.08% |
+| I | 24 / 2 | MNL | 15 | 7 | 0.46 | −9.4% | −9.4% | the same tasks |
+| J | 60 / 10 | MNL | 155 | 78 | 0.50 | −1.1% | −1.1% | −0.02 to +0.01% |
+| K | 32 / 4 | MNL | 69 | 39 | 0.55 | −1.4% | −1.4% | the same tasks |
+| L | 32 / 2 | panel MXL | 36 | 24 | 0.68 | −2.7% | −3.0% | −0.86 to +0.47% |
+| M | 36 / 1 | MNL (33 parameters) | 268 | 99 | 0.36 | −2.8% | −2.8% | the same tasks |
+| N | 36 / 4 | MNL | 23 | 16 | 0.71 | −0.2% | −0.2% | the same tasks |
+| O | 36 / 3 | MNL | 25 | 17 | 0.65 | −4.9% | −4.9% | the same tasks |
+
+Over the 45 pairs of runs the package took 0.34 to 0.78 of MATLAB's time, with a median of 0.52. The median is about one half in every group: 0.52 for the seven multinomial logits with fixed priors, 0.50 for the two with Bayesian priors and 0.53 for the six specifications with a panel model. The quality is the same. Both languages gave a better design than Ngene's in all 45 runs, with a median reduction of 5.1 to 5.5% in MATLAB and 5.1 to 5.6% in Python, depending on the seed, and both kept every rule of the scripts and the level counts in all of them. For a multinomial logit with fixed priors the package returned MATLAB's choice tasks in 19 of 21 runs; the other two designs are 0.02% better and 0.01% worse than MATLAB's. With Bayesian priors the two designs differ by at most 0.02% in either direction, and with a panel model by between 1.5% in favour of Python and 0.6% in favour of MATLAB (mean 0.1% in favour of Python), which is what two seeds give in one language. The judge here is version 0.6.1, so its values for the panel models are not those of the table further down, which version 0.4.0 judged with other draws.
+
+The timings below were taken while the package was written. Each of them was made on one computer that other programs were using, so the ratio counts more than the seconds, and none of them is a promise for another problem. The first two are with version 0.5.0 of both languages; the MATLAB loop has become faster since.
 
 | What was timed | Python, one thread | MATLAB | Conditions |
 |---|---|---|---|
@@ -168,7 +190,7 @@ Each of these comparisons was made on one computer that other programs were usin
 | Simulation with the mixed logit, 4 cases, 100 or 200 replications | 8 to 109 s | 11 to 116 s | version 0.6.0; MATLAB on two threads of slow cores |
 | Importance sampling for one block of a panel model, 6 cases | 1.1 to 1.6 times MATLAB's time | 0.03 to 3.1 s | version 0.5.0; the same slow cores; MATLAB on two threads |
 
-In whole runs the package was between about three times as fast as MATLAB and as fast as MATLAB; for the largest problem the advantage over version 0.5.0 (0.43 of MATLAB's time) did not show with version 0.6.0. A process of its own adds about two seconds for starting Python and loading `numpy` and `scipy`. MATLAB can spread the starts over a parallel pool, which the package cannot.
+Where both languages ran under the same conditions these timings agree with the measurement above. The two rows in which Python did not run on the same cores or at the same time as MATLAB are indications only: the largest test specification seemed no faster there, and the design of that size in the measurement above (J, 60 rows) took half of MATLAB's time. A process of its own adds about two seconds for starting Python and loading `numpy` and `scipy`. MATLAB can spread the starts over a parallel pool, which the package cannot.
 
 ### What is different or missing
 

@@ -53,11 +53,18 @@ How the package was verified:
   between 1.3% below and 0.14% above MATLAB's; a search with one start and one round ended
   2.2% above it. The blocks of a design, designs for Bayesian priors with the default Sobol
   draws and simulated values also differ for the same seed.
-- **Speed** (Python on one thread, MATLAB on one or two, a computer in use): with version
-  0.5.0 of both languages whole default runs took 0.32 to 0.59 of MATLAB's time (13 specifications).
-  With version 0.6.0 the largest test problem took about the same time in both. Importance
-  sampling for a panel model took 1.1 to 1.6 times MATLAB's time. The README has the
-  conditions.
+- **Speed and quality on the 15 designs of the comparison with Ngene** (default settings,
+  seeds 1 to 3, MATLAB 0.6.1 and the package in turn on one thread of one core of a computer
+  in use): the package took 0.34 to 0.78 of MATLAB's time, median 0.52, and about one half
+  in each group (multinomial logit with fixed priors, with Bayesian priors, specifications
+  with a panel model). Both gave a better design than Ngene's in all 45 runs. The package
+  returned MATLAB's choice tasks in 19 of the 21 runs for a multinomial logit with fixed
+  priors; the other designs differ from MATLAB's by at most 0.02% (fixed and Bayesian
+  priors) and by between 1.5% better and 0.6% worse (panel models, mean 0.1% better).
+  Earlier timings, taken while the package was written: with version 0.5.0 of both
+  languages whole default runs took 0.32 to 0.59 of MATLAB's time (13 specifications);
+  importance sampling for a panel model took 1.1 to 1.6 times MATLAB's time. The README has
+  the table and the conditions.
 
 What differs from MATLAB: no `.mat` file; starts and replications run one after another
 (`Parallel` is accepted); blocks and simulated choices have random numbers of their own; a
