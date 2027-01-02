@@ -60,6 +60,7 @@ for m = 1:numel(meas.models)
     R.sampleSize(end + 1) = struct('model', r.name, 'replications', w, 'respondents', ceil(w * k - 1e-9), ...
         'tasksPerRespondent', S / k, 'weakest', r.parameters{iw});
 end
+R.mxlCheck = [];                % the panel mixed logit that goes with a multinomial logit (dd_mxlcheck): filled in by the callers
 R.blocking = [];
 R.search = [];
 R.advice = [];

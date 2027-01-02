@@ -16,6 +16,7 @@ function files = dce_export(result, folder, varargin)
 %                         Cerror are medians over the prior draws unless one
 %                         of them is the criterion), WTP (the willingness-to-pay
 %                         ratios, when a cost coefficient is known),
+%                         MixedLogitCheck (result.mxlCheck, when it was made),
 %                         Probabilities, LevelCounts, Notes
 %     <name>.json         everything in machine-readable form, including the
 %                         specification, so that the design can be reproduced
@@ -169,6 +170,12 @@ if any(strcmp(fmt, 'xlsx'))
         [Wt, emptied] = noInf(Wt, 'WTP', emptied);
         writetable(Wt, files.xlsx, 'Sheet', 'WTP');
     end
+    mxlLines = {};
+    if isfield(result, 'mxlCheck') && ~isempty(result.mxlCheck)
+        [sheet, emptied] = noInf(result.mxlCheck.coefficients, 'MixedLogitCheck', emptied);
+        writetable(sheet, files.xlsx, 'Sheet', 'MixedLogitCheck');
+        mxlLines = strtrim(dd_mxltext(result.mxlCheck));
+    end
     Pt = array2table([(1:S)' result.blocks result.probabilities], 'VariableNames', ...
         [{'Task', 'Block'}, strcat('P_', result.alternatives(:)')]);
     [Pt, emptied] = noInf(Pt, 'Probabilities', emptied);
@@ -180,7 +187,7 @@ if any(strcmp(fmt, 'xlsx'))
     writetable(lcT, files.xlsx, 'Sheet', 'LevelCounts');
     info = [{sprintf('Design %s', result.name)}; {result.toolbox}; {['Created ' result.created]}; ...
         {sprintf('Seed %d, specification hash %s', result.seed, result.specHash)}; ...
-        {sprintf('Objective %.8g', result.objective)}; result.notes(:)];
+        {sprintf('Objective %.8g', result.objective)}; result.notes(:); mxlLines(:)];
     for m = 1:numel(result.models)
         r = result.models(m);
         if isinf(r.Derror) || isinf(r.Aerror)
@@ -267,6 +274,10 @@ J.levelCounts = result.levelCounts';
 J.checks = result.checks;
 if isfield(result, 'sampleSize')
     J.sampleSize = result.sampleSize;
+end
+if isfield(result, 'mxlCheck') && ~isempty(result.mxlCheck)
+    J.mxlCheck = result.mxlCheck;
+    J.mxlCheck.coefficients = table2struct(result.mxlCheck.coefficients);
 end
 J.blocking = result.blocking;
 mm = result.models;

@@ -15,6 +15,10 @@ function summary = dce_cli(specFile, outFolder, varargin)
 %   Serror and Cerror are medians over the prior draws unless one of them is
 %   the criterion of the model (SerrorStat, CerrorStat say which statistic);
 %   SerrorAtPriorMeans and CerrorAtPriorMeans are next to them.
+%   For a specification with multinomial logits only, mxlCheck says whether the
+%   design also identifies the panel mixed logit that goes with the model and
+%   how many respondents its means and spreads need (options 'MxlCheck' and
+%   'MxlSpread' of dce_design).
 %   Its field files holds the full paths of the files written. On failure it
 %   prints DCE_RESULT {"ok":false,"error":"dce:spec:...","message":"..."}
 %   and rethrows, so that  matlab -batch  exits with a non-zero status. Output
@@ -258,6 +262,18 @@ try
     summary.warnings = arrayfun(@(a) a.text, r.advice(strcmp({r.advice.level}, 'warning')), 'UniformOutput', false);
     if isfield(r, 'sampleSize') && ~isempty(r.sampleSize)
         summary.sampleSize = r.sampleSize;
+    end
+    if ~isempty(r.mxlCheck)
+        x = r.mxlCheck;
+        summary.mxlCheck = struct('identified', x.identified, 'respondentsMeans', x.respondentsMeans, 'respondentsSpreads', x.respondentsSpreads, ...
+            'weakestSpread', x.weakestSpread, 'respondentsMnl', x.respondentsMnl, 'ratioToMnl', x.ratioToMnl);
+        if ~x.identified
+            summary.mxlCheck.notIdentified = x.notIdentified;
+            summary.mxlCheck.reason = x.reason;
+        end
+        if ~isempty(x.guard)
+            summary.mxlCheck.guard = x.guard;
+        end
     end
     if ~isempty(up)
         % the fields above describe the design to field: the new one, or the old cards when they were kept

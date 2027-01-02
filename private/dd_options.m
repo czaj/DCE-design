@@ -41,6 +41,8 @@ o = struct( ...
     'Block', true, ...             % assign blocks when spec.blocks > 1
     'BlockRestarts', 30, ...       % random starts of the blocking search (dce_block)
     'Start', [], ...               % starting design (level values, S-by-K) or a result struct
+    'MxlCheck', 'report', ...      % multinomial logits only: evaluate the panel mixed logit that goes with the model on the finished design ('report'), not at all ('off'), or return only a design that identifies it ('guard')
+    'MxlSpread', [0.5 0.25], ...   % spreads of that mixed logit: the larger of Rel * |prior mean| and Abs / range of the regressor
     'Checkpoint', '', ...          % file that receives the best design after every start
     'Verbose', 1);
 
@@ -144,6 +146,19 @@ end
 if ~((isnumeric(o.Verbose) || islogical(o.Verbose)) && isscalar(o.Verbose))
     dd_err('options:value', 'Option Verbose must be 0 (silent), 1 (summary) or 2 (progress).');
 end
+if ~(ischar(o.MxlCheck) || (isstring(o.MxlCheck) && isscalar(o.MxlCheck))) || ~any(strcmpi(char(o.MxlCheck), {'report', 'off', 'guard'}))
+    dd_err('options:value', 'Option MxlCheck must be ''report'', ''off'' or ''guard''.');
+end
+o.MxlCheck = lower(char(o.MxlCheck));
+v = o.MxlSpread;
+if ischar(v) || (isstring(v) && isscalar(v))
+    v = str2double(regexp(strtrim(regexprep(char(v), '[\[\],;]', ' ')), '\s+', 'split'));      % from a command line: '0.5 0.25' or '[0.5, 0.25]'
+end
+if ~isnumeric(v) || numel(v) ~= 2 || ~isreal(v) || any(~isfinite(v(:))) || any(v(:) < 0) || ~any(v(:) > 0)
+    dd_err('options:value', ['Option MxlSpread must be two non-negative numbers, not both zero: [Rel Abs], for the spreads max(Rel * |prior mean|, ' ...
+        'Abs / range of the regressor).']);
+end
+o.MxlSpread = double(reshape(v, 1, 2));
 if ~isempty(o.Checkpoint)
     folder = fileparts(char(o.Checkpoint));
     if ~isempty(folder) && ~isfolder(folder)

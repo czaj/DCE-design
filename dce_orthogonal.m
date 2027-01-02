@@ -276,6 +276,7 @@ if ~result.checks.constraintsOK
     result.notes{end + 1} = sprintf(['%d of %d tasks break the constraints of the specification (see checks.violations); ' ...
         'an orthogonal design cannot avoid them. dce_design can.'], size(result.checks.violations, 1), S);
 end
+result.mxlCheck = dd_mxlcheck(C, result.levels, result.blocks, o);
 result.advice = dd_advice(C, result);
 if o.Verbose >= 1
     dce_report(result);

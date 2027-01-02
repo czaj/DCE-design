@@ -56,6 +56,7 @@ The package was ported from MATLAB 0.5.0 between 31 December 2026 and 2 January 
 | `private/dd_lapinfo.m`, `dd_lapdesign.m` | `laplace.py` | `Lap`, `lapinfo`, `lapdesign` |
 | `private/dd_panelpolish.m` | `panelpolish.py` | `panelpolish` |
 | `private/dd_evalnoise.m` | `evalnoise.py` | `evalnoise`, `relative_sd`, `criterion_name` |
+| `private/dd_mxlcheck.m`, `dd_mxlcompanion.m`, `dd_mxltext.m`, `dd_people.m` | `mxlcheck.py` | `mxlcheck(C, D, y, o)` for `result['mxlCheck']`, `companion(C, spread) -> (model, rule, range)`, `mxltext`, `mxladvice` (the remark of `dd_advice.m`), `people`; the guard is in `design.py` |
 | `private/dd_measures.m`, `dd_quant.m` | `measures.py` | `measures(C, D, y, o, draws=None, only=None)`, `rcond`, `quant` |
 | `private/dd_result.m`, `dd_certain.m`, `dd_pct.m` | `result.py`, `certain.py`, `pct.py` | `make_result(C, D, y, o, meas)`, `certain`, `pct` |
 | `private/dd_identify.m` | `identify.py` | `identify(C, D=None) -> (msg, stop)`, `require_identified`, `rref`, `rat` |
@@ -187,6 +188,7 @@ MATLAB's `rand`, `randi` and `randperm` can be reproduced number for number, its
 | prior and random-coefficient draws with `DrawType = 'halton'` | Halton points with one shift per dimension | `_matlab.halton_points` | MATLAB's |
 | the same with `DrawType = 'sobol'`, the default | scrambled Sobol points | `scipy.stats.qmc.Sobol`, seeded from `rng.stream` | other points of the same kind |
 | pools of normal numbers for importance sampling, the default integration of panel models (`zIS`) | `mt19937ar` with `randn` | `rng.stream` | the package's own |
+| the points of the mixed logit check (`mxlCheck`) | none: a Kronecker sequence (multiples of the square roots of the primes, modulo one) | `mxlcheck._points` | MATLAB's |
 | the search for blocks (`block`) | `mt19937ar` | `rng.stream`, one stream per restart | the package's own, by decision |
 | simulated choices (`simulate`) | `mt19937ar`, one stream for the call | `rng.stream`, one stream per replication | the package's own, by decision |
 
@@ -196,6 +198,7 @@ What follows for a whole run:
 
 * **Multinomial logit with fixed priors**: the search makes MATLAB's moves until two moves tie. Where two moves have the same objective to the last digits, rounding decides, and the two languages round differently (another order of sums, another numerical library). From there the paths differ; they often end in the same design, otherwise in one of the same quality. The README has the counts.
 * **Blocks**: the choice tasks are MATLAB's, their assignment to blocks is the package's own.
+* **Mixed logit check**: for a given design and blocks the numbers are MATLAB's (131 evaluations: D-errors within 1.2e-14, the respondents, whole numbers, equal; the tests allow 1e-10). For a blocked design that the package made they belong to its own blocks, and with `MxlCheck = 'guard'` another design of the search can be the first one that passes. On one thread the check takes 1.0 to 1.5 times as long as in MATLAB on two (0.16 to 1.2 seconds for 11 designs of 12 to 60 rows, 3.4 for 30 random coefficients and 36 tasks for each respondent). Nearly all of it is `panelis`, so a faster importance sampling would make it, and every panel evaluation, cheaper.
 * **Bayesian priors**: with Halton draws as for fixed priors; with the default Sobol draws another sample of the prior, so as a rule another design of the same quality.
 * **Panel models**: the candidates are blocked before they are compared, and the default integration uses normal numbers. The design is another one. Given MATLAB's blocks, Halton draws and `PanelIntegration = 'prior'`, the stages after the search make MATLAB's exchanges.
 * A seed of 2^32 or more is taken modulo 2^32 by the search; MATLAB stops with an error of its own.
@@ -239,6 +242,7 @@ matlab -batch "addpath('<repository>'); dce_dev_reference('Only', '^m7d', 'Searc
 | `m7b` | the C-error, the S-error, willingness to pay, a criterion per model | `test_m7b_*.py` |
 | `m7c` | the noise of a simulated criterion; simulation with the mixed logit | `test_m7c_*.py` |
 | `m7d` | correlated priors; the update after a pilot | `test_m7d_*.py` |
+| `mxl` | the mixed logit check: the companion model, given designs with given blocks, the guard, the command line, report and files | `test_mxlcheck.py` |
 | `n1`, `ngd` | 602 Ngene scripts; 119 synthetic `.ngd` files | `test_n1_ngene.py`, `test_ngd.py` |
 | `o1`, `o2` | report and export; 89 runs of the command line | `test_o1_*.py`, `test_o2_*.py` |
 | `s1`, `s2`, `s3`, `s4` | starts and perturbations; local search and gradients; candidates, row exchange, exhaustive search; the generator, `dd_search` and whole searches | `test_s1.py`, `test_s2_*.py`, `test_s3_*.py`, `test_s4_*.py` |
@@ -248,6 +252,7 @@ matlab -batch "addpath('<repository>'); dce_dev_reference('Only', '^m7d', 'Searc
 ### 6.2 Rules of comparison
 
 * Deterministic values: relative 1e-10. Covariances and standard errors come from an inverse; their tolerance is `max(1e-10, 50 * eps * cond)` of the information matrix in scaled units. Texts are compared with `==`.
+* The mixed logit check of a run whose blocks are the package's own is not compared with MATLAB's run; MATLAB's design with MATLAB's blocks is evaluated instead and must give MATLAB's numbers and lines (`check_with_matlabs_blocks` in `test_o2_cli.py`, `advice_for_matlabs_blocks` in `mxl_common.py`). The guard is given MATLAB's designs and blocks (`test_mxlcheck.py`).
 * Simulated values: MATLAB's draws are fed in, or Halton draws are used, and then 1e-10 is demanded; with the package's own draws the comparison is statistical.
 * Searches: the same design by the same path, or a tie that explains the difference, and then an objective as good. The tests fail for another design without a tie.
 * Where a search cannot be MATLAB's (other random numbers), the objective of both designs is computed by the same function: the median ratio over the cases is at most 1.01 and no ratio is above 1.05 (1.08 for panel models). Constraints, level counts and repeated tasks are checked exactly.

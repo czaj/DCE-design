@@ -43,10 +43,13 @@ option name and its value. What it does, in this order:
 * prints, as the last line, ``DCE_RESULT {json}``: ``ok``, ``objective``, per
   model ``Derror``, the checks, ``notes``, ``files`` (the full paths),
   ``advice``, ``warnings``, ``sampleSize``, ``seconds``, ... in MATLAB's order
-  and shape.
+  and shape. For a specification with multinomial logits only, ``mxlCheck``
+  says whether the design also identifies the panel mixed logit that goes with
+  the model and how many respondents its means and spreads need.
 
 Other options go to ``design`` / ``evaluate`` (``Seed``, ``Restarts``,
-``Kicks``, ``Start``, ``MaxTime``, ...), ``Name`` and ``Overwrite`` to
+``Kicks``, ``Start``, ``MaxTime``, ``MxlCheck guard``, ``MxlSpread "0.5 0.25"``,
+...), ``Name`` and ``Overwrite`` to
 ``export``. ``Verbose`` is 0 unless given: 1 also prints the report, 2 also a
 line after each stage of the search; ``DCE_RESULT`` stays the last line.
 
@@ -298,6 +301,14 @@ def design_summary(r: dict, files: dict, sim: Optional[dict] = None, up: Optiona
     size = r.get("sampleSize")
     if size is not None and len(size) > 0:
         s["sampleSize"] = struct_array([json_value(q) for q in size])
+    x = r.get("mxlCheck")
+    if x is not None:
+        keys = ["identified", "respondentsMeans", "respondentsSpreads", "weakestSpread", "respondentsMnl", "ratioToMnl"]
+        if not x["identified"]:
+            keys += ["notIdentified", "reason"]
+        if x["guard"] is not None:
+            keys.append("guard")
+        s["mxlCheck"] = {k: json_value(x[k]) for k in keys}
     if up is not None:
         s["update"] = update_summary(up)
     search = r.get("search")

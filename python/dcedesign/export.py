@@ -36,6 +36,7 @@ from . import _matlab
 from ._matlab import is_bool, is_number
 from .compile import compile_spec
 from .errors import DceError
+from .mxlcheck import mxltext
 from .report import _fullfile, full_path, saved, sprintf, write_report
 
 FORMATS = ("csv", "xlsx", "json", "mat", "txt")        # the formats of dce_export
@@ -280,6 +281,8 @@ def json_view(result: dict) -> dict:
     J["checks"] = json_value(result["checks"])
     if "sampleSize" in result:
         J["sampleSize"] = struct_array([json_value(q) for q in (result["sampleSize"] or [])])
+    if result.get("mxlCheck") is not None:
+        J["mxlCheck"] = {k: (table_rows(x) if k == "coefficients" else json_value(x)) for k, x in result["mxlCheck"].items()}
     J["blocking"] = json_value(result.get("blocking"))
     # the willingness to pay is a table: one object per ratio
     J["models"] = struct_array([{k: (table_rows(x) if k == "wtp" else json_value(x)) for k, x in q.items()} for q in result["models"]])
@@ -328,8 +331,8 @@ def workbook_sheets(C, result: dict, long: Optional[tuple] = None) -> list:
 
     Design, Long, Labels (when spec.labels is given), Models (an infinite
     D-error is an empty cell, explained in Notes, and so is any other infinite
-    number on any sheet), WTP (when a cost coefficient is known), Probabilities, LevelCounts, Notes. NaN and empty
-    text are empty cells in the file.
+    number on any sheet), WTP (when a cost coefficient is known), MixedLogitCheck (when the check was made),
+    Probabilities, LevelCounts, Notes. NaN and empty text are empty cells in the file.
     """
     table, L, names = long if long is not None else long_table(C, result)
     S = int(result["rows"])
@@ -375,6 +378,10 @@ def workbook_sheets(C, result: dict, long: Optional[tuple] = None) -> list:
                 Wt[key] += list(w[name])
     if Wt["Model"]:
         sheets.append(("WTP", _no_inf(Wt, "WTP", emptied)))
+    mxlLines: list = []
+    if result.get("mxlCheck") is not None:
+        sheets.append(("MixedLogitCheck", _no_inf(result["mxlCheck"]["coefficients"], "MixedLogitCheck", emptied)))
+        mxlLines = [line.strip() for line in mxltext(result["mxlCheck"])]
     P = np.asarray(result["probabilities"], dtype=float).reshape(S, -1)
     Pt: dict = {"Task": np.arange(1, S + 1), "Block": np.asarray(result["blocks"]).astype(np.int64).ravel()}
     for j, alt in enumerate(result["alternatives"]):
@@ -388,7 +395,7 @@ def workbook_sheets(C, result: dict, long: Optional[tuple] = None) -> list:
     sheets.append(("LevelCounts", _no_inf(lcT, "LevelCounts", emptied)))
     info = [sprintf("Design %s", result["name"]), result["toolbox"], "Created " + result["created"],
             sprintf("Seed %d, specification hash %s", result["seed"], result["specHash"]),
-            sprintf("Objective %.8g", result["objective"])] + list(result["notes"])
+            sprintf("Objective %.8g", result["objective"])] + list(result["notes"]) + mxlLines
     for r in result["models"]:
         if np.isinf(r["Derror"]) or np.isinf(r["Aerror"]):
             when = "for some of the prior draws" if r["identified"] else "at the prior means"
@@ -492,7 +499,8 @@ def export(result: dict, folder: Any = ".", **options: Any) -> dict:
       <name>.xlsx         sheets Design, Long, Labels (when spec.labels is
                           given), Models (an infinite D-error is an empty cell,
                           explained in Notes), WTP (when a cost coefficient is
-                          known), Probabilities, LevelCounts, Notes;
+                          known), MixedLogitCheck (result['mxlCheck'], when
+                          it was made), Probabilities, LevelCounts, Notes;
                           needs the package openpyxl
       <name>.json         everything in machine-readable form, including the
                           specification, so that the design can be reproduced

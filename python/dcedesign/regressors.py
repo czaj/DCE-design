@@ -117,21 +117,31 @@ def lincols(C) -> np.ndarray:
     return lin
 
 
-def regrange(C, Mm):
+def regrange(C, Mm, own: bool = False):
     """Range of the regressor of every coefficient (dd_regrange).
 
     Outer bounds over all alternatives and levels (0 in an alternative without
     the coefficient), and the name of the coefficient together with the
-    attributes it multiplies. Returns lo [P], hi [P], names [P].
+    attributes it multiplies. With ``own`` an alternative without the
+    coefficient does not count, unless it has fixed levels of all the
+    attributes that the coefficient multiplies (a status quo, whose regressor
+    is 0). Returns lo [P], hi [P], names [P].
     """
     lo = np.zeros(Mm.P)
     hi = np.zeros(Mm.P)
     names = list(Mm.parBase)
     for p in range(Mm.P):
-        vals = []
+        vals: list = []
+        cols = np.unique(Mm.tCol[Mm.tPar == p])
+        attrs = [C.colAttr[k] for k in cols if k >= 0]
         for j in range(Mm.J):
+            terms = np.flatnonzero((Mm.tPar == p) & (Mm.tAlt == j))
+            if own and terms.size == 0:
+                levels = C.fixed.get(C.altNames[j])
+                if not attrs or levels is None or not all(a in levels for a in attrs):
+                    continue
             bounds = np.zeros(2)
-            for t in np.flatnonzero((Mm.tPar == p) & (Mm.tAlt == j)):
+            for t in terms:
                 v = np.full(2, Mm.tConst[t])
                 for f in range(Mm.tNF[t]):
                     z = Mm.tTab[t][f]

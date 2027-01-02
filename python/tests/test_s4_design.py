@@ -30,6 +30,7 @@ import pytest
 import importlib
 
 import advice_reference as ar
+import mxl_common
 import reference as ref
 import s4_common as s4
 from dcedesign.design import design
@@ -137,8 +138,8 @@ def check_same_path(result: dict, w: dict) -> None:
     for name in ("SearchObjective", "Score", "Criterion"):
         assert ref.close(np.asarray(sr["candidates"][name], dtype=float).ravel(order="F"), ref.arr(cm[name]).ravel(order="F"), rtol=1e-9), name
     # the advice, word for word; the two figures that come from a measured speed are masked, and remarks on the
-    # blocks belong to the blocking, which is not MATLAB's
-    mine = [(a["topic"], a["level"], ar.mask_speed(a["text"])) for a in result["advice"] if a["topic"] != "blocks"]
+    # blocks belong to the blocking, which is not MATLAB's; the remark on the mixed logit is that for MATLAB's blocks
+    mine = [(a["topic"], a["level"], ar.mask_speed(a["text"])) for a in mxl_common.advice_for_matlabs_blocks(result, w) if a["topic"] != "blocks"]
     theirs = [(a["topic"], a["level"], ar.mask_speed(a["text"])) for a in w["advice"] if a["topic"] != "blocks"]
     assert mine == theirs
 

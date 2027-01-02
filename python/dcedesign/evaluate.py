@@ -73,8 +73,8 @@ def evaluate(spec: Any, design: Any, **options: Any) -> dict:
     Options (keywords, as in ``design``): Blocks (one label per row), Seed,
     EvalBayesDraws, EvalRandomDraws, EvalPanelDraws, EvalPanelRespondents,
     PanelBayesDraws, PanelIntegration, PanelExactMax, DrawType, EvalNoiseReps,
-    Verbose. The
-    options of the search are accepted and have no effect here. spec.rows is
+    MxlCheck, MxlSpread, Verbose (MxlCheck='guard' does here what 'report'
+    does). The options of the search are accepted and have no effect here. spec.rows is
     replaced by the number of rows of the design.
 
     The criterion of a panel mixed logit is simulated.
@@ -176,7 +176,9 @@ def _evaluate(spec: Any, design: Any, options: dict, draws) -> dict:
         result["notes"].append("The file has %d block(s); the specification requested %d. Evaluation uses the block labels in the file."
                                % (blocks.max(), req))
     from .advice import advice
+    from .mxlcheck import mxlcheck
 
+    result["mxlCheck"] = mxlcheck(C, result["levels"], result["blocks"], o)
     result["advice"] = advice(C, result)
     if o.Verbose >= 1:
         from .report import report

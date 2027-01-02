@@ -147,6 +147,7 @@ else
     txt = sprintf('random fraction of the full factorial: %d of %d possible choice tasks (constraints not applied)', S, nAll);
 end
 result.search = struct('construction', txt, 'possibleTasks', nAll, 'feasibleTasks', nFeas, 'distinctTasks', nDistinct, 'seed', o.Seed);
+result.mxlCheck = dd_mxlcheck(C, result.levels, result.blocks, o);
 result.advice = dd_advice(C, result);
 if o.Verbose >= 1
     dce_report(result);

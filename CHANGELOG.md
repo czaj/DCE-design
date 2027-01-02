@@ -2,10 +2,27 @@
 
 ## 0.7.0 (not released)
 
-Results that change for the same specification and seed: none. The MATLAB toolbox does
-what version 0.6.1 does; new is a second implementation of it in Python.
+Results that change for the same specification and seed: none. New are a second
+implementation of the toolbox, in Python, and in both languages the check whether a
+design made for multinomial logits also serves a mixed logit.
 
 New:
+
+- **Mixed logit check.** For a specification with multinomial logits only, the
+  finished design is also evaluated for the panel mixed logit that goes with the model:
+  normal coefficients with the spread `max(0.5 * |prior|, 0.25 / range of the regressor)`,
+  constants fixed. `result.mxlCheck`, the report, the JSON file, the workbook (sheet
+  MixedLogitCheck) and `DCE_RESULT` say whether it is identified and how many respondents
+  its means and its spreads need. The advice has a remark when it is not identified or when
+  the spreads need many times more respondents than the multinomial logit. Options:
+  `'MxlCheck'` (`'report'`, the default; `'off'`; `'guard'`, which returns the best of the
+  final designs of the starts that identifies the mixed logit) and `'MxlSpread'`,
+  `[0.5 0.25]`. No existing number changes: 50 default searches returned the results of the
+  code without the check, all fields compared. It took 0.1 to 0.9 seconds for designs of 12
+  to 60 rows, and two seconds for 30 random coefficients with 36 tasks for each respondent.
+  In the Python package it gives MATLAB's numbers for a given design and blocks (the
+  integration uses fixed points: D-errors within 1.2e-14 in 131 evaluations, all numbers
+  of respondents equal) and takes 1.0 to 1.5 times as long.
 
 - **The Python package `dcedesign`** (folder `python/`): the toolbox without MATLAB. It
   needs Python 3.10 or newer with `numpy` and `scipy`, and `openpyxl` for workbooks.
@@ -22,7 +39,7 @@ New:
 - **The same command line.** `python -m dcedesign spec.json outputs/design_v1 Seed 3` takes
   the arguments of `dce_cli` as words and prints the same `DCE_RESULT` line.
   `python -m dcedesign spec.json Check true` only checks the specification.
-- **A self-test** (`python -m dcedesign selftest`, about half a minute) that needs neither
+- **A self-test** (`python -m dcedesign selftest`, about a minute) that needs neither
   MATLAB nor the repository, and **the checker of the AI tasks**
   (`python -m dcedesign.ai_tasks`): it gave the verdict of `check_ai_task` in 150 of 150
   deliveries. The reference results of the 26 tasks, made by MATLAB, are in

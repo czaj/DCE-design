@@ -25,6 +25,7 @@ import numpy as np
 import reference as ref
 from dcedesign.draws import draws_from_matlab
 from dcedesign.info import PanelDiag
+from dcedesign.mxlcheck import mxlcheck
 from dcedesign.options import make_options
 
 A1 = os.path.join(ref.REF, "a1", "advice.json")
@@ -106,10 +107,11 @@ def panel_diag(pg):
     return pg
 
 
-def result_from_matlab(w: dict) -> dict:
+def result_from_matlab(w: dict, C=None) -> dict:
     """The fields of a MATLAB result that the advice reads, in the layout of a Python result.
 
-    w: a result as dce_dev_reference.m writes it (resultOut or adviceResult).
+    w: a result as dce_dev_reference.m writes it (resultOut or adviceResult). The mixed logit check is not in it: with the
+    compiled specification C it is evaluated for MATLAB's design and blocks (``test_mxlcheck.py`` compares its numbers).
     """
     r = {"design": {}, "rows": w["rows"], "alternatives": list(w["alternatives"]),
          "levels": ref.arr(w["levels"]).astype(np.int64) - 1,
@@ -117,7 +119,9 @@ def result_from_matlab(w: dict) -> dict:
          "probabilities": ref.arr(w["probabilities"]),
          "meanShare": ref.vec(w["meanShare"]),
          "maxProbability": ref.vec(w["maxProbability"]),
-         "models": [], "blocking": None, "search": None, "advice": []}
+         "models": [], "mxlCheck": None, "blocking": None, "search": None, "advice": []}
+    if C is not None:
+        r["mxlCheck"] = mxlcheck(C, r["levels"].reshape(int(w["rows"]), -1), r["blocks"], make_options(None))
     for q in w["models"]:
         r["models"].append({
             "name": q["name"], "type": q["type"], "identified": q["identified"], "parameters": list(q["parameters"]),

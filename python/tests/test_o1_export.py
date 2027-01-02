@@ -107,6 +107,8 @@ def test_export_of_matlab_result(item, tmp_path):
 
 def same_json(a, b, path: str = "") -> str:
     """Compare two parsed JSON values: the same structure, texts equal, numbers equal to rounding; '' when equal."""
+    if path == ".mxlCheck.seconds":
+        return ""                                       # a measured time
     if isinstance(a, dict) or isinstance(b, dict):
         if not (isinstance(a, dict) and isinstance(b, dict)) or list(a) != list(b):
             return "%s: keys %s / %s" % (path, list(a) if isinstance(a, dict) else type(a).__name__,
@@ -154,7 +156,10 @@ def test_json_file_has_no_advice():
     for fid, i in EXPORTED:
         want = json.loads(o1.load(fid)["designs"][i]["exported"]["json"])
         r = o1.matlab_result(fid, i)
-        assert list(want) == keys + (["search"] if r["search"] is not None else []) + ["spec"]
+        models = want["models"] if isinstance(want["models"], list) else [want["models"]]
+        check = ["mxlCheck"] if all(m["type"] == "mnl" for m in models) else []        # after sampleSize, for multinomial logits only
+        k = keys.index("blocking")
+        assert list(want) == keys[:k] + check + keys[k:] + (["search"] if r["search"] is not None else []) + ["spec"]
         assert list(json_view(r)) == list(want)
         assert len(r["advice"]) > 0
         n += 1
@@ -328,7 +333,7 @@ def test_workbook_special_sheets(tmp_path):
     r = o1.matlab_result("labels_notes_search", k)
     f = export(r, tmp_path, Formats=["xlsx"], Verbose=False)
     sheets = read_sheets(f["xlsx"])
-    assert [n for n, _ in sheets] == ["Design", "Long", "Labels", "Models", "WTP", "Probabilities", "LevelCounts", "Notes"]
+    assert [n for n, _ in sheets] == ["Design", "Long", "Labels", "Models", "WTP", "MixedLogitCheck", "Probabilities", "LevelCounts", "Notes"]
     labels = dict(sheets)["Labels"]
     assert labels[0][:4] == ["Task", "Block", "Alternative", "quality"] and labels[1][3] in ("poor", "moderate", "good")
     assert any("Za\u017c\u00f3\u0142\u0107 g\u0119\u015bl\u0105 ja\u017a\u0144." == row[0] for row in dict(sheets)["Notes"])

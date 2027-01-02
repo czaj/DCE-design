@@ -1,1 +1,1 @@
-{"id":"t01_basic_sq","kind":"efficient","toolbox":"0.7.0","matlab":"26.2.0.3386108 (R2026b)","crit":{"size":[1,1],"data":0.039371370160810472},"seconds":11.3115624,"critAlt":{"size":[1,1],"data":0.041937024502413392}}
+{"id":"t01_basic_sq","kind":"efficient","toolbox":"0.7.0","matlab":"26.2.0.3386108 (R2026b)","crit":{"size":[1,1],"data":0.039371370160810472},"seconds":11.9017796,"critAlt":{"size":[1,1],"data":0.041937024502413392}}

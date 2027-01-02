@@ -13,9 +13,12 @@ to tokens), the ``mat`` entry (Python writes no such file) and
 
 * the blocks of the runs in TASKS (the same choice tasks as MATLAB, but the
   blocking search has its own random numbers): ``blockBalancePsi``,
-  ``levelsAbsentFromABlock``, the order of the rows;
+  ``levelsAbsentFromABlock``, the order of the rows, and the mixed logit check
+  (``mxlCheck``), which depends on the blocks; its numbers are compared for
+  MATLAB's blocks in ``test_mixed_logit_check_with_matlabs_blocks``;
 * every number of the runs in OWN_DRAWS (Sobol points and random
-  coefficients are Python's own);
+  coefficients are Python's own; the mixed logit check of MATLAB's design is
+  compared there as well);
 * the simulated values under ``simulation`` (the package's own streams);
   ``test_simulation_with_matlabs_stream`` compares them exactly.
 """
@@ -27,8 +30,11 @@ import re
 
 import pytest
 
+import dcedesign
 import o2_reference as o2
 import reference as ref
+from dcedesign.export import json_text, json_view
+from dcedesign.mxlcheck import mxladvice, mxltext
 
 pytestmark = pytest.mark.skipif(not o2.have(), reason="no reference runs of dce_cli (tests/reference/o2)")
 
@@ -48,7 +54,7 @@ SLOW = {"gen_task_t01_default", "gen_bayes_sobol", "gen_verbose2_two_models", "g
         "gen_constraint_operators", "gen_criterion_a"}
 
 SHAPE_ALWAYS = ("seconds",)
-SHAPE_BLOCKS = ("blockBalancePsi", "levelsAbsentFromABlock")
+SHAPE_BLOCKS = ("blockBalancePsi", "levelsAbsentFromABlock", "mxlCheck")
 SHAPE_SIM = (r"simulation\.(converged|successfulFits|costNotNegative)", r"simulation\.notes",
              r"simulation\.parameters\[\d+\]\.(MeanEstimate|BiasPct|EmpiricalSD|MeanSE|Power|Coverage)",
              r"simulation\.wtp\[\d+\]\.(Median|Q05|Q95|HalfRangePct)")
@@ -124,7 +130,7 @@ def shape_paths(rid, m):
     if "simulation" in m:
         shape += SHAPE_SIM
     if rid in OWN_DRAWS:
-        shape = [r"(objective|models|sampleSize|advice|warnings|evaluat.*|seconds|blockBalancePsi|levelsAbsentFromABlock)"]
+        shape = [r"(objective|models|sampleSize|advice|warnings|evaluat.*|seconds|blockBalancePsi|levelsAbsentFromABlock|mxlCheck)"]
     return shape
 
 
@@ -219,7 +225,7 @@ def ps_last(lines):
 
 
 # ---------------------------------------------------------------------------- the files
-REPORT_BLOCK_LINES = re.compile(r"^(Blocks: |  Lowest and highest level in every block|  D-error without one block|  - .*block)")
+REPORT_BLOCK_LINES = re.compile(r"^(Blocks: |  Lowest and highest level in every block|  D-error without one block|  - .*block|  Identified, D-error )")
 
 
 @pytest.mark.parametrize("rid", ids("gen_") + ids("eval_") + ids("sim_"))
@@ -263,9 +269,9 @@ def test_files(rid, replayed):
             else:
                 assert la == lb
         else:
-            shape = ["created", r"search\.seconds", r"search\.schedule\.seconds"]
+            shape = ["created", r"search\.seconds", r"search\.schedule\.seconds", r"mxlCheck\.seconds"]
             if rid in TASKS:
-                shape += ["design", "blocks", "probabilities", "blocking"]
+                shape += ["design", "blocks", "probabilities", "blocking", "mxlCheck"]
             if rid in TIED_WEAKEST:
                 shape += [r"sampleSize\.weakest", r"models\.Sweakest"]
             if rid in OWN_DRAWS:
@@ -278,6 +284,30 @@ def test_files(rid, replayed):
             assert not diff, "%s\n%s" % (name, diff)
     if "gen_overwrite" == rid:
         assert done.texts["other.txt"] == "stays" and done.texts["pilot_design.csv"] != "old"
+
+
+@pytest.mark.parametrize("rid", sorted(TASKS | {"gen_bayes_sobol"}))
+def test_mixed_logit_check_with_matlabs_blocks(rid, tmp_path):
+    check_with_matlabs_blocks(o2.run(rid), tmp_path)
+
+
+def check_with_matlabs_blocks(rec, tmp_path):
+    """MATLAB's design file, which has its blocks, evaluated here: the mixed logit check in the .json file, in DCE_RESULT
+    (with its remark in the advice) and in the report is MATLAB's."""
+    texts = o2.matlab_texts(rec)
+    stem = next(n for n in texts if n.endswith("_design.csv"))[:-len("_design.csv")]
+    (tmp_path / "cards.csv").write_text(texts[stem + "_design.csv"], encoding="utf-8")
+    want = json.loads(texts[stem + ".json"])
+    r = dcedesign.evaluate(want["spec"], str(tmp_path / "cards.csv"), Verbose=0)
+    got = json.loads(json_text(json_view(r)))["mxlCheck"]
+    diff = o2.compare(want["mxlCheck"], got, shape=["seconds"], rel=1e-10)
+    assert not diff, str(diff)
+    m = o2.matlab_summary(rec)
+    short = m["mxlCheck"]
+    assert short == {k: want["mxlCheck"][k] for k in short}
+    assert all(line in texts[stem + "_report.txt"].split("\n") for line in mxltext(r["mxlCheck"]))
+    remark = mxladvice(r)
+    assert [a for a in m["advice"] if "Mixed logit check" in a] == ([] if remark is None else ["parameters (%s): %s" % remark])
 
 
 def _pre(rec):

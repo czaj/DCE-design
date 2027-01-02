@@ -183,7 +183,9 @@ def full(spec: Any, **options: Any) -> dict:
     result["search"] = {"construction": txt, "possibleTasks": n_all, "feasibleTasks": n_feas, "distinctTasks": n_distinct,
                         "seed": o.Seed}
     from .advice import advice
+    from .mxlcheck import mxlcheck
 
+    result["mxlCheck"] = mxlcheck(C, result["levels"], result["blocks"], o)
     result["advice"] = advice(C, result)
     if o.Verbose >= 1:
         from .report import report

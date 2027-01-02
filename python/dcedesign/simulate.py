@@ -635,7 +635,7 @@ def _prepare(result: Any, design: Any, options: dict) -> _Setup:
         q = _options(options)
         from .evaluate import evaluate
 
-        result = evaluate(spec, design, Verbose=0, EvalNoiseReps=0)     # the noise of a panel criterion is not used here
+        result = evaluate(spec, design, Verbose=0, EvalNoiseReps=0, MxlCheck="off")     # neither the noise of a panel criterion nor the check of a mixed logit is used here
     blocks = np.asarray(result["blocks"]).astype(np.int64).ravel()
     S = int(result["rows"])
     B = int(blocks.max())

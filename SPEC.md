@@ -302,6 +302,7 @@ All three types return the same result structure as an efficient design, evaluat
 | `levelCounts`, `correlations` | per design column |
 | `checks` | `constraintsOK`, `violations` (task, rule), `duplicateTasks`, `frequenciesOK`, `identified` |
 | `sampleSize` | per model: `replications` of the design for a t-ratio of 1.96 on every parameter of the criterion with a non-zero prior (the S-error at the prior means), `respondents` (replications times blocks; not multiplied for a panel model with `panelUnit = 'design'`), `tasksPerRespondent` and the `weakest` parameter. It holds only if the priors are right; `dce_simulate` checks it by simulation |
+| `mxlCheck` | would the design also serve a panel mixed logit? See [Mixed logit check](#mixed-logit-check). `[]` when it was not made |
 | `blocking` | block balance Psi, absent levels, extremes, leave-one-block-out D-error |
 | `search` | options, the method used and why, starts, time, objective of every start, candidates considered, `schedule` (how the rounds were shared: batches, rounds, `agreed`, true when two chains ended at the same objective, and `seconds`, the time of the main search in all its stages, without the reference searches of several models, blocking and evaluation; `search.seconds` is the time of the whole of `dce_design`); for full and orthogonal designs how the design was constructed |
 | `advice` | remarks on the specification and the design, each with a topic, a level (`info`, `suggestion`, `warning`) and a text (see `dce_advise`) |
@@ -311,7 +312,28 @@ All three types return the same result structure as an efficient design, evaluat
 
 Conventions: the D-error is `det(Omega)^(1/K)` where `Omega` is the covariance matrix for **one respondent who answers every row** (or, with blocks, one respondent per block) and `K` the number of parameters in the criterion. With Bayesian priors it is the mean (or median) of the D-errors over the prior draws. S-estimates count replications of the whole design; multiply by the number of blocks to get respondents. The exception is a panel model with `panelUnit = 'design'`: one replication is then one respondent who answers every row, so the S-estimates count such respondents. They say nothing about respondents who answer one block each, because panel information does not add up over tasks; evaluate the design with `panelUnit = 'block'` for that.
 
-The workbook that `dce_export` writes has the sheets Design, Long, Labels (with `labels`), Models (one row per parameter; the columns `Derror`, `Aerror`, `Serror`, `Cerror`, `SerrorAtPriorMeans` and `CerrorAtPriorMeans` repeat the values of the model), WTP (the table `models(m).wtp`, when a cost coefficient is known), Probabilities, LevelCounts and Notes. The noise of a panel criterion is in the report, in the `.json` and `.mat` files (Python writes no `.mat` file) and in `DCE_RESULT`, not in the workbook.
+The workbook that `dce_export` writes has the sheets Design, Long, Labels (with `labels`), Models (one row per parameter; the columns `Derror`, `Aerror`, `Serror`, `Cerror`, `SerrorAtPriorMeans` and `CerrorAtPriorMeans` repeat the values of the model), WTP (the table `models(m).wtp`, when a cost coefficient is known), MixedLogitCheck (the table `mxlCheck.coefficients`, when the check was made; its summary is on the sheet Notes), Probabilities, LevelCounts and Notes. The noise of a panel criterion is in the report, in the `.json` and `.mat` files (Python writes no `.mat` file) and in `DCE_RESULT`, not in the workbook.
+
+### Mixed logit check
+
+`result.mxlCheck` is filled in by `dce_design`, `dce_evaluate`, `dce_full`, `dce_orthogonal` and (in `old` and `new`) `dce_update` when all models of the specification are multinomial logits. It is empty with `'MxlCheck', 'off'`, for a specification that has a mixed logit of its own, when no coefficient would be random, and when a respondent would answer more than 100 tasks. The model is the first one of the specification as a panel mixed logit at the prior means: every coefficient that multiplies an attribute (main effects and interactions) normal, constants fixed, coefficients taken as known (`excludeMode = 'known'`) fixed; a respondent answers what `panelUnit` says.
+
+| Field | Content |
+|---|---|
+| `model`, `spreadRule` | the multinomial logit it was made from; `[Rel Abs]` of `MxlSpread` |
+| `coefficients` | table: `Parameter`, `PriorMean`, `Range` (largest minus smallest value of the regressor as it is coded, over the levels of the alternatives that have the coefficient, fixed levels included: 1 for a dummy coded level, 2 for an effects coded one), `Spread`, `Rule` (`'relative'`: `Rel * abs(prior mean)`; `'minimum'`: `Abs / range`; `'constant'` and `'known'`: no spread), `RespondentsMean`, `RespondentsSpread` (for a t-ratio of 1.96; `NaN` for a prior of zero) |
+| `priorMeansOnly` | true when the specification has Bayesian priors: they enter with their means and are not integrated |
+| `identified`, `notIdentified`, `reason` | whether the design identifies the model; the parameters on which it has no usable information; why no design of this size could (too few choice sequences), otherwise `''` |
+| `Derror` | D-error of the mixed logit (means and spreads) |
+| `respondentsMeans`, `weakestMean` | respondents for a t-ratio of 1.96 on every mean of the criterion with a non-zero prior, and the weakest |
+| `respondentsSpreads`, `weakestSpread` | the same for every spread |
+| `respondentsMnl`, `ratioToMnl` | respondents that the multinomial logit needs, and `respondentsSpreads` divided by it |
+| `tasksPerRespondent` | tasks that one respondent answers |
+| `evaluation` | `respondents` simulated, `blocksListed` (blocks of which all choice sequences were listed), `drawsPerSet` (draws for a sequence in each of two sets) |
+| `guard` | with `'MxlCheck', 'guard'` in `dce_design`: `designsChecked`, `passed`, `changedDesign`, `loss` (relative increase of the search score), `notIdentifiedByBest`; otherwise `[]` |
+| `seconds` | time of the check |
+
+The respondents are counted as in `sampleSize`. The points of the integration are fixed (multiples of the square roots of the prime numbers, modulo one), so the numbers depend only on the design and its blocks, not on `Seed`. A model counts as identified when its information matrix is positive definite and every combination of parameters has more than three times the information that the simulation error amounts to; where that fails, the evaluation is repeated with 4 and 16 times as many draws first.
 
 ### Result of `dce_simulate`
 

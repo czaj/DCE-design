@@ -21,6 +21,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
+import mxl_common
 import reference as ref
 from dcedesign.compile import compile_spec
 from dcedesign.measures import _wtp_table
@@ -90,7 +91,7 @@ def _from_numbers(m: dict, Mm) -> None:
 
 
 def add_criteria(R: dict, exported=None) -> dict:
-    """The result R (``from_matlab`` in o1_reference.py) with the fields of this package, in MATLAB's order.
+    """The result R (``from_matlab`` in o1_reference.py) with the fields of this package, in MATLAB's order, and the mixed logit check.
 
     exported: the text of the .json file that MATLAB wrote for the result, or None."""
     js = as_list(json.loads(exported)["models"]) if exported is not None else None
@@ -101,6 +102,7 @@ def add_criteria(R: dict, exported=None) -> dict:
         else:
             _from_numbers(m, Mms[i])
         R["models"][i] = {k: m[k] for k in ORDER}
+    R["mxlCheck"] = mxl_common.of_matlab_result(R, exported)
     return R
 
 

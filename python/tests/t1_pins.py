@@ -12,8 +12,10 @@ kept. No number is computed here, and nothing of the Python package is run.
 The checks of the noise figure and of the mixed logit in the simulation take
 their numbers from tests/reference/m7c (``dce_dev_reference('Only', '^m7c')``),
 those of correlated priors and of the update after a pilot from
-tests/reference/m7d (``dce_dev_reference('Only', '^m7d')``), and those of the
-features together from tests/reference/int (``dce_dev_reference('Only', '^int')``).
+tests/reference/m7d (``dce_dev_reference('Only', '^m7d')``), those of the
+features together from tests/reference/int (``dce_dev_reference('Only', '^int')``),
+and those of the mixed logit check from tests/reference/mxl
+(``dce_dev_reference('Only', '^mxl')``).
 """
 from __future__ import annotations
 
@@ -34,6 +36,10 @@ TASKS = os.path.join(ROOT, "tests", "ai_tasks", "tasks.json")
 REFS = os.path.join(ROOT, "tests", "reference", "t1", "refs")
 INT = os.path.join(ROOT, "tests", "reference", "int")
 M7B = os.path.join(ROOT, "tests", "reference", "m7b")
+MXL = os.path.join(ROOT, "tests", "reference", "mxl")
+
+# The mixed logit check: sequences listed, Bayesian priors, sequences simulated, and the two ways not to be identified
+CHECKS = ("coded", "bayes", "coded-one_block", "labelled_known", "single", "too_few")
 
 # Tasks whose gold specification the self-test searches with the default effort: compared with the criterion of the
 # reference design that make_ai_refs made in MATLAB (tests/reference/t1/refs).
@@ -184,6 +190,26 @@ def together() -> dict:
     return out
 
 
+def mxl() -> dict:
+    """The mixed logit check of six designs, and a search in which the guard binds."""
+    def load(name):
+        with open(os.path.join(MXL, name + ".json"), "r", encoding="utf-8") as f:
+            return json.load(f)
+
+    fields = ("identified", "notIdentified", "reason", "Derror", "respondentsMeans", "weakestMean", "respondentsSpreads", "weakestSpread",
+              "respondentsMnl", "ratioToMnl", "priorMeansOnly")
+    out: dict = {"check": []}
+    for w in load("check")["runs"]:
+        if w["id"] in CHECKS:
+            # a number is an array with one element in this file
+            c = {k: (v[0] if isinstance(v, list) and len(v) == 1 and k != "notIdentified" else v) for k, v in plain(pick(w["check"], fields)).items()}
+            c["Spread"] = plain(w["check"]["coefficients"]["table"]["columns"][3])
+            out["check"].append(dict(plain(pick(w, ("id", "spec", "D", "blocks", "text"))), check=c))
+    bound = [w for w in load("guard")["runs"] if w["id"].startswith("binds") and plain(w["guard"]["check"]["guard"]["changedDesign"]) == [True]]
+    out["guard"] = pick(bound[0], ("id", "spec", "options"))
+    return out
+
+
 def build(S: dict) -> dict:
     S = plain(S)
     for key in ("evaluate", "check", "design"):
@@ -207,6 +233,7 @@ def build(S: dict) -> dict:
     P["default"] = default_effort()
     P["criteria"] = criteria()
     P["together"] = together()
+    P["mxl"] = mxl()
     P["small"] = S["small"]
     P["errors"] = S["errors"]
     P["errorSpecs"] = S["errorSpecs"]
@@ -225,8 +252,8 @@ def build(S: dict) -> dict:
 
 def text(P: dict) -> str:
     head = ('"""Numbers of the MATLAB toolbox for dcedesign.selftest.\n\n'
-            "Written by python/tests/t1_pins.py from tests/reference/t1/selftest.json and tests/reference/m7b, m7c, m7d and int,\n"
-            "which MATLAB wrote (dce_dev_reference, parts t1:selftest, m7b, m7c, m7d and int; toolbox %s, MATLAB %s). Do not edit: change the\n"
+            "Written by python/tests/t1_pins.py from tests/reference/t1/selftest.json and tests/reference/m7b, m7c, m7d, int and mxl,\n"
+            "which MATLAB wrote (dce_dev_reference, parts t1:selftest, m7b, m7c, m7d, int and mxl; toolbox %s, MATLAB %s). Do not edit: change the\n"
             'dump and run the script again.\n"""\n'
             'nan = float("nan")\ninf = float("inf")\n\nPINS = ' % (P["toolbox"], P["matlab"]))
     return head + pprint.pformat(P, width=150, compact=True, sort_dicts=False) + "\n"

@@ -61,6 +61,10 @@ function report = dce_selftest(varargin)
 %        settings a simulation takes from a result, three interchangeable
 %        alternatives, evaluations that are not finite, options, dominance
 %        rules for attributes with very many levels.
+%    15. The mixed logit check of a design for multinomial logits: the spreads
+%        of the companion model, its evaluation against dce_evaluate, that it
+%        needs no random numbers and changes nothing else, the guard, the
+%        options, and where the numbers are reported.
 
 quick = any(strcmpi(varargin, 'quick'));
 T = struct('group', {}, 'check', {}, 'pass', {}, 'detail', {});
@@ -3403,6 +3407,179 @@ T = add(T, 'audit', 'U20: the tables of the dominance rules are limited to two m
     sprintf('%d of 5000 random tasks feasible', nnz(ok20)));
 
 
+% ======================= 15. would a design for multinomial logits serve a mixed logit? =========
+% (checks of this feature go between this line and the next section)
+% The section uses no variable of an earlier section except tmp, the folder for files.
+mxS = struct();
+mxS.name = 'mxl';
+mxS.alternatives = {'a', 'b', 'sq'};
+mxS.rows = 12;
+mxS.blocks = 3;
+mxS.attributes = struct('q', [0 1 2], 'e', [0 1 2], 'acc', [0 1], 'cost', [0 10 20 40]);
+mxS.altLevels = struct('a', struct('cost', [10 20 40]), 'b', struct('cost', [10 20 40]));
+mxS.fixed.sq = struct('q', 0, 'e', 0, 'acc', 0, 'cost', 0);
+mxU = 'b_q.dummy*q + b_e.effects*e + b_acc*acc + b_cost*cost + b_ac*acc*cost';
+mxS.model.type = 'mnl';
+mxS.model.utility = struct('a', mxU, 'b', mxU, 'sq', ['asc + ' mxU]);
+mxS.model.priors = struct('b_q', [0.2 0.8], 'b_e', {{0.1, 'N(0.6, 0.1)'}}, 'b_acc', 0, 'b_cost', -0.03, 'b_ac', 0.004, 'asc', 0.5);
+mxC = dd_compile(mxS);
+[mxM, mxRule, mxRange] = dd_mxlcompanion(mxC, [0.5 0.25]);
+% expected by hand: dummy levels range 1 (0.5*0.2 = 0.1 < 0.25; 0.4), effects range 2 (0.05 < 0.125; 0.3), acc range 1,
+% cost 0 (status quo) to 40 (0.015 > 0.00625), acc*cost 0 to 40 (0.002 < 0.00625), constant fixed
+mxName = mxM.parNames;
+mxWant = {'b_q[1]', 0.25, 'minimum', 1; 'b_q[2]', 0.4, 'relative', 1; 'b_e[1]', 0.125, 'minimum', 2; 'b_e[2]', 0.3, 'relative', 2; ...
+    'b_acc', 0.25, 'minimum', 1; 'b_cost', 0.015, 'relative', 40; 'b_ac', 0.00625, 'minimum', 40; 'asc', 0, 'constant', NaN};
+[~, mxAt] = ismember(mxWant(:, 1), mxName);
+T = add(T, 'mxlcheck', 'Spreads of the companion model: half the prior, or a quarter of a unit of utility over the range (dummy, effects, zero prior, interaction); the constant is fixed', ...
+    all(mxAt > 0) && max(abs(mxM.s0(mxAt) - cell2mat(mxWant(:, 2)))) < 1e-12 && isequal(mxRule(mxAt), mxWant(:, 3)) && ...
+    isequaln(mxRange(mxAt), cell2mat(mxWant(:, 4))) && mxM.Pr == 7 && ~any(strcmp(mxM.thNames, 'sd(asc)')), '');
+% the same model written into the specification
+mxP = mxS;
+mxP.model.type = 'rppanel';
+mxP.model.priors.b_e = [0.1 0.6];
+mxP.model.random = struct('b_q', {{'normal(0.25)', 'normal(0.4)'}}, 'b_e', {{'normal(0.125)', 'normal(0.3)'}}, 'b_acc', 'normal(0.25)', ...
+    'b_cost', 'normal(0.015)', 'b_ac', 'normal(0.00625)');
+mxCP = dd_compile(mxP);
+mxSame = true;
+for mxF = {'type', 'b0', 'bdist', 'rdist', 'rsign', 'sdist', 'ridx', 'Pr', 'Pt', 'thNames', 'thBase', 'isBayes', 'stat', 'eff', 'Peff', 'xs', 'exMode', 'crit'}
+    mxSame = mxSame && isequal(mxM.(mxF{1}), mxCP.model.(mxF{1}));
+end
+T = add(T, 'mxlcheck', 'The companion model is the panel mixed logit that the specification would give', ...
+    mxSame && max(abs(mxM.s0 - mxCP.model.s0)) < 1e-12, '');
+% a labelled alternative: the range of a coefficient counts only where the coefficient is; coefficients taken as known stay fixed
+mxL = struct('alternatives', {{'car', 'bus'}}, 'rows', 12, 'attributes', struct('time', [40 50 60], 'fare', [1 2 3]), 'exclude', {{'b_fare'}}, 'excludeMode', 'known');
+mxL.model = struct('type', 'mnl', 'utility', struct('car', 'b_time*time', 'bus', 'asc + b_fare*fare'), 'priors', struct('b_time', -0.001, 'b_fare', -0.4, 'asc', 0.1));
+[mxML, mxRL, mxGL] = dd_mxlcompanion(dd_compile(mxL), [0.5 0.25]);
+T = add(T, 'mxlcheck', 'The range of an alternative-specific coefficient is that of its own levels; a coefficient that is taken as known has no spread', ...
+    abs(mxML.s0(strcmp(mxML.parNames, 'b_time')) - 0.25 / 20) < 1e-12 && mxGL(strcmp(mxML.parNames, 'b_time')) == 20 && ...
+    strcmp(mxRL{strcmp(mxML.parNames, 'b_fare')}, 'known') && mxML.Pr == 1, '');
+% the numbers against a full evaluation of the same model: sequences listed, and simulated
+mxS.model.priors.b_e = [0.1 0.6];
+mxA = {'Verbose', 0, 'Kicks', 4, 'Restarts', 2, 'Parallel', false, 'BlockRestarts', 3};
+mxR = dce_design(mxS, mxA{:});
+mxK = mxR.mxlCheck;
+mxE = dce_evaluate(mxP, mxR, 'Verbose', 0, 'EvalNoiseReps', 0);
+mxN = mxE.models.Sestimate * 3;
+mxOff = max(abs([mxK.respondentsMeans / max(mxN(1:8)), mxK.respondentsSpreads / max(mxN(9:end)), mxK.Derror / mxE.models.Derror] - 1));
+mxS1 = mxS;
+mxS1.blocks = 1;
+mxP1 = mxP;
+mxP1.blocks = 1;
+mxD1 = mxR.design;
+mxD1.Block(:) = 1;
+mxK1 = getfield(dce_evaluate(mxS1, mxD1, 'Verbose', 0), 'mxlCheck'); %#ok<GFLD>
+mxE1 = dce_evaluate(mxP1, mxD1, 'Verbose', 0, 'EvalNoiseReps', 0, 'EvalPanelDraws', 32);
+mxOff1 = max(abs([mxK1.respondentsMeans / max(mxE1.models.Sestimate(1:8)), mxK1.respondentsSpreads / max(mxE1.models.Sestimate(9:end)), mxK1.Derror / mxE1.models.Derror] - 1));
+T = add(T, 'mxlcheck', 'Respondents and D-error of the check against dce_evaluate of the same panel model (sequences listed: 3%; simulated: 20%)', ...
+    mxK.identified && mxK.evaluation.blocksListed == 3 && mxOff < 0.03 && mxK1.evaluation.respondents >= 4000 && mxOff1 < 0.20 && ...
+    strcmp(mxK.weakestSpread, mxE.models.parameters{8 + find(mxN(9:end) == max(mxN(9:end)), 1)}) && mxK.respondentsMnl == mxR.sampleSize(1).respondents, ...
+    sprintf('largest difference %.1f%% and %.1f%%; %.2f and %.2f s', 100 * mxOff, 100 * mxOff1, mxK.seconds, mxK1.seconds));
+% no random numbers: the same for every seed, and the global stream is left alone
+mxState = RandStream.getGlobalStream().State;
+mxK2 = dd_mxlcheck(dd_compile(mxS1), mxR.levels, ones(12, 1), dd_options(struct(), 'Seed', 77, 'DrawType', 'halton'));
+mxStays = isequal(mxState, RandStream.getGlobalStream().State);
+T = add(T, 'mxlcheck', 'The check depends on the design and its blocks only: not on the seed or the type of draws, and it leaves the random stream alone', ...
+    mxStays && isequaln(rmfield(mxK1, 'seconds'), rmfield(mxK2, 'seconds')), '');
+% nothing else changes
+mxO = dce_design(mxS, mxA{:}, 'MxlCheck', 'off');
+mxB = mxS;
+mxB.model.priors.b_acc = 'N(0.3, 0.1)';
+mxB1 = dce_design(mxB, mxA{:}, 'BayesDraws', 16, 'EvalBayesDraws', 64);
+mxB2 = dce_design(mxB, mxA{:}, 'BayesDraws', 16, 'EvalBayesDraws', 64, 'MxlCheck', 'off');
+T = add(T, 'mxlcheck', 'Every other number of a result is the same with and without the check (fixed and Bayesian priors); ''off'' leaves the field empty', ...
+    isempty(mxO.mxlCheck) && isequaln(mxlRest(mxR), mxlRest(mxO)) && isequaln(mxlRest(mxB1), mxlRest(mxB2)) && mxB1.mxlCheck.priorMeansOnly && ~mxK.priorMeansOnly, '');
+mxTwo = mxP;
+mxTwo = rmfield(mxTwo, 'model');
+mxTwo.models = {mxS.model, mxP.model};
+mxT1 = dce_evaluate(mxTwo, mxR, 'Verbose', 0, 'EvalNoiseReps', 0, 'EvalPanelDraws', 16);
+T = add(T, 'mxlcheck', 'A specification with a mixed logit of its own has no check, no lines in the report and no remark', ...
+    isempty(mxE.mxlCheck) && isempty(mxT1.mxlCheck) && ~contains(dce_report(mxT1), 'Mixed logit check') && ~any(contains({mxT1.advice.text}, 'Mixed logit check')), '');
+mxFull = rmfield(mxL, 'rows');
+mxFull.type = 'full';
+mxOrt = mxL;
+mxOrt.type = 'orthogonal';
+mxOrt.rows = 9;
+mxF1 = dce_design(mxFull, 'Verbose', 0);
+mxF2 = dce_design(mxOrt, 'Verbose', 0);
+mxFull.attributes = struct('time', 1:12, 'fare', 1:12);
+mxF3 = dce_design(mxFull, 'Verbose', 0);
+T = add(T, 'mxlcheck', 'Full factorial and orthogonal designs are checked as well, unless a respondent would answer more than 100 tasks', ...
+    mxF1.mxlCheck.identified && mxF2.mxlCheck.identified && mxF3.rows == 144 && isempty(mxF3.mxlCheck), '');
+
+% ---- the guard: two alternatives, two tasks for each respondent and no priors, where the spreads are identified only
+% through the differences between the blocks
+mxG = struct('alternatives', {{'a', 'b'}}, 'blocks', 9, 'rows', 18, 'attributes', struct('x', [0 1], 'z', [0 1], 'p', [0 1], 'w', [0 1 2]));
+mxG.model = struct('type', 'mnl', 'utility', struct('a', 'bx*x + bz*z + bp*p + bw*w', 'b', 'bx*x + bz*z + bp*p + bw*w'), ...
+    'priors', struct('bx', 0, 'bz', 0, 'bp', 0, 'bw', 0));
+mxGA = {'Verbose', 0, 'Kicks', 20, 'Restarts', 6, 'Parallel', false, 'BlockRestarts', 5};
+for mxRows = [18 24 12]                % which of them binds can depend on the last digit of sums, that is on the processor
+    mxG.rows = mxRows;
+    mxG.blocks = mxRows / 2;
+    mxG1 = dce_design(mxG, mxGA{:});
+    if ~mxG1.mxlCheck.identified, break, end
+end
+mxG2 = dce_design(mxG, mxGA{:}, 'MxlCheck', 'guard');
+mxG3 = dce_evaluate(mxG, mxG2, 'Verbose', 0);
+T = add(T, 'mxlcheck', 'The guard returns a design that identifies the mixed logit where the best one does not, and a valid one', ...
+    ~mxG1.mxlCheck.identified && ~isempty(mxG1.mxlCheck.notIdentified) && any(contains({mxG1.advice.text}, 'does not identify a panel mixed logit')) && ...
+    mxG2.mxlCheck.identified && mxG2.mxlCheck.guard.changedDesign && mxG2.mxlCheck.guard.designsChecked > 1 && mxG3.mxlCheck.identified && ...
+    abs(mxG2.objective / mxG1.objective - 1 - mxG2.mxlCheck.guard.loss) < 1e-9 && mxG2.mxlCheck.guard.loss > -1e-9 && ...
+    nnz(mxG2.search.candidates.Chosen) == 1 && abs(mxG3.objective / mxG2.objective - 1) < 1e-12 && mxG2.checks.constraintsOK && mxG2.checks.frequenciesOK, ...
+    sprintf('%d rows: %d designs checked, D-error %.2g%% higher', mxG.rows, mxG2.mxlCheck.guard.designsChecked, 100 * mxG2.mxlCheck.guard.loss));
+mxG4 = dce_design(mxG, mxGA{:}, 'MxlCheck', 'guard', 'Candidates', 1);      % the designs after the first one were not evaluated before
+mxG5 = dce_evaluate(mxG, mxG4, 'Verbose', 0);
+T = add(T, 'mxlcheck', 'With one candidate the guard goes on to the designs of the other starts, and the search record lists each of them', ...
+    mxG4.mxlCheck.guard.designsChecked > 1 && height(mxG4.search.candidates) == mxG4.mxlCheck.guard.designsChecked && ...
+    nnz(mxG4.search.candidates.Chosen) == 1 && all(isfinite(mxG4.search.candidates.Score)) && ...
+    mxG4.mxlCheck.guard.passed == mxG4.mxlCheck.identified && mxG4.mxlCheck.guard.changedDesign == mxG4.mxlCheck.identified && ...
+    abs(mxG5.objective / mxG4.objective - 1) < 1e-12 && mxG4.checks.constraintsOK && mxG4.checks.frequenciesOK, ...
+    sprintf('%d designs checked, passed %d', mxG4.mxlCheck.guard.designsChecked, mxG4.mxlCheck.guard.passed));
+mxH = dce_design(mxS, mxA{:}, 'MxlCheck', 'guard');
+T = add(T, 'mxlcheck', 'The guard changes nothing where the best design passes', ...
+    isequaln(mxlRest(mxH), mxlRest(mxR)) && isequaln(rmfield(mxH.mxlCheck, {'seconds', 'guard'}), rmfield(mxK, {'seconds', 'guard'})) && ...
+    mxH.mxlCheck.guard.passed && ~mxH.mxlCheck.guard.changedDesign && mxH.mxlCheck.guard.designsChecked == 1, '');
+mxN1 = struct('alternatives', {{'a', 'b'}}, 'blocks', 6, 'rows', 6, 'attributes', struct('x', [0 1 2], 'z', [0 1]));
+mxN1.model = struct('type', 'mnl', 'utility', struct('a', 'bx*x + bz*z', 'b', 'bx*x + bz*z'), 'priors', struct('bx', 0, 'bz', 0));
+mxV1 = dce_design(mxN1, 'Verbose', 0, 'Kicks', 1, 'Restarts', 2, 'BlockRestarts', 2, 'Parallel', false, 'MxlCheck', 'guard');
+mxV2 = dce_design(mxN1, 'Verbose', 0, 'Kicks', 1, 'Restarts', 2, 'BlockRestarts', 2, 'Parallel', false);
+mxN1.rows = 3;
+mxN1.blocks = 3;
+mxV3 = dce_design(mxN1, 'Verbose', 0, 'Kicks', 1, 'Restarts', 2, 'BlockRestarts', 2, 'Parallel', false, 'MxlCheck', 'guard');
+mxWarn = @(r) any(strcmp({r.advice.level}, 'warning') & contains({r.advice.text}, 'Mixed logit check'));
+T = add(T, 'mxlcheck', 'Where no design passes (two alternatives, one task, no priors; too few sequences) the guard returns the best design and warns', ...
+    ~mxV1.mxlCheck.identified && ~mxV1.mxlCheck.guard.passed && isequal(mxV1.levels, mxV2.levels) && mxWarn(mxV1) && ~mxWarn(mxV2) && ...
+    isempty(mxV1.mxlCheck.reason) && ~mxV3.mxlCheck.identified && ~isempty(mxV3.mxlCheck.reason) && mxV3.mxlCheck.guard.designsChecked == 1 && mxWarn(mxV3), '');
+
+% ---- options, and where the numbers are
+mxOp = @(varargin) dd_options(struct(), varargin{:});
+T = add(T, 'mxlcheck', 'Options MxlCheck and MxlSpread: defaults, text from a command line, and dce:options:value for what they cannot take', ...
+    strcmp(mxOp().MxlCheck, 'report') && isequal(mxOp().MxlSpread, [0.5 0.25]) && isequal(mxOp('MxlSpread', '[0.3, 0.1]').MxlSpread, [0.3 0.1]) && ...
+    isequal(mxOp('MxlSpread', "1 0").MxlSpread, [1 0]) && strcmp(mxOp('MxlCheck', "GUARD").MxlCheck, 'guard') && ...
+    throws(@() mxOp('MxlCheck', 'yes'), 'dce:options:value') && throws(@() mxOp('MxlCheck', true), 'dce:options:value') && ...
+    throws(@() mxOp('MxlSpread', 0.5), 'dce:options:value') && throws(@() mxOp('MxlSpread', [0 0]), 'dce:options:value') && ...
+    throws(@() mxOp('MxlSpread', [-1 0.2]), 'dce:options:value') && throws(@() mxOp('MxlSpread', [0.5 NaN]), 'dce:options:value') && ...
+    throws(@() mxOp('MxlSpread', 'half'), 'dce:options:value') && throws(@() mxOp('MxlSpread', {0.5, 0.25}), 'dce:options:value'), '');
+mxFile = fullfile(tmp, 'mxlcheck.json');
+mxFid = fopen(mxFile, 'w');
+fprintf(mxFid, '%s', jsonencode(mxS));
+fclose(mxFid);
+mxTxt = evalc('mxSum = dce_cli(mxFile, fullfile(tmp, ''mxlcheck''), ''Kicks'', 4, ''Restarts'', 2, ''BlockRestarts'', 3, ''Parallel'', false, ''MxlSpread'', ''0.5 0.25'');');
+mxJ = jsondecode(fileread(mxSum.files.json));
+mxX = readtable(mxSum.files.xlsx, 'Sheet', 'MixedLogitCheck');
+mxTail = jsondecode(extractAfter(mxTxt, 'DCE_RESULT '));
+T = add(T, 'mxlcheck', 'dce_cli prints the compact form; the report, the JSON file and the workbook hold the same numbers', ...
+    mxTail.mxlCheck.identified && mxTail.mxlCheck.respondentsSpreads == mxK.respondentsSpreads && mxTail.mxlCheck.respondentsMeans == mxK.respondentsMeans && ...
+    strcmp(mxTail.mxlCheck.weakestSpread, mxK.weakestSpread) && abs(mxTail.mxlCheck.ratioToMnl - mxK.ratioToMnl) < 1e-12 && ...
+    mxJ.mxlCheck.respondentsSpreads == mxK.respondentsSpreads && numel(mxJ.mxlCheck.coefficients) == 8 && ...
+    isequaln(mxX.RespondentsSpread, mxK.coefficients.RespondentsSpread) && contains(fileread(mxSum.files.report), sprintf('weakest: %s)', mxK.weakestSpread)), '');
+mxEst = struct('names', {mxR.models.parameters'}, 'estimates', mxR.models.prior', 'se', 0.05 * abs(mxR.models.prior') + 0.001);
+mxUp = dce_update(mxS, mxEst, mxR, 'Priors', 'fixed', 'Verbose', 0, 'Kicks', 1, 'Restarts', 1, 'BlockRestarts', 2, 'Parallel', false);
+mxUo = dce_update(mxS, mxEst, mxR, 'Priors', 'fixed', 'Verbose', 0, 'Search', false, 'MxlCheck', 'off');
+T = add(T, 'mxlcheck', 'dce_update: the old and the new design are checked, and the option is passed on', ...
+    mxUp.old.mxlCheck.identified && mxUp.new.mxlCheck.identified && isempty(mxUo.old.mxlCheck) && ...
+    throws(@() dce_update(mxS, mxEst, mxR, 'Verbose', 0, 'MxlCheck', 'maybe'), 'dce:options:value'), '');
+
+
 % ======================= end of the feature sections =============================================
 clear cleanup
 
@@ -3695,4 +3872,14 @@ for i = 1:numel(D)
     h = mod(h * 1000003 + D(i) + 1, 4294967291);
 end
 h = sprintf('%08x', h);
+end
+
+function r = mxlRest(r)
+% A result without the mixed logit check, its remark, and what differs between any two runs (times, options).
+r.mxlCheck = [];
+r.created = '';
+if ~isempty(r.search)
+    r.search = rmfield(r.search, {'seconds', 'options', 'schedule'});
+end
+r.advice = r.advice(~strcmp({r.advice.topic}, 'size') & ~contains({r.advice.text}, 'Mixed logit check'));
 end

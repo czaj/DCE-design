@@ -39,6 +39,7 @@ from .errors import DceError
 from .evalnoise import criterion_name
 from .feasible import dups, rowok
 from .info import rowinfo
+from .mxlcheck import mxladvice
 from .options import make_options
 from .pct import pct
 from .regressors import X as _X, regrange
@@ -318,6 +319,10 @@ def advice(C, result: Optional[dict] = None) -> list:
                     % (r["name"], _f(worst, 0), _f(worst * nb, 0), each, r["parameters"][iw]))
         if pg is not None and not _is_empty(pg):
             _noise_advice(add, C, r, pg)
+    # ---- would the design also serve a mixed logit? (silent when all is well)
+    remark = mxladvice(result)
+    if remark is not None:
+        add("parameters", *remark)
     # ---- designed alternatives that are no better than a fixed one (status quo) on any attribute
     hasCol = np.any(np.asarray(C.colIndex) >= 0, axis=1)
     designed = [C.attrNames[a] for a in np.flatnonzero(np.any(np.asarray(C.colIndex) >= 0, axis=0))]    # attributes that vary in some alternative

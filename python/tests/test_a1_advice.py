@@ -129,7 +129,7 @@ def test_result_advice(cid, i, monkeypatch):
         dr = ar.imported_draws(c, d, C)
         got = at_matlab_rate(monkeypatch, w["advice"], C, lambda: _evaluate(c["spec"], ref.arr(d["values"]), opts, dr)["advice"])
     else:
-        got = at_matlab_rate(monkeypatch, w["advice"], C, lambda: advice(C, ar.result_from_matlab(w)))
+        got = at_matlab_rate(monkeypatch, w["advice"], C, lambda: advice(C, ar.result_from_matlab(w, C)))
     assert same_advice(got, w["advice"], w["models"]), explain(got, w["advice"])
 
 
@@ -141,7 +141,7 @@ def test_result_fields_from_matlab_or_python(monkeypatch):
             w = d["result"]
             y = ref.vec(d["blocks"])
             C = compile_spec(w["spec"], True, ar.block_sizes(w, y.size > 0))
-            got = at_matlab_rate(monkeypatch, w["advice"], C, lambda: advice(C, ar.result_from_matlab(w)))
+            got = at_matlab_rate(monkeypatch, w["advice"], C, lambda: advice(C, ar.result_from_matlab(w, C)))
             assert ar.plain(got) == ar.plain(w["advice"]), explain(got, w["advice"])
             opts = {"Verbose": 0, **({"Blocks": y} if y.size else {})}
             assert _evaluate(c["spec"], ref.arr(d["values"]), opts, None)["advice"] == got
@@ -196,7 +196,7 @@ def test_spec_design_advice(sid, k, monkeypatch):
     r = at_matlab_rate(monkeypatch, w["advice"], C, lambda: _evaluate(rec["spec"], ref.arr(dz["values"]), opts, None))
     assert ref.close(r["objective"], w["objective"])
     assert same_advice(r["advice"], w["advice"], w["models"]), explain(r["advice"], w["advice"])
-    assert same_advice(advice(C, ar.result_from_matlab(w)), w["advice"]), "from the fields of MATLAB's result"
+    assert same_advice(advice(C, ar.result_from_matlab(w, C)), w["advice"]), "from the fields of MATLAB's result"
 
 
 @needs_a1
@@ -210,7 +210,7 @@ def test_searched_design_advice(cid, monkeypatch):
     w = d["result"]
     no_identify(monkeypatch, c["identify"].get("msg", []))
     C = compile_spec(w["spec"], True, ar.block_sizes(w, ref.vec(d["blocks"]).size > 0))
-    result = ar.result_from_matlab(w)
+    result = ar.result_from_matlab(w, C)
     result["search"], result["blocking"] = ar.searched(cid)
     got = at_matlab_rate(monkeypatch, rec["advice"], C, lambda: advice(C, result))
     assert ar.plain(got) == ar.plain(rec["advice"]), explain(got, rec["advice"])
@@ -229,7 +229,7 @@ def test_evaluation_advice(eid, monkeypatch):
     c = ref.case(rec["caseId"])
     no_identify(monkeypatch, c["identify"].get("msg", []))
     C = compile_spec(w["spec"], True, ar.block_sizes(w, ref.vec(rec["blocks"]).size > 0))
-    got = at_matlab_rate(monkeypatch, w["advice"], C, lambda: advice(C, ar.result_from_matlab(w)))
+    got = at_matlab_rate(monkeypatch, w["advice"], C, lambda: advice(C, ar.result_from_matlab(w, C)))
     assert ar.plain(got) == ar.plain(w["advice"]), explain(got, w["advice"])
 
 
@@ -244,7 +244,7 @@ def test_patched_result_advice(pid, monkeypatch):
     w = d["result"]
     no_identify(monkeypatch, c["identify"].get("msg", []))
     C = compile_spec(w["spec"], True, ar.block_sizes(w, ref.vec(d["blocks"]).size > 0))
-    result = ar.result_from_matlab(w)
+    result = ar.result_from_matlab(w, C)
     if rec["search"]:
         result["search"], result["blocking"] = ar.searched(rec["caseId"])
     for st in rec["set"]:
@@ -548,11 +548,11 @@ def test_status_quo_comparison_that_fails_is_left_out(monkeypatch):
     w = d["result"]
     C = compile_spec(w["spec"], True, ar.block_sizes(w, True))
     monkeypatch.setattr(advice_module, "_evaluation_rate", ar.fixed_rate(1e6))
-    full = advice(C, ar.result_from_matlab(w))
+    full = advice(C, ar.result_from_matlab(w, C))
 
     def refuse(*args, **kwargs):
         raise DceError("spec:dominance", "refused")
 
     monkeypatch.setattr("dcedesign.compile.compile_spec", refuse)
-    assert advice(C, ar.result_from_matlab(w)) == [a for a in full if "a designed alternative and" not in a["text"]]
+    assert advice(C, ar.result_from_matlab(w, C)) == [a for a in full if "a designed alternative and" not in a["text"]]
     assert len(full) == len(w["advice"])

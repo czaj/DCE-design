@@ -471,7 +471,12 @@ if q.Search
         % for: the result is the design to field, and its blocks are the cards of one respondent.
         sizesOld = sort(accumarray(rOld.blocks(:), 1))';
         sizesNew = sort(accumarray(rNew.blocks(:), 1))';
-        if oldNoWorse && isequal(sizesOld, sizesNew)
+        guarded = ~isempty(rNew.mxlCheck) && ~isempty(rNew.mxlCheck.guard) && rNew.mxlCheck.identified && ...
+            ~isempty(rOld.mxlCheck) && ~rOld.mxlCheck.identified;
+        if oldNoWorse && guarded
+            notes{end + 1} = ['The old cards have a criterion that is no higher than that of the new design under the new priors, but they do not identify ' ...
+                'the mixed logit of the check (MxlCheck = ''guard''), and the new design does: the new design is returned.'];
+        elseif oldNoWorse && isequal(sizesOld, sizesNew)
             kept = true;
             searched = rNew;
             rNew = rOld;

@@ -76,6 +76,7 @@ def make_result(C, D: np.ndarray, y: Optional[np.ndarray], o, meas: dict) -> dic
         R["sampleSize"].append({"model": r["name"], "replications": w,
                                 "respondents": math.ceil(w * k - 1e-9) if math.isfinite(w) else w,
                                 "tasksPerRespondent": S / k, "weakest": r["parameters"][iw]})
+    R["mxlCheck"] = None                # the panel mixed logit that goes with a multinomial logit (mxlcheck): filled in by the callers
     R["blocking"] = None
     R["search"] = None
     R["advice"] = []

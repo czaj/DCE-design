@@ -1,1 +1,1 @@
-{"id":"t05_bayes_from_se","kind":"efficient","toolbox":"0.7.0","matlab":"26.2.0.3386108 (R2026b)","crit":{"size":[1,1],"data":0.063847567593370139},"seconds":6.0885287,"critAlt":{"size":[1,1],"data":0.07309069210866552}}
+{"id":"t05_bayes_from_se","kind":"efficient","toolbox":"0.7.0","matlab":"26.2.0.3386108 (R2026b)","crit":{"size":[1,1],"data":0.063847567593370139},"seconds":23.5050546,"critAlt":{"size":[1,1],"data":0.07309069210866552}}

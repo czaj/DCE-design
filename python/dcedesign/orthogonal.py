@@ -271,7 +271,9 @@ def orthogonal(spec: Any, **options: Any) -> dict:
                                "an orthogonal design cannot avoid them. dce_design can."
                                % (np.asarray(result["checks"]["violations"]).shape[0], S))
     from .advice import advice
+    from .mxlcheck import mxlcheck
 
+    result["mxlCheck"] = mxlcheck(C, result["levels"], result["blocks"], o)
     result["advice"] = advice(C, result)
     if o.Verbose >= 1:
         from .report import print_report

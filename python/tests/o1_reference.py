@@ -176,6 +176,7 @@ def from_matlab(w: dict, V, created: str, blocking=None, search=None) -> dict:
                    "duplicateTasks": ref.vec(ch["duplicateTasks"]).astype(np.int64),
                    "frequenciesOK": bool(ch["frequenciesOK"]), "identified": bool(ch["identified"])}
     R["sampleSize"] = [dict(q) for q in w["sampleSize"]]
+    R["mxlCheck"] = None                # completed by m7b_common.add_criteria (resultOut does not write it)
     R["blocking"] = blocking
     R["search"] = search
     R["advice"] = [dict(a) for a in w["advice"]]

@@ -65,7 +65,7 @@ def test_quick_selftest_passes(quick_run):
     assert len(rows) >= 70
     assert all(list(r) == ["group", "check", "pass", "detail"] for r in rows)
     groups = [r["group"] for r in rows]
-    for g in ("benchmark", "evaluation", "check", "search", "blocking", "designs", "ngene", "simulation", "output", "errors", "cli"):
+    for g in ("benchmark", "evaluation", "check", "search", "blocking", "designs", "ngene", "simulation", "output", "mxlcheck", "errors", "cli"):
         assert g in groups, g
 
 

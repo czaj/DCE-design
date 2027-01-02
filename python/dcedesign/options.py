@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import math
 import os
+import re
 import time
 from dataclasses import dataclass, fields
 from typing import Any, Mapping, Optional
+
+import numpy as np
 
 from ._matlab import is_bool, is_number
 from .errors import DceError
@@ -55,6 +58,8 @@ class Options:
     Block: bool = True                  # assign blocks when spec.blocks > 1
     BlockRestarts: int = 30             # random starts of the blocking search
     Start: Any = None                   # starting design (level values, S-by-K) or a result
+    MxlCheck: str = "report"            # multinomial logits only: evaluate the panel mixed logit that goes with the model on the finished design ('report'), not at all ('off'), or return only a design that identifies it ('guard')
+    MxlSpread: Any = (0.5, 0.25)        # spreads of that mixed logit: the larger of Rel * |prior mean| and Abs / range of the regressor
     Checkpoint: str = ""                # file that receives the best design after every start
     Verbose: Any = 1
     method: str = "auto"                # the method in lower case (set here, later the one that was used)
@@ -75,6 +80,19 @@ def _int_like(v: Any) -> bool:
 def _not_count(v: Any, lowest: float) -> bool:
     """dd_options, notCount: a count is a real, finite whole number of at least ``lowest`` (Inf equals its rounded value)."""
     return not _int_like(v) or v < lowest
+
+
+def _spread(v: Any) -> list:
+    """Option MxlSpread as [Rel, Abs]; from a command line it is text: '0.5 0.25' or '[0.5, 0.25]'."""
+    if isinstance(v, str):
+        from .ngene import _str2double
+
+        v = [_str2double(x) for x in re.split(r"\s+", re.sub(r"[\[\],;]", " ", v).strip())]
+    a = np.asarray(v) if isinstance(v, (list, tuple, np.ndarray)) else np.zeros(0)
+    if a.size != 2 or a.dtype.kind not in "iuf" or not np.all(np.isfinite(a)) or np.any(a < 0) or not np.any(a > 0):
+        raise DceError("options:value", "Option MxlSpread must be two non-negative numbers, not both zero: [Rel Abs], for the spreads "
+                                        "max(Rel * |prior mean|, Abs / range of the regressor).")
+    return [float(x) for x in a.ravel()]
 
 
 def make_options(spec: Optional[Mapping[str, Any]] = None, /, **name_value: Any) -> Options:
@@ -145,6 +163,10 @@ def make_options(spec: Optional[Mapping[str, Any]] = None, /, **name_value: Any)
         raise DceError("options:value", "Option Parallel must be 'auto', true or false.")
     if not (is_number(o.Verbose) or is_bool(o.Verbose)):
         raise DceError("options:value", "Option Verbose must be 0 (silent), 1 (summary) or 2 (progress).")
+    if not isinstance(o.MxlCheck, str) or o.MxlCheck.lower() not in ("report", "off", "guard"):
+        raise DceError("options:value", "Option MxlCheck must be 'report', 'off' or 'guard'.")
+    o.MxlCheck = o.MxlCheck.lower()
+    o.MxlSpread = _spread(o.MxlSpread)
     if not _empty(o.Checkpoint):
         folder = os.path.dirname(str(o.Checkpoint))
         if folder and not os.path.isdir(folder):

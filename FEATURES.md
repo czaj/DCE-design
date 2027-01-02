@@ -30,6 +30,7 @@ Version 0.6.1, 2027-01-02. Ngene is software of ChoiceMetrics; this toolbox is i
 | **Advice** | warnings on syntax and on level balance | `dce_advise`: size of the problem and time of an exhaustive search, rows and blocks against level balance, observations per parameter, priors, constraints, weakest parameter and sample size, agreement of starts, lower bound on the D-error and the design's efficiency against it |
 | **Checks of the specification** | syntax | every coefficient read back in one sentence (level, base level, prior, effect over the range of the attribute); the willingness to pay that the priors imply; warnings for a prior in an implausible unit, a positive cost coefficient and coefficients that no design can tell apart, with their names; errors that name the field for values of the wrong type |
 | **Simulation** | not in the manual | `dce_simulate`: simulated respondents answer the design, the multinomial logit is estimated; bias, standard errors, power and the spread of the willingness to pay for a given number of respondents, also for true coefficients other than the priors, and also with the mixed logit itself estimated by maximum simulated likelihood (means and spreads, cross-sectional and panel) |
+| **Design for a multinomial logit, estimation of a mixed logit** | not in the manual | `mxlCheck`: every design made for multinomial logits is also evaluated for the panel mixed logit that goes with the model: identified or not, respondents for the means and for the spreads; on request the search returns only a design that identifies it |
 | **Sample size** | S-estimates per parameter; S-error as an objective | S-estimates per parameter, the S-error (also as an objective) and the respondents they mean for the blocked design (`result.sampleSize`) |
 | **Not in this toolbox** | pivot designs, covariates and segments (`;fisher`), availability and partial-profile designs through candidate files, optimal orthogonal-in-the-differences designs, continuous levels (Nelder-Mead), fold-over | see [Possible extensions](#possible-extensions) |
 | **Reproducibility** | draw seeds and algorithm-specific stopping rules | a seed fixes the starts and draws for the selected draw method; store the exact call and versions, and use fixed effort for replay |
@@ -79,10 +80,11 @@ In rough order of usefulness for the designs made here:
 4. Speed of the inner loop: a compiled kernel (the interpreted loop makes fewer calls per move since version 0.6.0), and exact evaluation of a move through the matrix determinant lemma for models with many parameters.
 5. Panel models: exchanges between blocks in the block-by-block stage (now only within blocks, to keep the blocks' level balance); a second-order control variate for uniform and triangular coefficients (now first order; normal and lognormal coefficients have the exact one); the noise figure for the other simulated values (cross-sectional mixed logit, Bayesian values of a multinomial logit).
 6. Simulation with the mixed logit: correlated random coefficients; a likelihood ratio test for the spreads (the t-ratio of a spread is only a guide); an estimator that integrates around each respondent's mode, for long panels with many random coefficients.
-7. Partial profiles and overlap constraints; export of cards to survey tools.
-8. A tighter lower bound on the D-error (with level balance, for Bayesian priors and for more than 5000 feasible tasks).
-9. Optimal orthogonal-in-the-differences designs; orthogonal arrays from a catalogue for sizes where the search does not find one.
-10. Error components; pivot designs; covariates and segments.
+7. Mixed logit check: correlated random coefficients (the toolbox has no mixed logit with them).
+8. Partial profiles and overlap constraints; export of cards to survey tools.
+9. A tighter lower bound on the D-error (with level balance, for Bayesian priors and for more than 5000 feasible tasks).
+10. Optimal orthogonal-in-the-differences designs; orthogonal arrays from a catalogue for sizes where the search does not find one.
+11. Error components; pivot designs; covariates and segments.
 
 ## References
 

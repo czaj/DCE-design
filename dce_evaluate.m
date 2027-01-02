@@ -24,7 +24,8 @@ function result = dce_evaluate(spec, design, varargin)
 %   Options (name-value, as in dce_design): 'Blocks' (vector), 'Seed',
 %   'EvalBayesDraws', 'EvalRandomDraws', 'EvalPanelDraws',
 %   'EvalPanelRespondents', 'PanelBayesDraws', 'PanelIntegration',
-%   'PanelExactMax', 'EvalNoiseReps', 'DrawType', 'Verbose'. The options of
+%   'PanelExactMax', 'EvalNoiseReps', 'DrawType', 'MxlCheck', 'MxlSpread',
+%   'Verbose' ('MxlCheck', 'guard' does here what 'report' does). The options of
 %   the search are accepted and have no effect here. spec.rows is replaced by
 %   the number of rows of the design.
 %
@@ -127,6 +128,7 @@ end
 if ~isempty(blocks) && ~isempty(requestedBlocks) && requestedBlocks ~= max(blocks)
     result.notes{end+1} = sprintf('The file has %d block(s); the specification requested %d. Evaluation uses the block labels in the file.',max(blocks),requestedBlocks);
 end
+result.mxlCheck = dd_mxlcheck(C, result.levels, result.blocks, o);
 result.advice = dd_advice(C, result);
 if o.Verbose >= 1
     dce_report(result);

@@ -65,6 +65,15 @@ function result = dce_design(spec, varargin)
 %     'Start'           []    starting design (level values) or an earlier result
 %     'PanelSurrogate'  'laplace' how panel mixed logit models enter the search
 %     'Normalize'       []    several models: scale each by its own optimum
+%     'MxlCheck'        'report' multinomial logits only: would the design also
+%                             serve a panel mixed logit? The companion model
+%                             (normal coefficients, see 'MxlSpread') is evaluated
+%                             on the finished design and reported in
+%                             result.mxlCheck; 'off' leaves it out; 'guard'
+%                             returns the best of the final designs of the starts
+%                             that identifies it
+%     'MxlSpread'       [0.5 0.25] [Rel Abs]: the spreads of that model are
+%                             max(Rel * |prior mean|, Abs / range of the regressor)
 %     'Verbose'         1     0 silent, 1 summary, 2 progress
 %   See dd_options (private) or README.md for the full list.
 %
@@ -89,6 +98,10 @@ function result = dce_design(spec, varargin)
 %                     repetitions of the final evaluation; see dce_evaluate)
 %     probabilities   predicted choice shares of every task at the prior means
 %     checks          constraints, duplicate tasks, level frequencies
+%     mxlCheck        multinomial logits only: whether the design identifies
+%                     the panel mixed logit that goes with the model, and how
+%                     many respondents its means and its spreads need ([]
+%                     when there is a mixed logit in the specification)
 %     blocking        balance of the blocks (see dce_block)
 %     search          options, method, starts, time, candidates considered
 %     advice          remarks on the specification and the design (dce_advise)
@@ -296,6 +309,7 @@ end
 say(2, 'Search (%s): %d starts, %d distinct local optima, best search objective %.6g\n', method, numel(slog), numel(cand), cand(1).f);
 nDistinct = numel(cand);
 nc = min(o.Candidates, numel(cand));
+reserve = cand(nc + 1:end);              % used only by MxlCheck = 'guard'
 cand = cand(1:nc);
 candMethod = repmat({method}, 1, nc);
 if ~isempty(bayes) && ~strcmp(method, 'exhaustive')
@@ -463,7 +477,45 @@ elseif o.PanelPolish > 0
     end
 end
 meas = dd_evalnoise(C, D, y, o, meas);       % panel models: how far the reported values move with the seed
+% ---- would the design also serve a mixed logit? (a specification with multinomial logits only)
+mxl = dd_mxlcheck(C, D, y, o);
+if strcmp(o.MxlCheck, 'guard') && ~isempty(mxl)
+    % The design has to identify the companion model as well: the best of the final designs of the starts that
+    % does. The best design is looked at first, so the guard changes nothing unless it fails.
+    scoreOf = @(ms) sum(C.w(act)' .* [ms.models(act).criterion] ./ scale(act));
+    first = struct('mxl', mxl, 'score', scoreOf(meas));
+    tried = 1;
+    if ~mxl.identified && isempty(mxl.reason)       % (with a reason no design of this size can identify it)
+        [~, order] = sort(score);
+        order = [order(order ~= best); (nc + 1:nc + numel(reserve))'];
+        for i = order'
+            if i > nc
+                cand(i) = reserve(i - nc);           % a design that was not evaluated so far
+                candMethod{i} = method;
+                mi = dd_measures(C, cand(i).D, [], oV);
+                crit(i, :) = [mi.models.criterion];
+                score(i, 1) = scoreOf(mi);           % (i, 1): with one candidate, score(i) would turn the scalar into a row
+            end
+            [Di, yi, bi] = blockDesign(C, cand(i).D, o);
+            mxi = dd_mxlcheck(C, Di, yi, o);
+            tried = tried + 1;
+            if mxi.identified
+                [D, y, bout, mxl, best] = deal(Di, yi, bi, mxi, i);
+                meas = dd_measures(C, D, y, o);
+                break
+            end
+        end
+        nc = numel(cand);
+    end
+    loss = scoreOf(meas) / first.score - 1;
+    if abs(loss) < 1e-12                            % a design as good as the best one: zero, not the last digit of a sum
+        loss = 0;
+    end
+    mxl.guard = struct('designsChecked', tried, 'passed', mxl.identified, 'changedDesign', mxl.identified && ~first.mxl.identified, ...
+        'loss', loss, 'notIdentifiedByBest', {first.mxl.notIdentified});
+end
 result = dd_result(C, D, y, o, meas);
+result.mxlCheck = mxl;
 result.blocking = bout;
 
 % ---- search record ----------------------------------------------------------------

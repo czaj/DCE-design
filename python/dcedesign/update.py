@@ -608,6 +608,12 @@ def _search_new(new_spec: dict, old: Optional[dict], start_ok: bool, opts: dict,
         return new, None, False, used, []
     # The old cards can take the place of the new design only with the blocks that the specification asks for: the
     # result is the design to field, and its blocks are the cards of one respondent.
+    checkOld, checkNew = old["mxlCheck"], new["mxlCheck"]
+    if (checkNew is not None and checkNew["guard"] is not None and checkNew["identified"]
+            and checkOld is not None and not checkOld["identified"]):
+        return new, None, False, used, [
+            "The old cards have a criterion that is no higher than that of the new design under the new priors, but they do not identify "
+            "the mixed logit of the check (MxlCheck = 'guard'), and the new design does: the new design is returned."]
     so, sn = (np.sort(np.bincount(np.asarray(r["blocks"], dtype=np.int64))[1:]) for r in (old, new))
     if np.array_equal(so, sn):
         return old, new, True, used, ["The search found no design that is better than the old cards under the new priors: the old design is kept "

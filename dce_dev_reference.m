@@ -149,6 +149,7 @@ refM7c(here, p);                % M7-C: the noise figure and the mixed logit in 
 refM7d(here, p);                % M7-D: correlated priors and dce_update (folder m7d; alone with 'Only', '^m7d', one part with 'Only', 'm7d:update')
 refM7B(p);      % M7-B: C-error, S-error, wtp, a criterion per model (folder m7b; alone with 'Only', '^m7b', one part with 'Only', 'm7b:design')
 refInt(here, p);                % M7-B, M7-C and M7-D together (folder int; alone with 'Only', '^int', one part with 'Only', 'int:cov')
+refMxl(cases, p, here);         % the mixed logit check (folder mxl; alone with 'Only', '^mxl', one part with 'Only', 'mxl:guard')
 
 % ---- index and probes -------------------------------------------------------------------
 idx = struct('toolbox', dd_version(), 'matlab', version);
@@ -10204,4 +10205,529 @@ for i = 1:numel(R)
 end
 out = struct();
 out.runs = recs;
+end
+
+% =============================================================================
+% The mixed logit check (result.mxlCheck) for the Python port: dd_mxlcheck, dd_mxlcompanion, dd_mxltext, the guard.
+function refMxl(cases, p, here)
+%REFMXL Reference numbers for mxlcheck.py and for the guard in design.py, folder <Out>/mxl.
+%   model.json    the companion model as compiled (every field that the evaluation reads), the rule and the range of
+%                 every spread, for all public specifications with multinomial logits only and for those of mxSpecs
+%   check.json    dd_mxlcheck for given designs with given blocks; for some of them the information matrix and the
+%                 estimate that contains the simulation error (mxRaw, a copy of the local functions of dd_mxlcheck);
+%                 the numbers of respondents in words (dd_people); values of MxlCheck and MxlSpread with what
+%                 dd_options makes of them
+%   guard.json    whole searches with 'MxlCheck', 'guard' and without it, with every distinct design of the search and
+%                 the blocks that dce_design gives it, so that Python can follow the guard with MATLAB's blocks;
+%                 updates after a pilot with the guard
+%   cli.json      runs of dce_cli, in the format of o2/cli.json
+%   files.json    evaluations and searches with the report, the advice and the exported files (o1Item)
+%   Alone: dce_dev_reference('Only', '^mxl', 'Search', false, 'Out', folder), or one part with 'Only', 'mxl:guard'.
+parts = {'model', 'check', 'guard', 'cli', 'files'};
+on = cellfun(@(q) isempty(p.Only) || ~isempty(regexp(['mxl:' q], p.Only, 'once')), parts);
+if ~any(on), return; end
+folder = fullfile(p.Out, 'mxl');
+if ~isfolder(folder), mkdir(folder); end
+made = {@() mxModel(cases), @() mxCheck(cases, p, here), @() mxGuard(), @() mxCli(here), @() mxFiles()};
+for i = find(on)
+    t0 = tic;
+    out = struct('toolbox', dd_version(), 'matlab', version);
+    r = made{i}();
+    f = fieldnames(r);
+    for k = 1:numel(f), out.(f{k}) = r.(f{k}); end
+    writeJson(fullfile(folder, [parts{i} '.json']), out, true);
+    fprintf('REF mxl %-9s written, %.1f s\n', parts{i}, toc(t0));
+end
+end
+
+function S = mxSpecs()
+% Small specifications, by name; as a file of JSON would give them.
+s = struct('name', 'coded', 'rows', 12, 'blocks', 3);
+s.alternatives = {'a', 'b', 'sq'};
+s.attributes = struct('q', [0 1 2], 'e', [0 1 2], 'acc', [0 1], 'cost', [0 10 20 40]);
+s.altLevels = struct('a', struct('cost', [10 20 40]), 'b', struct('cost', [10 20 40]));
+s.fixed.sq = struct('q', 0, 'e', 0, 'acc', 0, 'cost', 0);
+u = 'b_q.dummy*q + b_e.effects*e + b_acc*acc + b_cost*cost + b_ac*acc*cost';
+s.model = struct('type', 'mnl', 'utility', struct('a', u, 'b', u, 'sq', ['asc + ' u]), ...
+    'priors', struct('b_q', [0.2 0.8], 'b_e', [0.1 0.6], 'b_acc', 0, 'b_cost', -0.03, 'b_ac', 0.004, 'asc', 0.5));
+S = struct();
+S.coded = s;                            % dummy and effects coding, an interaction, a zero prior, a status quo
+S.bayes = s;
+S.bayes.model.priors.b_e = {0.1, 'N(0.6, 0.1)'};
+S.bayes.model.priors.b_acc = 'U(0, 0.4)';
+S.design_unit = setfield(s, 'panelUnit', 'design'); %#ok<*SFLD>
+S.known = s;
+S.known.exclude = {'b_acc', 'b_cost', 'asc'};
+S.known.excludeMode = 'known';
+S.nuisance = S.known;
+S.nuisance.excludeMode = 'nuisance';
+S.two = rmfield(s, 'model');            % two multinomial logits: the first one counts
+m2 = s.model;
+m2.name = 'second';
+m2.priors.b_cost = -0.06;
+m1 = setfield(s.model, 'name', 'first');
+S.two.models = {m1, m2};
+S.two.weights = [1 2];
+% a labelled design: the coefficients are specific to the alternatives
+l = struct('name', 'labelled', 'rows', 12, 'blocks', 2);
+l.alternatives = {'car', 'bus'};
+l.attributes = struct('time', [40 50 60], 'fare', [1 2 3], 'seat', [0 1]);
+l.model = struct('type', 'mnl', 'utility', struct('car', 'b_time*time + b_seat*seat', 'bus', 'asc + b_bus*time + b_fare*fare + b_seat*seat'), ...
+    'priors', struct('b_time', -0.001, 'b_bus', -0.05, 'b_fare', -0.4, 'b_seat', 0.3, 'asc', 0.1));
+S.labelled = l;
+S.labelled_known = l;
+S.labelled_known.exclude = {'b_fare'};
+S.labelled_known.excludeMode = 'known';
+S.all_known = l;                        % no coefficient is random: no check
+S.all_known.exclude = {'b_time', 'b_bus', 'b_fare', 'b_seat'};
+S.all_known.excludeMode = 'known';
+S.one_level = l;                        % one level where the coefficient is: the range of all alternatives counts
+S.one_level.attributes = struct('time', [40 50 60], 'fare', [1 2 3], 'seat', [0 1], 'wait', [5 10]);
+S.one_level.fixed.car = struct('wait', 5);
+S.one_level.model.utility.car = [l.model.utility.car ' + b_wait*wait'];
+S.one_level.model.utility.bus = [l.model.utility.bus ' + b_wbus*wait'];
+S.one_level.model.priors.b_wait = -0.05;
+S.one_level.model.priors.b_wbus = -0.1;
+% two alternatives, two tasks for each respondent and no priors: identified only through the differences between blocks
+g = struct('name', 'pairs', 'rows', 18, 'blocks', 9);
+g.alternatives = {'a', 'b'};
+g.attributes = struct('x', [0 1], 'z', [0 1], 'p', [0 1], 'w', [0 1 2]);
+ug = 'bx*x + bz*z + bp*p + bw*w';
+g.model = struct('type', 'mnl', 'utility', struct('a', ug, 'b', ug), 'priors', struct('bx', 0, 'bz', 0, 'bp', 0, 'bw', 0));
+S.pairs = g;
+S.pairs24 = setfield(setfield(g, 'rows', 24), 'blocks', 12);
+S.pairs12 = setfield(setfield(g, 'rows', 12), 'blocks', 6);
+S.pairs_priors = g;
+S.pairs_priors.model.priors = struct('bx', 0.4, 'bz', -0.3, 'bp', 0.2, 'bw', 0.5);
+S.pairs_bayes = g;
+S.pairs_bayes.model.priors = struct('bx', 'U(-0.1, 0.1)', 'bz', 0, 'bp', 0, 'bw', 'N(0, 0.1)');
+% one task for each respondent: no design identifies the spreads; three tasks: too few sequences
+n = struct('name', 'single', 'rows', 6, 'blocks', 6);
+n.alternatives = {'a', 'b'};
+n.attributes = struct('x', [0 1 2], 'z', [0 1]);
+n.model = struct('type', 'mnl', 'utility', struct('a', 'bx*x + bz*z', 'b', 'bx*x + bz*z'), 'priors', struct('bx', 0, 'bz', 0));
+S.single = n;
+S.too_few = setfield(setfield(n, 'rows', 3), 'blocks', 3);
+f = fieldnames(S);
+for i = 1:numel(f)
+    S.(f{i}) = jsondecode(jsonencode(S.(f{i})));
+end
+end
+
+function [ids, specs] = mxPublic(cases)
+% The public specifications that compile and have multinomial logits only.
+ids = {};
+specs = {};
+for i = 1:numel(cases)
+    spec = cases{i}.spec;
+    if isfield(spec, 'type') && ~isempty(spec.type) && ~strcmpi(spec.type, 'efficient'), continue; end
+    try
+        C = dd_compile(spec);
+    catch
+        continue
+    end
+    if ~all(strcmp({C.model.type}, 'mnl')), continue; end
+    ids{end + 1} = cases{i}.id; %#ok<AGROW>
+    specs{end + 1} = spec; %#ok<AGROW>
+end
+end
+
+function out = mxModel(cases)
+[ids, specs] = mxPublic(cases);
+S = mxSpecs();
+f = fieldnames(S);
+ids = [ids, f'];
+specs = [specs, struct2cell(S)'];
+recs = {};
+for i = 1:numel(ids)
+    C = dd_compile(specs{i});
+    spreads = {[0.5 0.25]};
+    if isfield(S, ids{i}), spreads = {[0.5 0.25], [1 0], [0 0.1]}; end
+    for k = 1:numel(spreads)
+        [Mm, rule, range] = dd_mxlcompanion(C, spreads{k});
+        q = struct('id', ids{i}, 'spread', spreads{k});
+        if k == 1, q.spec = specs{i}; end
+        for g = {'type', 'P', 'Pr', 'Pt', 'Peff', 'isBayes', 'stat', 'exMode', 'crit'}
+            q.(g{1}) = Mm.(g{1});
+        end
+        for g = {'parNames', 'parBase', 'thNames', 'thBase'}
+            q.(g{1}) = reshape(Mm.(g{1}), 1, []);
+        end
+        for g = {'b0', 'bdist', 'rdist', 'rsign', 's0', 'sdist', 'sa', 'sb', 'ridx', 'eff', 'xs'}
+            q.(g{1}) = arr(Mm.(g{1}));
+        end
+        q.rule = reshape(rule, 1, []);
+        q.range = arr(range);
+        [lo, hi] = dd_regrange(C, C.model(1), true);
+        q.lo = arr(lo);
+        q.hi = arr(hi);
+        recs{end + 1} = q; %#ok<AGROW>
+    end
+end
+out = struct();
+out.models = recs;
+end
+
+function q = mxOne(id, spec, D, y, opts, raw)
+% dd_mxlcheck for one design (level indices) and its blocks.
+C = dd_compile(spec);
+o = dd_options(C.spec, 'Verbose', 0, opts{:});
+q = struct('id', id);
+q.spec = spec;
+q.D = arr(D);
+q.blocks = arr(y);
+q.options = reshape(opts, 1, []);
+mc = dd_mxlcheck(C, D, y, o);
+q.check = o1Typed(mc);
+q.text = dd_mxltext(mc);
+q.repeated = 0;
+if ~isempty(mc) && isempty(mc.reason)
+    q.repeated = mxRaw(C, D, y, o, mc);
+    if raw
+        [~, I, Ip] = mxRaw(C, D, y, o, mc);
+        q.I = arr(I);
+        q.Ip = arr(Ip);
+    end
+end
+end
+
+function [level, I, Ip] = mxRaw(C, D, y, o, mc)
+% How often the evaluation behind a check was repeated, and its information (a copy of the local functions of dd_mxlcheck).
+Mm = dd_mxlcompanion(C, o.MxlSpread);
+if strcmp(C.panelUnit, 'block') && ~isempty(y)
+    groups = arrayfun(@(b) find(y == b), unique(y(:))', 'UniformOutput', false);
+else
+    groups = {(1:size(D, 1))'};
+end
+T = cellfun(@numel, groups);
+B = numel(groups);
+X = dd_X(Mm, D);
+list = Mm.J .^ T;
+list(list > floor(20000 / B)) = 0;
+fill = 1;
+if any(list > 0), fill = max(1, min(128, floor(5000 / sum(list)))); end
+level = round(log2(mc.evaluation.drawsPerSet / (8 * fill)) / 2);      % (drawsPerSet is that of the listed blocks where there are any)
+if nargout < 2, return; end
+Rh = 8 * 4^level;
+n = round(min(8000, max(4000, 8000 * 200 / (mean(T) * Mm.Pr))));
+n = max(2 * Mm.Pt, ceil(n / 2^level / B));
+pts = @(n, dim, skip) min(max(mod((skip + (1:n))' .* sqrt(mxPrimes(dim)), 1), 1e-10), 1 - 1e-10);
+nrm = @(u) -sqrt(2) * erfcinv(2 * u)';
+d = struct('B', Mm.b0, 'Sg', Mm.s0(Mm.ridx), 'nIS', Rh, 'fill', false, 'etaSim', [], 'uSim', [], 'zIS', []);
+z = nrm(pts(2^16, 2 * Mm.Pr, 0));
+d.zIS = cat(3, z(1:Mm.Pr, :), z(Mm.Pr + 1:end, :));
+I = zeros(Mm.Pt);
+Ip = I;
+skip = 0;
+for g = 1:B
+    d.nIS = Rh * fill;
+    if list(g) == 0
+        d.nIS = Rh;
+        u = pts(n, Mm.Pr + T(g), skip);
+        d.etaSim = nrm(u(:, 1:Mm.Pr));
+        d.uSim = u(:, Mm.Pr + 1:end);
+        skip = skip + n;
+    end
+    [Ig, ~, dg] = dd_panelinfo(Mm, X(:, :, groups{g}), d, 1, list(g));
+    I = I + Ig;
+    Ip = Ip + dg.pooled;
+end
+if mc.identified && dd_crit(I, Mm, 'd') ~= mc.Derror
+    error('dce:dev:copy', 'mxRaw does not compute what dd_mxlcheck does.');
+end
+end
+
+function q = mxPrimes(n)
+q = primes(max(20, ceil(n * (log(n + 1) + 3) * 1.3)));
+q = q(1:n);
+end
+
+function out = mxCheck(cases, p, here)
+out = struct();
+recs = {};
+blocksOf = @(C) ceil((1:C.S)' * max(C.B, 1) / C.S);
+% ---- the public specifications: a random design, and the reference design with its blocks
+[ids, specs] = mxPublic(cases);
+for i = 1:numel(ids)
+    C = dd_compile(specs{i});
+    try
+        D = s2Random(C);
+    catch
+        D = [];
+    end
+    if ~isempty(D)
+        recs{end + 1} = mxOne([ids{i} '-random'], specs{i}, D, blocksOf(C), {}, mod(i, 4) == 1); %#ok<AGROW>
+    end
+    file = fullfile(p.Out, 'designs', [ids{i} '.json']);
+    if ~isfile(file), file = fullfile(here, 'tests', 'reference', 'designs', [ids{i} '.json']); end
+    if isfile(file)
+        g = jsondecode(fileread(file));
+        if isfield(g, 'values')
+            recs{end + 1} = mxOne([ids{i} '-search'], specs{i}, dd_tolevels(C, unarr(g.values), 'the design'), reshape(unarr(g.blocks), [], 1), {}, false); %#ok<AGROW>
+        end
+    end
+end
+% ---- small specifications and the shapes of a design
+S = mxSpecs();
+for id = {'coded', 'bayes', 'design_unit', 'known', 'nuisance', 'two', 'labelled', 'labelled_known', 'all_known', 'one_level', 'single', 'too_few'}
+    C = dd_compile(S.(id{1}));
+    recs{end + 1} = mxOne(id{1}, S.(id{1}), s2Random(C), blocksOf(C), {}, true); %#ok<AGROW>
+end
+c = S.coded;
+D = s2Random(dd_compile(c));
+T = {'no_blocks', [], {}; 'one_block', ones(12, 1), {}; 'unequal', [ones(9, 1); 2; 2; 2], {}; 'labels', [5 5 5 5 2 2 2 2 9 9 9 9]', {}; ...
+    'spread', blocksOf(dd_compile(c)), {'MxlSpread', [0.25 0.1]}; 'spread_relative', blocksOf(dd_compile(c)), {'MxlSpread', [1 0]}; ...
+    'spread_text', blocksOf(dd_compile(c)), {'MxlSpread', '[0.3, 0.5]'}; 'spread_simulated', ones(12, 1), {'MxlSpread', [2 1]}; ...
+    'guard_is_report', blocksOf(dd_compile(c)), {'MxlCheck', 'guard'}; 'seed', ones(12, 1), {'Seed', 77, 'DrawType', 'halton'}; ...
+    'off', blocksOf(dd_compile(c)), {'MxlCheck', 'off'}};
+for i = 1:size(T, 1)
+    recs{end + 1} = mxOne(['coded-' T{i, 1}], c, D, T{i, 2}, T{i, 3}, any(strcmp(T{i, 1}, {'no_blocks', 'unequal'}))); %#ok<AGROW>
+end
+long = S.labelled;                      % at most 100 tasks for a respondent
+long.rows = 101;
+DL = s2Random(dd_compile(long));
+recs{end + 1} = mxOne('tasks_101', long, DL, ones(101, 1), {}, false);
+long.rows = 100;
+recs{end + 1} = mxOne('tasks_100', long, DL(1:100, :), ones(100, 1), {}, false);
+long.rows = 101;
+recs{end + 1} = mxOne('tasks_101_blocks', long, DL, [ones(51, 1); 2 * ones(50, 1)], {}, false);
+% one task repeated: nothing at all is known about some parameters
+recs{end + 1} = mxOne('coded-one_task', c, repmat(D(1, :), 12, 1), blocksOf(dd_compile(c)), {}, true);
+% a mixed logit of its own: no check
+w = S.pairs_priors;
+w.model.type = 'rppanel';
+w.model.random = struct('bx', 'normal(0.3)');
+recs{end + 1} = mxOne('own_mixed_logit', w, s2Random(dd_compile(w)), blocksOf(dd_compile(w)), {}, false);
+% ---- designs for which the evaluation is repeated: two tasks for each respondent
+rs = RandStream('mt19937ar', 'Seed', 20270102);
+count = zeros(2, 3);                    % not identified and identified, after 0, 1 and 2 repetitions
+for id = {'pairs', 'pairs24', 'pairs12', 'pairs_priors', 'single'}
+    for group = {'block', 'design'}
+        s = S.(id{1});
+        s.panelUnit = group{1};
+        C = dd_compile(s);
+        for k = 1:5
+            if count(1, 3) >= 4 && count(2, 1) >= 4 && count(2, 2) >= 1, break; end     % enough of each kind that occurs
+            all2 = cell(1, C.K);
+            for a = 1:C.K, all2{a} = randi(rs, C.L(a), C.S, 1); end
+            D = cell2mat(all2);
+            q = mxOne(sprintf('%s-%s-%d', id{1}, group{1}, k), s, D, blocksOf(C), {}, k <= 2);
+            if ~isstruct(q.check), continue; end
+            a = 1 + q.check.identified.data;
+            if count(a, q.repeated + 1) < 4
+                count(a, q.repeated + 1) = count(a, q.repeated + 1) + 1;
+                recs{end + 1} = q; %#ok<AGROW>
+            end
+        end
+    end
+end
+fprintf('REF mxl check: not identified after 0, 1, 2 repetitions %s; identified %s\n', mat2str(count(1, :)), mat2str(count(2, :)));
+out.runs = recs;
+v = [0 1 57 12214 99999.4 999999 999999.6 1e6 1.96e6 12345678 999.4e6 999.6e6 1e9 5.6e10 1.234e15 Inf];
+out.people = struct('n', arr(v));
+out.people.text = arrayfun(@dd_people, v, 'UniformOutput', false);
+% ---- the options
+T = {'MxlCheck', 'report'; 'MxlCheck', 'OFF'; 'MxlCheck', 'Guard'; 'MxlCheck', 'yes'; 'MxlCheck', true; 'MxlCheck', ''; 'MxlCheck', 1; 'MxlCheck', []; ...
+    'MxlSpread', [0.3 0.1]; 'MxlSpread', [1 0]; 'MxlSpread', [0 0.25]; 'MxlSpread', '0.5 0.25'; 'MxlSpread', '[0.3, 0.1]'; 'MxlSpread', ' 1;0 '; ...
+    'MxlSpread', '0.5,0.25'; 'MxlSpread', '1e-1 .2'; 'MxlSpread', 0.5; 'MxlSpread', [0 0]; 'MxlSpread', [-1 0.2]; 'MxlSpread', '0.5'; ...
+    'MxlSpread', 'half'; 'MxlSpread', '0.5 x'; 'MxlSpread', '1 2 3'; 'MxlSpread', ''; 'MxlSpread', 'inf 1'; 'MxlSpread', [1 2 3]; 'MxlSpread', [true true]; 'MxlSpread', []};
+ops = cell(1, size(T, 1));
+for i = 1:size(T, 1)
+    q = struct('name', T{i, 1}, 'value', T{i, 2}, 'identifier', '', 'message', '', 'result', []);
+    try
+        o = dd_options(struct(), T{i, 1}, T{i, 2});
+        q.result = o.(T{i, 1});
+    catch err
+        q.identifier = err.identifier;
+        q.message = err.message;
+    end
+    ops{i} = q;
+end
+out.options = ops;
+end
+
+function q = mxSearch(id, spec, opts)
+% dce_design without and with the guard, and the designs that the guard can look at, with their blocks.
+q = struct('id', id, 'spec', spec, 'options', opts);
+q.report = mxResult(spec, opts);
+opts.MxlCheck = 'guard';
+q.guard = mxResult(spec, opts);
+q.candidates = {};
+if isfield(spec, 'model') && ~isfield(opts, 'DrawType')     % one model with fixed priors: dce_design does nothing between the search and the guard
+    q.candidates = mxCandidates(spec, opts, []);
+end
+end
+
+function s = mxResult(spec, opts)
+a = nv(opts);
+r = dce_design(spec, 'Verbose', 0, a{:});
+s = s4Result(r);
+s.check = o1Typed(r.mxlCheck);
+s.text = dd_mxltext(r.mxlCheck);
+end
+
+function w = mxCandidates(spec, opts, D0)
+% The distinct designs of the search of dce_design, best first, each with the blocks that dce_design gives it (sorted
+% by block). For a specification with fixed priors: with Bayesian priors dce_design goes on from them.
+[C, Cs, DR, o, pool] = s4Setup(spec, opts);
+cand = dd_search(Cs, DR, o, D0, [], pool);
+w = cell(1, numel(cand));
+for i = 1:numel(cand)
+    [D, y] = l2Block(C, cand(i).D, o);
+    w{i} = struct('f', cand(i).f, 'D', arr(cand(i).D), 'sorted', arr(D), 'blocks', arr(y));
+end
+end
+
+function out = mxGuard()
+S = mxSpecs();
+o = struct('Kicks', 20, 'Restarts', 6, 'Parallel', false, 'BlockRestarts', 5);
+few = struct('Kicks', 1, 'Restarts', 2, 'Parallel', false, 'BlockRestarts', 2);
+small = struct('Kicks', 4, 'Restarts', 2, 'Parallel', false, 'BlockRestarts', 3);
+two = setfield(o, 'Candidates', 2);         % fewer candidates than starts, so that the guard goes on to designs held in reserve
+ho = setfield(setfield(setfield(small, 'DrawType', 'halton'), 'BayesDraws', 32), 'EvalBayesDraws', 128);
+J = {'binds_18', S.pairs, o; 'binds_24', S.pairs24, o; 'binds_12', S.pairs12, o; 'seed2', S.pairs, setfield(o, 'Seed', 2); ...
+    'seed3', S.pairs, setfield(o, 'Seed', 3); 'seed4', S.pairs24, setfield(o, 'Seed', 4); 'reserve_24', S.pairs24, setfield(two, 'Seed', 2); ...
+    'reserve_12', S.pairs12, setfield(two, 'Restarts', 12); 'kept', S.coded, small; 'kept_labelled', S.labelled, small; 'kept_two_models', S.two, small; ...
+    'priors', S.pairs_priors, small; 'nothing_passes', S.single, few; 'too_few', S.too_few, few; 'bayes', S.bayes, ho};
+runs = cell(1, size(J, 1));
+for i = 1:size(J, 1)
+    t0 = tic;
+    runs{i} = mxSearch(J{i, 1}, J{i, 2}, J{i, 3});
+    g = runs{i}.guard.check.guard;
+    fprintf('REF mxl guard %-16s best identified %d; checked %d, passed %d, changed %d, loss %.3g  %5.1f s\n', J{i, 1}, runs{i}.report.check.identified.data, ...
+        g.designsChecked.data, g.passed.data, g.changedDesign.data, g.loss.data, toc(t0));
+end
+out = struct();
+out.runs = runs;
+% ---- an update after a pilot: the old cards are the best design and do not identify the mixed logit
+ups = {};
+for i = 1:size(J, 1)
+    r = runs{i};
+    if ~strncmp(J{i, 1}, 'binds', 5) && ~strncmp(J{i, 1}, 'seed', 4) || ~r.guard.check.guard.changedDesign.data, continue; end
+    spec = J{i, 2};
+    C = dd_compile(spec);
+    est = struct('names', {C.model.parNames}, 'estimates', zeros(1, 4), 'se', 0.1 * ones(1, 4));
+    nm = strrep(C.colName, '.', '_');
+    old = array2table([(1:C.S)' unarr(r.report.blocks) unarr(r.report.values)], 'VariableNames', [{'Task', 'Block'} nm]);
+    for how = {'guard', 'report'}
+        a = nv(setfield(J{i, 3}, 'MxlCheck', how{1}));
+        u = dce_update(spec, est, old, 'Priors', 'fixed', 'Verbose', 0, a{:});
+        q = struct('id', [J{i, 1} '-' how{1}], 'spec', spec, 'options', setfield(J{i, 3}, 'MxlCheck', how{1}));
+        q.estimates = struct('names', {reshape(est.names, 1, [])}, 'estimates', est.estimates, 'se', est.se);
+        q.blocks = r.report.blocks;
+        q.values = r.report.values;
+        q.out = m7dOut(u);
+        q.oldCheck = o1Typed(u.old.mxlCheck);
+        q.newCheck = o1Typed(u.new.mxlCheck);
+        q.candidates = mxCandidates(u.spec, q.options, unarr(r.report.levels));
+        ups{end + 1} = q; %#ok<AGROW>
+        fprintf('REF mxl update %-20s kept %d, notes %d\n', q.id, u.kept, numel(u.notes));
+    end
+end
+out.updates = ups;
+end
+
+function t = mxCards(spec, D, y)
+% The text of a csv file with a design (level indices) and its blocks.
+C = dd_compile(spec);
+V = mxValues(C, D);
+t = m7dCsv(V, y, strrep(C.colName, '.', '_'));
+end
+
+function V = mxValues(C, D)
+V = zeros(size(D));
+for k = 1:C.K
+    V(:, k) = C.LV{k}(D(:, k));
+end
+end
+
+function out = mxCli(here)
+tmp = tempname; mkdir(tmp);
+cleanup = onCleanup(@() rmdir(tmp, 's'));
+S = mxSpecs();
+card = @(s) {'cards.csv', mxCards(s, s2Random(dd_compile(s)), ceil((1:s.rows)' * s.blocks / s.rows))};
+E = {'Evaluate', '<in>/cards.csv'};
+G = {'Restarts', 2, 'Kicks', 4, 'BlockRestarts', 3};
+n0 = rmfield(S.coded, 'blocks');         % no blocks: nothing depends on the blocking search
+bad = S.single;
+bad.search = struct('MxlCheck', 'off');
+spread = S.coded;
+spread.search = struct('MxlSpread', [0.25 0.1]);
+pilot = '<root>/examples/pilot.json';
+R = {};
+R = o2Add(R, 'evaluate', 'an evaluation', S.coded, '<out>', E, 'inputs', {card(S.coded)});
+R = o2Add(R, 'evaluate_spread', 'the spreads as one word', S.coded, '<out>', [E {'MxlSpread', '0.25 0.1'}], 'inputs', {card(S.coded)});
+R = o2Add(R, 'evaluate_spread_brackets', 'the spreads in brackets', S.coded, '<out>', [E {'MxlSpread', '[1,0]'}], 'inputs', {card(S.coded)});
+R = o2Add(R, 'evaluate_spread_search', 'the spreads in the search block of the specification', spread, '<out>', E, 'inputs', {card(spread)});
+R = o2Add(R, 'evaluate_off', 'without the check', S.coded, '<out>', [E {'MxlCheck', 'off'}], 'inputs', {card(S.coded)});
+R = o2Add(R, 'evaluate_off_search', 'without the check, in the specification', bad, '<out>', E, 'inputs', {card(bad)});
+R = o2Add(R, 'evaluate_guard', 'guard does what report does', S.labelled, '<out>', [E {'MxlCheck', 'guard'}], 'inputs', {card(S.labelled)});
+R = o2Add(R, 'evaluate_bayes', 'Bayesian priors', S.bayes, '<out>', [E {'DrawType', 'halton', 'EvalBayesDraws', 64}], 'inputs', {card(S.bayes)});
+R = o2Add(R, 'evaluate_not_identified', 'no usable information on the spreads', S.single, '<out>', E, 'inputs', {card(S.single)});
+R = o2Add(R, 'evaluate_too_few', 'too few choice sequences', S.too_few, '<out>', E, 'inputs', {card(S.too_few)});
+R = o2Add(R, 'evaluate_verbose', 'Verbose 1 prints the report with the check', S.two, '<out>', [E {'Verbose', 1}], 'inputs', {card(S.two)});
+R = o2Add(R, 'generate', 'a design without blocks', n0, '<out>', G);
+R = o2Add(R, 'generate_guard', 'the guard, a design without blocks', n0, '<out>', [G {'MxlCheck', 'GUARD'}]);
+R = o2Add(R, 'generate_off', 'without the check', n0, '<out>', [G {'MxlCheck', 'off'}]);
+R = o2Add(R, 'simulate', 'an evaluation with a simulation', S.labelled, '<out>', [E {'Simulate', true, 'Respondents', 300, 'Replications', 20}], 'inputs', {card(S.labelled)});
+R = o2Add(R, 'fail_check', 'a value that MxlCheck cannot take', pilot, '<out>', {'MxlCheck', 'yes'});
+R = o2Add(R, 'fail_check_true', 'MxlCheck true', pilot, '<out>', {'MxlCheck', true});
+R = o2Add(R, 'fail_spread_one', 'one number', pilot, '<out>', {'MxlSpread', 0.5});
+R = o2Add(R, 'fail_spread_text', 'no numbers', pilot, '<out>', {'MxlSpread', 'half a unit'});
+R = o2Add(R, 'fail_spread_zero', 'both numbers zero', pilot, '<out>', {'MxlSpread', '0 0'});
+R = o2Add(R, 'fail_spread_negative', 'a negative number', pilot, '<out>', [E {'MxlSpread', '-1 0.2'}], 'inputs', {card(S.coded)});
+recs = cell(1, numel(R));
+for i = 1:numel(R)
+    recs{i} = o2Run(tmp, here, R{i}, struct());
+    state = 'ok';
+    if ~isempty(recs{i}.error), state = recs{i}.error.identifier; end
+    fprintf('REF mxl cli %-24s %s\n', R{i}.id, state);
+end
+out = struct();
+out.runs = recs;
+end
+
+function out = mxFiles()
+tmp = tempname; mkdir(tmp);
+cleanup = onCleanup(@() rmdir(tmp, 's'));
+S = mxSpecs();
+big = S.coded;                          % one small prior: many times the respondents of the multinomial logit
+big.model.priors.b_ac = 0.05;
+big.model.priors.b_cost = -0.05;
+far = S.labelled;                       % spreads that need millions of respondents
+L = {'coded', S.coded, {}; 'bayes', S.bayes, {'DrawType', 'halton', 'EvalBayesDraws', 64}; 'known', S.known, {}; 'nuisance', S.nuisance, {}; 'two', S.two, {}; ...
+    'labelled', S.labelled, {}; 'single', S.single, {}; 'too_few', S.too_few, {}; 'many', big, {'MxlSpread', [0.1 0.05]}; 'millions', far, {'MxlSpread', [0.001 0.001]}; ...
+    'off', S.coded, {'MxlCheck', 'off'}};
+runs = cell(1, size(L, 1));
+for i = 1:size(L, 1)
+    s = L{i, 2};
+    C = dd_compile(s);
+    V = mxValues(C, s2Random(C));
+    y = ceil((1:C.S)' * C.B / C.S);
+    r = dce_evaluate(s, V, 'Blocks', y, 'Verbose', 0, L{i, 3}{:});
+    w = o1Item(r, L{i, 1}, true, tmp, true, true);
+    w.id = L{i, 1};
+    w.spec = s;
+    w.blocks = arr(y);
+    w.options = reshape(L{i, 3}, 1, []);
+    w.models = m7Models(r);
+    w.check = o1Typed(r.mxlCheck);
+    runs{i} = w;
+end
+% ---- results of the guard: the lines and the advice for the three ways it can end
+o = {'Verbose', 0, 'Kicks', 20, 'Restarts', 6, 'Parallel', false, 'BlockRestarts', 5, 'MxlCheck', 'guard'};
+few = {'Verbose', 0, 'Kicks', 1, 'Restarts', 2, 'Parallel', false, 'BlockRestarts', 2, 'MxlCheck', 'guard'};
+L = {'guard_kept', S.coded, few; 'guard_18', S.pairs, o; 'guard_24', S.pairs24, o; 'guard_12', S.pairs12, o; 'guard_nothing', S.single, few; 'guard_too_few', S.too_few, few};
+for i = 1:size(L, 1)
+    r = dce_design(L{i, 2}, L{i, 3}{:});
+    w = o1Item(r, L{i, 1}, true, tmp, true, true);
+    w.id = L{i, 1};
+    w.spec = L{i, 2};
+    w.options = reshape(L{i, 3}, 1, []);
+    w.models = m7Models(r);
+    w.check = o1Typed(r.mxlCheck);
+    runs{end + 1} = w; %#ok<AGROW>
+end
+out = struct();
+out.runs = runs;
 end

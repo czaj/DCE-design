@@ -50,6 +50,7 @@ from .identify import require_identified
 from .info import designinfo, rowinfo
 from .laplace import lapdesign
 from .measures import measures
+from .mxlcheck import mxlcheck
 from .options import make_options
 from .panelpolish import panelpolish
 from .regressors import X as _X, lincols, to_levels, values
@@ -451,6 +452,14 @@ def design(spec: Any, **options: Any) -> dict:
       EvalNoiseReps 2     panel models: repetitions of the final evaluation with
                           other seeds, for the noise of its simulated value
                           (0 = none; see ``evaluate``)
+      MxlCheck   'report'  multinomial logits only: would the design also serve a
+                          panel mixed logit? The companion model (normal
+                          coefficients, see MxlSpread) is evaluated on the
+                          finished design and reported in result['mxlCheck'];
+                          'off' leaves it out; 'guard' returns the best of the
+                          final designs of the starts that identifies it
+      MxlSpread  [0.5, 0.25]  [Rel, Abs]: the spreads of that model are
+                          max(Rel * |prior mean|, Abs / range of the regressor)
       Verbose    1        0 silent, 1 report, 2 progress
 
     Returns the result dict of ``result.make_result`` with ``blocking``,
@@ -580,6 +589,7 @@ def design(spec: Any, **options: Any) -> dict:
         cand, slog, n_left_out, sinfo = multistart.multistart_search(Cs, o, D0, DR=DR, pool=pool, streams=streams)
     say(2, "Search (%s): %d starts, %d distinct local optima, best search objective %.6g\n", method, len(slog), len(cand), cand[0]["f"])
     n_distinct = len(cand)
+    reserve = cand[int(o.Candidates):]              # used only by MxlCheck = 'guard'
     cand = cand[:min(int(o.Candidates), len(cand))]
     cand_method = [method] * len(cand)
     if bayes and method != "exhaustive":
@@ -669,7 +679,37 @@ def design(spec: Any, **options: Any) -> dict:
     elif o.PanelPolish > 0:
         D, meas, bout, polish = _panel_stage(C, o, D, y, bout, meas, measV, scale, oV, act, say)
     meas = evalnoise(C, D, y, o, meas)              # panel models: how far the reported values move with the seed
+    # ---- would the design also serve a mixed logit? (a specification with multinomial logits only)
+    mxl = mxlcheck(C, D, y, o)
+    if o.MxlCheck == "guard" and mxl is not None:
+        # The design has to identify the companion model as well: the best of the final designs of the starts that
+        # does. The best design is looked at first, so the guard changes nothing unless it fails.
+        first, first_score = mxl, _weighted(w, _criteria(meas), scale, act)
+        tried = 1
+        if not mxl["identified"] and not mxl["reason"]:     # (with a reason no design of this size can identify it)
+            order = [int(i) for i in np.argsort(score, kind="stable") if i != best]
+            for i in order + list(range(nc, nc + len(reserve))):
+                if i >= nc:                                 # a design that was not evaluated so far
+                    cand.append(reserve[i - nc])
+                    cand_method.append(method)
+                    ci = _criteria(measures(C, cand[i]["D"], None, oV))
+                    crit_ = np.vstack([crit_, ci])
+                    score = np.append(score, _weighted(w, ci, scale, act))
+                Di, yi, bi = block_design(C, cand[i]["D"], o)
+                mxi = mxlcheck(C, Di, yi, o)
+                tried += 1
+                if mxi["identified"]:
+                    D, y, bout, mxl, best = Di, yi, bi, mxi, i
+                    meas = measures(C, D, y, o)
+                    break
+            nc = len(cand)
+        loss = _weighted(w, _criteria(meas), scale, act) / first_score - 1
+        if abs(loss) < 1e-12:                               # a design as good as the best one: zero, not the last digit of a sum
+            loss = 0.0
+        mxl["guard"] = {"designsChecked": tried, "passed": mxl["identified"], "changedDesign": mxl["identified"] and not first["identified"],
+                        "loss": loss, "notIdentifiedByBest": list(first["notIdentified"])}
     result = make_result(C, D, y, o, meas)
+    result["mxlCheck"] = mxl
     result["blocking"] = bout
 
     # ---- search record ----------------------------------------------------------------

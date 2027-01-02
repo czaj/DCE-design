@@ -1,6 +1,6 @@
 """Check the installation. The counterpart of dce_selftest.m. Work package M1-T1.
 
-    python -m dcedesign selftest            # all checks, about half a minute
+    python -m dcedesign selftest            # all checks, about a minute
     python -m dcedesign selftest quick      # without the slower ones
 
     import dcedesign
@@ -19,7 +19,8 @@ The checks need neither the repository nor MATLAB. What they compare with:
   evaluations of the multinomial logit, of Bayesian priors and of the
   cross-sectional and the panel mixed logit (with Halton draws, which both
   languages make alike), how a specification is read, designs of small
-  searches, the S-error, the C-error and the willingness to pay, blockings, a
+  searches, the S-error, the C-error and the willingness to pay, the mixed
+  logit check, blockings, a
   full factorial, the translation of Ngene scripts, a
   synthetic .ngd file, errors;
 * properties that a result must have whatever the numbers are (constraints,
@@ -881,6 +882,79 @@ def _priors_and_update(T: _Checks, P: dict, tmp: str) -> None:
     T.section("update", "update after a pilot", updates)
 
 
+def _mixed_logit_check(T: _Checks, P: dict, tmp: str) -> None:
+    """The counterpart of section 15 of dce_selftest.m."""
+    from .cli import main as cli_main
+    from .compile import compile_spec
+    from .design import design
+    from .mxlcheck import mxlcheck, mxltext
+    from .options import make_options
+    from .regressors import values
+
+    runs = {w["id"]: w for w in P["mxl"]["check"]}
+
+    def one(w: dict, **options: Any) -> Optional[dict]:
+        C = compile_spec(json.loads(json.dumps(w["spec"])))
+        return mxlcheck(C, _arr(w["D"]).astype(int) - 1, _arr(w["blocks"]).astype(int).ravel(), make_options(C.spec, **options))
+
+    def numbers() -> None:
+        gap, same, spread = 0.0, True, 0.0
+        whole = ("respondentsMeans", "respondentsSpreads", "respondentsMnl")
+        for w in runs.values():
+            r, c = one(w), w["check"]
+            spread = max(spread, _rel(r["coefficients"]["Spread"], c["Spread"]))
+            gap = max(gap, _rel(r["Derror"], c["Derror"]))
+            same = (same and all(r[k] == c[k] for k in ("identified", "notIdentified", "reason", "weakestMean", "weakestSpread", "priorMeansOnly"))
+                    and all(_rel(r[k], c[k]) == 0 for k in whole) and mxltext(r) == w["text"])
+        want = [0.25, 0.4, 0.125, 0.3, 0.25, 0.015, 0.00625, 0]
+        T.add("mxlcheck", "Spreads of the companion model: half the prior, or a quarter of a unit of utility over the range; the constant is fixed",
+              spread <= 1e-14 and sorted(one(runs["coded"])["coefficients"]["Spread"].round(12)) == sorted(want), "")
+        T.add("mxlcheck", "Mixed logit check of %d designs (sequences listed and simulated, Bayesian priors, not identified for two reasons): MATLAB's numbers and lines"
+              % len(runs), same and gap <= 1e-10, "D-errors within %.1e" % gap)
+        w = runs["coded-one_block"]
+        a, b = one(w), one(w, Seed=77, DrawType="halton")
+        T.add("mxlcheck", "The check needs no random numbers: the same for every seed; MxlCheck = 'off' leaves it out",
+              a["Derror"] == b["Derror"] and a["respondentsSpreads"] == b["respondentsSpreads"] and one(w, MxlCheck="off") is None, "")
+
+    def guard() -> None:
+        w = P["mxl"]["guard"]
+        plain = design(json.loads(json.dumps(w["spec"])), Verbose=0, **w["options"])
+        r = design(json.loads(json.dumps(w["spec"])), Verbose=0, MxlCheck="guard", **w["options"])
+        g, c = r["mxlCheck"]["guard"], r["checks"]
+        T.add("mxlcheck", "The guard returns a design that identifies the mixed logit, a valid one, and the best design where that does",
+              r["mxlCheck"]["identified"] and g["passed"] and g["changedDesign"] == (not plain["mxlCheck"]["identified"]) and c["constraintsOK"] and c["frequenciesOK"]
+              and abs(r["objective"] / plain["objective"] - 1 - g["loss"]) < 1e-9 and (g["changedDesign"] or np.array_equal(r["levels"], plain["levels"])),
+              "%d design(s) checked, D-error %.2g%% higher" % (g["designsChecked"], 100 * g["loss"]))
+
+    def command_line() -> None:
+        w = runs["coded"]
+        folder = os.path.join(tmp, "mxlcheck")
+        os.makedirs(folder)
+        C = compile_spec(json.loads(json.dumps(w["spec"])))
+        V = values(C, _arr(w["D"]).astype(int) - 1)
+        with open(os.path.join(folder, "spec.json"), "w", encoding="utf-8") as f:
+            json.dump(w["spec"], f)
+        with open(os.path.join(folder, "cards.csv"), "w", encoding="utf-8") as f:
+            f.write("Block," + ",".join(n.replace(".", "_") for n in C.colName) + "\n")
+            f.writelines(",".join("%.15g" % x for x in [b, *row]) + "\n" for b, row in zip(_arr(w["blocks"]).ravel(), V))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+            status = cli_main([os.path.join(folder, "spec.json"), os.path.join(folder, "out"), "Evaluate", os.path.join(folder, "cards.csv"), "MxlSpread", "0.5 0.25"])
+        s = json.loads(buf.getvalue().strip().split("\n")[-1][11:])
+        x, c = s.get("mxlCheck", {}), w["check"]
+        with open(s["files"]["json"], encoding="utf-8") as f:
+            j = json.load(f)["mxlCheck"]
+        with open(s["files"]["report"], encoding="utf-8") as f:
+            text = f.read()
+        T.add("mxlcheck", "The command line prints the short form; the report and the .json file hold the same numbers",
+              status == 0 and x.get("respondentsSpreads") == j["respondentsSpreads"] == c["respondentsSpreads"] and x["weakestSpread"] == c["weakestSpread"]
+              and len(j["coefficients"]) == 8 and all(line in text for line in w["text"]), "%s respondents for the spreads" % x.get("respondentsSpreads"))
+
+    T.section("mxlcheck", "mixed logit check", numbers)
+    T.section("mxlcheck", "guard", guard)
+    T.section("mxlcheck", "command line", command_line)
+
+
 def _errors(T: _Checks, P: dict, tmp: str) -> None:
     from .block import block
     from .check import check
@@ -1044,6 +1118,7 @@ def selftest(*args: Any, **options: Any) -> list:
             _outputs(T, P, tmp)
             _noise_and_mixed(T, P)
             _priors_and_update(T, P, tmp)
+            _mixed_logit_check(T, P, tmp)
             T.section("errors", "errors", lambda: _errors(T, P, tmp))
             _command_line(T, P, tmp, quick)
     finally:

@@ -312,6 +312,10 @@ def report_text(result: dict) -> str:
             L.append(sprintf("  Respondents for t = 1.96 on criterion parameters with a non-zero prior: %d, each answering %g tasks "
                              "(weakest: %s). Holds only if the priors are right.",
                              ss["respondents"], ss["tasksPerRespondent"], ss["weakest"]))
+    if result.get("mxlCheck") is not None:
+        from .mxlcheck import mxltext
+
+        L += [""] + mxltext(result["mxlCheck"])
     L.append("")
     share = np.asarray(result["meanShare"], dtype=float).ravel()
     L.append(sprintf("Predicted shares at the prior means (model 1): %s",

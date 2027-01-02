@@ -12,7 +12,7 @@ import m7d_helpers as m7d
 import o2_reference as o2
 import reference as ref
 from dcedesign import cli
-from test_o2_cli import SHAPE_BLOCKS, summaries
+from test_o2_cli import SHAPE_BLOCKS, check_with_matlabs_blocks, summaries
 
 pytestmark = pytest.mark.skipif(not m7d.have("cli"), reason="tests/reference/m7d is missing: run dce_dev_reference('Only', '^m7d') in MATLAB")
 
@@ -38,7 +38,14 @@ def same_run(rec: dict, tmp_path) -> None:
     assert done.code == 0, done.err
     m, p = summaries(rec, done)
     assert list(p) == list(m)
-    diff = o2.compare(m, p, shape=("seconds",) + SHAPE_BLOCKS, text=o2.mask_text)
+    if "mxlCheck" in m and o2.matlab_texts(rec) and any(done.texts[n].replace("\r\n", "\n") != t.replace("\r\n", "\n")
+                                                        for n, t in o2.matlab_texts(rec).items() if n.endswith("_design.csv")):
+        # blocks of its own: the mixed logit check depends on them, and is compared for MATLAB's blocks
+        check_with_matlabs_blocks(rec, tmp_path)
+        for s in (m, p):
+            s["advice"] = [a for a in s["advice"] if "Mixed logit check" not in a]
+            del s["mxlCheck"]
+    diff = o2.compare(m, p, shape=("seconds",) + tuple(k for k in SHAPE_BLOCKS if k != "mxlCheck"), text=o2.mask_text)
     # remarks on the blocks belong to the blocking, which is not MATLAB's
     diff = [d for d in diff if not (d[0].startswith("advice") and "blocks (" in str(d[1]) + str(d[2]))]
     assert not diff, str(diff)

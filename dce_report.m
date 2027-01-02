@@ -121,6 +121,9 @@ for m = 1:numel(result.models)
         L{end + 1} = add('  Respondents for t = 1.96 on criterion parameters with a non-zero prior: %d, each answering %g tasks (weakest: %s). Holds only if the priors are right.', ss.respondents, ss.tasksPerRespondent, ss.weakest);
     end
 end
+if isfield(result, 'mxlCheck') && ~isempty(result.mxlCheck)
+    L = [L {''} dd_mxltext(result.mxlCheck)];
+end
 L{end + 1} = '';
 sh = arrayfun(@(j) add('%s %.0f%%', result.alternatives{j}, 100 * result.meanShare(j)), 1:J, 'UniformOutput', false);
 L{end + 1} = add('Predicted shares at the prior means (model 1): %s', strjoin(sh, ', '));

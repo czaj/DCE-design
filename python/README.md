@@ -12,7 +12,7 @@ python -m pip install "./python[xlsx]"
 
 Nothing has to be installed if `numpy` and `scipy` are there already: put the folder `python` of the repository on the variable `PYTHONPATH`.
 
-Check the installation (about half a minute; all checks must pass):
+Check the installation (about a minute; all checks must pass):
 
 ```sh
 python -m dcedesign selftest
