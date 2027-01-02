@@ -1,0 +1,1819 @@
+{
+ "files": [
+  {
+   "id": "ngene_layout",
+   "about": "the layout of Ngene: table with carriage returns and a tab after every cell, ten bars, the script with line feeds",
+   "name": "ngene_layout.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkNCjEJMQkzMAk1CTMwCTEwCTEJDQoxCTIJMzAJMTAJMzAJMTAJMQkNCjEJMwkxMAk1CTEwCTUJMQkNCjEJNAkxMAkxMAkyMAk1CTEJDQoxCTUJMjAJMTAJMzAJMTAJMQkNCjEJNgkyMAkxMAkyMAk1CTEJDQoxCTcJMjAJMTAJMjAJMTAJMgkNCjEJOAkxMAk1CTEwCTUJMgkNCjEJOQkxMAk1CTEwCTUJMgkNCjEJMTAJMzAJMTAJMTAJNQkyCQ0KMQkxMQkzMAk1CTIwCTEwCTIJDQoxCTEyCTIwCTUJMzAJMTAJMgkNCnx8fHx8fHx8fHwNCmRlc2lnbgo7YWx0cyA9IGJ1cywgdHJhbQo7cm93cyA9IDEyCjtibG9jayA9IDIKO2VmZiA9IChtbmwsZCkKCj8gYW4gaW52ZW50ZWQgZXhhbXBsZQo7bW9kZWw6ClUoYnVzKSA9IGJfZmFyZVstMC4wNV0gKiBmYXJlWzEwLDIwLDMwXSArIGJfd2FpdFstMC4xXSAqIHdhaXRbNSwxMF0gLwpVKHRyYW0pID0gYl9mYXJlICogZmFyZSArIGJfd2FpdCAqIHdhaXQKCiQ=",
+   "which": [
+    "",
+    "1",
+    "2"
+   ],
+   "chain": "evaluate"
+  },
+  {
+   "id": "ngene_no_block",
+   "about": "the same without the column Block",
+   "name": "ngene_no_block.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAkNCjEJMQkzMAk1CTMwCTEwCQ0KMQkyCTMwCTEwCTMwCTEwCQ0KMQkzCTEwCTUJMTAJNQkNCjEJNAkxMAkxMAkyMAk1CQ0KMQk1CTIwCTEwCTMwCTEwCQ0KMQk2CTIwCTEwCTIwCTUJDQoxCTcJMjAJMTAJMjAJMTAJDQoxCTgJMTAJNQkxMAk1CQ0KMQk5CTEwCTUJMTAJNQkNCjEJMTAJMzAJMTAJMTAJNQkNCjEJMTEJMzAJNQkyMAkxMAkNCjEJMTIJMjAJNQkzMAkxMAkNCnx8fHx8fHx8fHwNCmRlc2lnbgo7YWx0cyA9IGJ1cywgdHJhbQo7cm93cyA9IDEyCjtlZmYgPSAobW5sLGQpCgo/IGFuIGludmVudGVkIGV4YW1wbGUKO21vZGVsOgpVKGJ1cykgPSBiX2ZhcmVbLTAuMDVdICogZmFyZVsxMCwyMCwzMF0gKyBiX3dhaXRbLTAuMV0gKiB3YWl0WzUsMTBdIC8KVSh0cmFtKSA9IGJfZmFyZSAqIGZhcmUgKyBiX3dhaXQgKiB3YWl0Cgok",
+   "which": [
+    "",
+    "1",
+    "2"
+   ],
+   "chain": "evaluate"
+  },
+  {
+   "id": "ngene_dummy_optout",
+   "about": "three alternatives, bars inside the script (priors of a dummy coded attribute), a constant, three blocks",
+   "name": "ngene_dummy_optout.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLnNlYXRzCXRyYW0uZmFyZQl0cmFtLnNlYXRzCUJsb2NrCQ0KMQkxCTIwCTEJMTAJMgkxCQ0KMQkyCTMwCTIJMTAJMgkxCQ0KMQkzCTMwCTIJMzAJMQkxCQ0KMQk0CTIwCTEJMzAJMAkxCQ0KMQk1CTEwCTIJMjAJMgkxCQ0KMQk2CTIwCTIJMTAJMQkxCQ0KMQk3CTIwCTIJMTAJMAkyCQ0KMQk4CTEwCTAJMzAJMQkyCQ0KMQk5CTIwCTAJMjAJMAkyCQ0KMQkxMAkzMAkxCTIwCTIJMgkNCjEJMTEJMzAJMAkzMAkxCTIJDQoxCTEyCTEwCTAJMzAJMQkyCQ0KMQkxMwkxMAkxCTIwCTAJMwkNCjEJMTQJMjAJMgkyMAkyCTMJDQoxCTE1CTMwCTAJMTAJMQkzCQ0KMQkxNgkxMAkwCTIwCTIJMwkNCjEJMTcJMzAJMQkzMAkwCTMJDQoxCTE4CTEwCTEJMTAJMAkzCQ0KfHx8fHx8fHx8fA0KZGVzaWduCjthbHRzID0gYnVzLCB0cmFtLCBub25lCjtyb3dzID0gMTgKO2Jsb2NrID0gMwo7ZWZmID0gKG1ubCxkKQo7Y29uCjttb2RlbDoKVShidXMpICA9IGJfZmFyZVstMC4wNV0gKiBmYXJlWzEwLDIwLDMwXSArIGJfc2VhdC5kdW1teVswLjN8MC41XSAqIHNlYXRzWzEsMiwwXSAvClUodHJhbSkgPSBiX2ZhcmUgKiBmYXJlICsgYl9zZWF0LmR1bW15ICogc2VhdHMgLwpVKG5vbmUpID0gYXNjX25vbmVbLTAuNV0KJA==",
+   "which": [
+    ""
+   ],
+   "chain": "evaluate"
+  },
+  {
+   "id": "ngene_decimal_commas",
+   "about": "levels with decimals, written with decimal commas",
+   "name": "ngene_decimal_commas.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkNCjEJMQkyLDI1CTEJMiwyNQkxCTEJDQoxCTIJMSw1CTEJMwkwLDUJMQkNCjEJMwkyLDI1CTEJMiwyNQkwLDUJMQkNCjEJNAkzCTEJMwkwLDUJMQkNCjEJNQkxLDUJMCw1CTMJMQkxCQ0KMQk2CTMJMCw1CTMJMQkxCQ0KMQk3CTMJMQkxLDUJMCw1CTIJDQoxCTgJMwkwLDUJMSw1CTAsNQkyCQ0KMQk5CTEsNQkwLDUJMiwyNQkxCTIJDQoxCTEwCTIsMjUJMCw1CTIsMjUJMQkyCQ0KMQkxMQkyLDI1CTAsNQkxLDUJMQkyCQ0KMQkxMgkxLDUJMQkxLDUJMCw1CTIJDQp8fHx8fHx8fHx8DQpkZXNpZ24KO2FsdHMgPSBidXMsIHRyYW0KO3Jvd3MgPSAxMgo7YmxvY2sgPSAyCjtlZmYgPSAobW5sLGQpCjttb2RlbDoKVShidXMpID0gYl9mYXJlWy0wLjZdICogZmFyZVsxLjUsMi4yNSwzXSArIGJfd2FpdFstMC45XSAqIHdhaXRbMC41LDFdIC8KVSh0cmFtKSA9IGJfZmFyZSAqIGZhcmUgKyBiX3dhaXQgKiB3YWl0CiQ=",
+   "which": [
+    ""
+   ],
+   "chain": "evaluate"
+  },
+  {
+   "id": "ngene_decimal_points",
+   "about": "the same design written with decimal points",
+   "name": "ngene_decimal_points.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkNCjEJMQkyLjI1CTEJMi4yNQkxCTEJDQoxCTIJMS41CTEJMwkwLjUJMQkNCjEJMwkyLjI1CTEJMi4yNQkwLjUJMQkNCjEJNAkzCTEJMwkwLjUJMQkNCjEJNQkxLjUJMC41CTMJMQkxCQ0KMQk2CTMJMC41CTMJMQkxCQ0KMQk3CTMJMQkxLjUJMC41CTIJDQoxCTgJMwkwLjUJMS41CTAuNQkyCQ0KMQk5CTEuNQkwLjUJMi4yNQkxCTIJDQoxCTEwCTIuMjUJMC41CTIuMjUJMQkyCQ0KMQkxMQkyLjI1CTAuNQkxLjUJMQkyCQ0KMQkxMgkxLjUJMQkxLjUJMC41CTIJDQp8fHx8fHx8fHx8DQpkZXNpZ24KO2FsdHMgPSBidXMsIHRyYW0KO3Jvd3MgPSAxMgo7YmxvY2sgPSAyCjtlZmYgPSAobW5sLGQpCjttb2RlbDoKVShidXMpID0gYl9mYXJlWy0wLjZdICogZmFyZVsxLjUsMi4yNSwzXSArIGJfd2FpdFstMC45XSAqIHdhaXRbMC41LDFdIC8KVSh0cmFtKSA9IGJfZmFyZSAqIGZhcmUgKyBiX3dhaXQgKiB3YWl0CiQ=",
+   "which": [
+    ""
+   ],
+   "chain": "evaluate"
+  },
+  {
+   "id": "ngene_block_not_in_script",
+   "about": "a column Block in the file, no ;block in the script",
+   "name": "ngene_block_not_in_script.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkNCjEJMQkzMAk1CTMwCTEwCTEJDQoxCTIJMzAJMTAJMzAJMTAJMQkNCjEJMwkxMAk1CTEwCTUJMQkNCjEJNAkxMAkxMAkyMAk1CTEJDQoxCTUJMjAJMTAJMzAJMTAJMQkNCjEJNgkyMAkxMAkyMAk1CTEJDQoxCTcJMjAJMTAJMjAJMTAJMgkNCjEJOAkxMAk1CTEwCTUJMgkNCjEJOQkxMAk1CTEwCTUJMgkNCjEJMTAJMzAJMTAJMTAJNQkyCQ0KMQkxMQkzMAk1CTIwCTEwCTIJDQoxCTEyCTIwCTUJMzAJMTAJMgkNCnx8fHx8fHx8fHwNCmRlc2lnbgo7YWx0cyA9IGJ1cywgdHJhbQo7cm93cyA9IDEyCjtlZmYgPSAobW5sLGQpCgo/IGFuIGludmVudGVkIGV4YW1wbGUKO21vZGVsOgpVKGJ1cykgPSBiX2ZhcmVbLTAuMDVdICogZmFyZVsxMCwyMCwzMF0gKyBiX3dhaXRbLTAuMV0gKiB3YWl0WzUsMTBdIC8KVSh0cmFtKSA9IGJfZmFyZSAqIGZhcmUgKyBiX3dhaXQgKiB3YWl0Cgok",
+   "which": [
+    ""
+   ],
+   "chain": "evaluate"
+  },
+  {
+   "id": "ngene_script_block_no_column",
+   "about": ";block in the script, no column Block in the file",
+   "name": "ngene_script_block_no_column.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAkNCjEJMQkzMAk1CTMwCTEwCQ0KMQkyCTMwCTEwCTMwCTEwCQ0KMQkzCTEwCTUJMTAJNQkNCjEJNAkxMAkxMAkyMAk1CQ0KMQk1CTIwCTEwCTMwCTEwCQ0KMQk2CTIwCTEwCTIwCTUJDQoxCTcJMjAJMTAJMjAJMTAJDQoxCTgJMTAJNQkxMAk1CQ0KMQk5CTEwCTUJMTAJNQkNCjEJMTAJMzAJMTAJMTAJNQkNCjEJMTEJMzAJNQkyMAkxMAkNCjEJMTIJMjAJNQkzMAkxMAkNCnx8fHx8fHx8fHwNCmRlc2lnbgo7YWx0cyA9IGJ1cywgdHJhbQo7cm93cyA9IDEyCjtibG9jayA9IDIKO2VmZiA9IChtbmwsZCkKCj8gYW4gaW52ZW50ZWQgZXhhbXBsZQo7bW9kZWw6ClUoYnVzKSA9IGJfZmFyZVstMC4wNV0gKiBmYXJlWzEwLDIwLDMwXSArIGJfd2FpdFstMC4xXSAqIHdhaXRbNSwxMF0gLwpVKHRyYW0pID0gYl9mYXJlICogZmFyZSArIGJfd2FpdCAqIHdhaXQKCiQ=",
+   "which": [
+    ""
+   ],
+   "chain": "evaluate"
+  },
+  {
+   "id": "ngene_bayes_panel",
+   "about": "two models with Bayesian and random priors, a ;cond rule: read and translated only",
+   "name": "ngene_bayes_panel.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkNCjEJMQkzMAk1CTMwCTEwCTEJDQoxCTIJMzAJMTAJMzAJMTAJMQkNCjEJMwkxMAk1CTEwCTUJMQkNCjEJNAkxMAkxMAkyMAk1CTEJDQoxCTUJMjAJMTAJMzAJMTAJMQkNCjEJNgkyMAkxMAkyMAk1CTEJDQoxCTcJMjAJMTAJMjAJMTAJMgkNCjEJOAkxMAk1CTEwCTUJMgkNCjEJOQkxMAk1CTEwCTUJMgkNCjEJMTAJMzAJMTAJMTAJNQkyCQ0KMQkxMQkzMAk1CTIwCTEwCTIJDQoxCTEyCTIwCTUJMzAJMTAJMgkNCnx8fHx8fHx8fHwNCmRlc2lnbgo7YWx0cyA9IGJ1cywgdHJhbQo7cm93cyA9IDEyCjtibG9jayA9IDIKO2VmZiA9IDIqTTEobW5sLGQsbWVhbikgKyBNMihycHBhbmVsLGQpCjtiZHJhd3MgPSBzb2JvbCg2NCkKO3JkcmF3cyA9IHNvYm9sKDUwKQo7cmVwID0gMjAwCjtjb25kOgppZihidXMuZmFyZSA9IDMwLCB0cmFtLmZhcmUgPD4gMzApCjttb2RlbChNMSk6ClUoYnVzKSA9IGJfZmFyZVsobiwtMC4wNSwwLjAxKV0gKiBmYXJlWzEwLDIwLDMwXSArIGJfd2FpdFsodSwtMC4yLC0wLjA1KV0gKiB3YWl0WzUsMTBdIC8KVSh0cmFtKSA9IGJfZmFyZSAqIGZhcmUgKyBiX3dhaXQgKiB3YWl0Cjttb2RlbChNMik6ClUoYnVzKSA9IGJfZmFyZVtuLC0wLjA1LDAuMDJdICogZmFyZVsxMCwyMCwzMF0gKyBiX3dhaXRbLTAuMV0gKiB3YWl0WzUsMTBdIC8KVSh0cmFtKSA9IGJfZmFyZSAqIGZhcmUgKyBiX3dhaXQgKiB3YWl0CiQ=",
+   "which": [
+    ""
+   ],
+   "chain": "ngene"
+  },
+  {
+   "id": "ngene_long_script",
+   "about": "names with digits and underscores, negative levels and decimals, indented lines with blanks at their ends, a script of more than 1000 characters",
+   "name": "ngene_long_script.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24Jcm91dGUxLmZhcmVfMglyb3V0ZTEudHJhdmVsX3RpbWUJcm91dGUxLmNoYW5nZQlyb3V0ZTEuc2VhdHMJcm91dGUxLndpZmkxCXJvdXRlMi5mYXJlXzIJcm91dGUyLnRyYXZlbF90aW1lCXJvdXRlMi5jaGFuZ2UJcm91dGUyLnNlYXRzCXJvdXRlMi53aWZpMQlCbG9jawkNCjEJMQkxNQk0MAkxLjUJMQkxCTIwCTIwCTEuNQkwCTEJMQkNCjEJMgkyNQkzMAktMS41CTAJMQkyNQkyMAkxLjUJMQkxCTEJDQoxCTMJMTAJNDAJMAkwCTEJMTUJNDAJLTEuNQkyCTEJMQkNCjEJNAkyNQk0MAkxLjUJMAkxCTI1CTQwCTAJMgkwCTEJDQoxCTUJMTAJMjAJMAkyCTAJMjAJMjAJMS41CTIJMQkxCQ0KMQk2CTI1CTMwCS0xLjUJMAkxCTE1CTMwCS0xLjUJMAkxCTEJDQoxCTcJMjAJMjAJLTEuNQkyCTAJMTUJNDAJMS41CTAJMQkyCQ0KMQk4CTE1CTMwCTAJMQkwCTI1CTIwCTAJMgkwCTIJDQoxCTkJMTUJMjAJMS41CTIJMQkxMAk0MAktMS41CTIJMAkyCQ0KMQkxMAkyNQk0MAktMS41CTAJMQkyMAkyMAkwCTAJMAkyCQ0KMQkxMQkxMAkyMAktMS41CTIJMQkyNQk0MAktMS41CTEJMAkyCQ0KMQkxMgkyNQkyMAkwCTIJMAkyNQkzMAkwCTAJMQkyCQ0KMQkxMwkxMAk0MAkxLjUJMgkwCTEwCTIwCTEuNQkxCTAJMwkNCjEJMTQJMTUJMjAJMS41CTAJMAkyMAkyMAkxLjUJMAkxCTMJDQoxCTE1CTIwCTIwCTAJMAkwCTE1CTIwCS0xLjUJMQkxCTMJDQoxCTE2CTEwCTMwCTAJMQkxCTIwCTMwCS0xLjUJMAkwCTMJDQoxCTE3CTEwCTMwCTAJMQkxCTE1CTMwCTAJMgkxCTMJDQoxCTE4CTIwCTMwCS0xLjUJMgkwCTE1CTMwCTEuNQkxCTEJMwkNCjEJMTkJMjAJNDAJMS41CTIJMQkxMAkzMAkwCTIJMAk0CQ0KMQkyMAkyMAk0MAkxLjUJMAkxCTIwCTQwCS0xLjUJMQkwCTQJDQoxCTIxCTE1CTIwCTAJMQkwCTEwCTMwCTAJMQkxCTQJDQoxCTIyCTE1CTMwCS0xLjUJMQkwCTI1CTQwCTEuNQkwCTAJNAkNCjEJMjMJMjAJNDAJLTEuNQkxCTAJMTAJNDAJLTEuNQkyCTAJNAkNCjEJMjQJMjUJMzAJMS41CTEJMAkxMAkzMAkwCTEJMAk0CQ0KfHx8fHx8fHx8fA0KZGVzaWduICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgCjthbHRzID0gcm91dGUxLCByb3V0ZTIsIG5vbmUgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAo7cm93cyA9IDI0ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAKO2Jsb2NrID0gNCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgCjtlZmYgPSAobW5sLGQpICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAo7Y29uICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAKO21vZGVsOiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgClUocm91dGUxKSA9IGJfZmFyZVstMC4wNF0gICAgICAgICogZmFyZV8yWzEwLDE1LDIwLDI1XSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAogICAgICAgICAgKyBiX3RpbWVbLTAuMDNdICAgICAgICAqIHRyYXZlbF90aW1lWzIwLDMwLDQwXSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAKICAgICAgICAgICsgYl9kZWx0YVswLjJdICAgICAgICAgKiBjaGFuZ2VbLTEuNSwwLDEuNV0gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgCiAgICAgICAgICArIGJfc2VhdC5kdW1teVswLjN8MC41XSAqIHNlYXRzWzEsMiwwXSAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAogICAgICAgICAgKyBiX3dpZmkuZHVtbXlbMC4yNV0gICAqIHdpZmkxWzEsMF0gLyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgClUocm91dGUyKSA9IGJfZmFyZSAqIGZhcmVfMiArIGJfdGltZSAqIHRyYXZlbF90aW1lICsgYl9kZWx0YSAqIGNoYW5nZSAgICAgICAgICAgICAgICAgICAgICAgICAgIAogICAgICAgICAgKyBiX3NlYXQuZHVtbXkgKiBzZWF0cyArIGJfd2lmaS5kdW1teSAqIHdpZmkxIC8gICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAKICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgClUobm9uZSkgICA9IGFzY19ub25lWy0xLjJdICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAok",
+   "which": [
+    "",
+    "1",
+    "2"
+   ],
+   "chain": "evaluate"
+  },
+  {
+   "id": "ngene_random_dummy",
+   "about": "random priors of a dummy coded attribute, separated by bars with blanks around them: read and translated only",
+   "name": "ngene_random_dummy.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24Jcm91dGUxLmZhcmVfMglyb3V0ZTEuc2VhdHMJcm91dGUyLmZhcmVfMglyb3V0ZTIuc2VhdHMJQmxvY2sJDQoxCTEJMTUJMQkxNQkwCTEJDQoxCTIJMTUJMgkyMAkyCTEJDQoxCTMJMjAJMAkxNQkyCTEJDQoxCTQJMjUJMQkxNQkwCTEJDQoxCTUJMTUJMQkyNQkxCTEJDQoxCTYJMjUJMAkyMAkwCTEJDQoxCTcJMTAJMAkyMAkxCTIJDQoxCTgJMjAJMgkxMAkwCTIJDQoxCTkJMjAJMQkxMAkwCTIJDQoxCTEwCTEwCTEJMjUJMgkyCQ0KMQkxMQkxMAkwCTE1CTIJMgkNCjEJMTIJMTUJMQkxMAkxCTIJDQoxCTEzCTIwCTEJMjAJMQkzCQ0KMQkxNAkyNQkwCTEwCTEJMwkNCjEJMTUJMTUJMgkxMAkwCTMJDQoxCTE2CTEwCTIJMTUJMgkzCQ0KMQkxNwkxNQkyCTI1CTIJMwkNCjEJMTgJMjUJMQkxNQkyCTMJDQoxCTE5CTEwCTAJMjAJMgk0CQ0KMQkyMAkyNQkyCTEwCTEJNAkNCjEJMjEJMTAJMgkyNQkxCTQJDQoxCTIyCTIwCTAJMjAJMQk0CQ0KMQkyMwkyMAkwCTI1CTAJNAkNCjEJMjQJMjUJMgkyNQkwCTQJDQp8fHx8fHx8fHx8DQpkZXNpZ24KO2FsdHMgPSByb3V0ZTEsIHJvdXRlMgo7cm93cyA9IDI0CjtibG9jayA9IDQKO2VmZiA9IChycHBhbmVsLGQpCjtyZHJhd3MgPSBzb2JvbCgxMDApCjttb2RlbDoKVShyb3V0ZTEpID0gYl9mYXJlW24sLTAuMDQsMC4wMV0gKiBmYXJlXzJbMTAsMTUsMjAsMjVdICsgYl9zZWF0LmR1bW15W24sMC4zLDAuMSB8IG4sMC41LDAuMV0gKiBzZWF0c1sxLDIsMF0gLwpVKHJvdXRlMikgPSBiX2ZhcmUgKiBmYXJlXzIgKyBiX3NlYXQuZHVtbXkgKiBzZWF0cwok",
+   "which": [
+    ""
+   ],
+   "chain": "ngene"
+  },
+  {
+   "id": "name_with_spaces",
+   "about": "a file name with spaces",
+   "name": "my bus design (final).ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkNCjEJMQkzMAk1CTMwCTEwCTEJDQoxCTIJMzAJMTAJMzAJMTAJMQkNCjEJMwkxMAk1CTEwCTUJMQkNCjEJNAkxMAkxMAkyMAk1CTEJDQoxCTUJMjAJMTAJMzAJMTAJMQkNCjEJNgkyMAkxMAkyMAk1CTEJDQoxCTcJMjAJMTAJMjAJMTAJMgkNCjEJOAkxMAk1CTEwCTUJMgkNCjEJOQkxMAk1CTEwCTUJMgkNCjEJMTAJMzAJMTAJMTAJNQkyCQ0KMQkxMQkzMAk1CTIwCTEwCTIJDQoxCTEyCTIwCTUJMzAJMTAJMgkNCnx8fHx8fHx8fHwNCmRlc2lnbgo7YWx0cyA9IGJ1cywgdHJhbQo7cm93cyA9IDEyCjtibG9jayA9IDIKO2VmZiA9IChtbmwsZCkKCj8gYW4gaW52ZW50ZWQgZXhhbXBsZQo7bW9kZWw6ClUoYnVzKSA9IGJfZmFyZVstMC4wNV0gKiBmYXJlWzEwLDIwLDMwXSArIGJfd2FpdFstMC4xXSAqIHdhaXRbNSwxMF0gLwpVKHRyYW0pID0gYl9mYXJlICogZmFyZSArIGJfd2FpdCAqIHdhaXQKCiQ=",
+   "which": [
+    ""
+   ],
+   "chain": "evaluate"
+  },
+  {
+   "id": "name_upper_case_extension",
+   "about": "the extension in capitals",
+   "name": "SAVED.NGD",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkNCjEJMQkzMAk1CTMwCTEwCTEJDQoxCTIJMzAJMTAJMzAJMTAJMQkNCjEJMwkxMAk1CTEwCTUJMQkNCjEJNAkxMAkxMAkyMAk1CTEJDQoxCTUJMjAJMTAJMzAJMTAJMQkNCjEJNgkyMAkxMAkyMAk1CTEJDQoxCTcJMjAJMTAJMjAJMTAJMgkNCjEJOAkxMAk1CTEwCTUJMgkNCjEJOQkxMAk1CTEwCTUJMgkNCjEJMTAJMzAJMTAJMTAJNQkyCQ0KMQkxMQkzMAk1CTIwCTEwCTIJDQoxCTEyCTIwCTUJMzAJMTAJMgkNCnx8fHx8fHx8fHwNCmRlc2lnbgo7YWx0cyA9IGJ1cywgdHJhbQo7cm93cyA9IDEyCjtibG9jayA9IDIKO2VmZiA9IChtbmwsZCkKCj8gYW4gaW52ZW50ZWQgZXhhbXBsZQo7bW9kZWw6ClUoYnVzKSA9IGJfZmFyZVstMC4wNV0gKiBmYXJlWzEwLDIwLDMwXSArIGJfd2FpdFstMC4xXSAqIHdhaXRbNSwxMF0gLwpVKHRyYW0pID0gYl9mYXJlICogZmFyZSArIGJfd2FpdCAqIHdhaXQKCiQ=",
+   "which": [
+    ""
+   ],
+   "chain": "evaluate"
+  },
+  {
+   "id": "name_other_extension",
+   "about": "dce_readngd reads a file of any name; dce_ngene takes it for a script file",
+   "name": "design.txt",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAkNCjEJMQkzMAk1CTMwCTEwCQ0KMQkyCTMwCTEwCTMwCTEwCQ0KMQkzCTEwCTUJMTAJNQkNCjEJNAkxMAkxMAkyMAk1CQ0KMQk1CTIwCTEwCTMwCTEwCQ0KMQk2CTIwCTEwCTIwCTUJDQoxCTcJMjAJMTAJMjAJMTAJDQoxCTgJMTAJNQkxMAk1CQ0KMQk5CTEwCTUJMTAJNQkNCjEJMTAJMzAJMTAJMTAJNQkNCjEJMTEJMzAJNQkyMAkxMAkNCjEJMTIJMjAJNQkzMAkxMAkNCnx8fHx8fHx8fHwNCmRlc2lnbgo7YWx0cyA9IGJ1cywgdHJhbQo7cm93cyA9IDEyCjtlZmYgPSAobW5sLGQpCgo/IGFuIGludmVudGVkIGV4YW1wbGUKO21vZGVsOgpVKGJ1cykgPSBiX2ZhcmVbLTAuMDVdICogZmFyZVsxMCwyMCwzMF0gKyBiX3dhaXRbLTAuMV0gKiB3YWl0WzUsMTBdIC8KVSh0cmFtKSA9IGJfZmFyZSAqIGZhcmUgKyBiX3dhaXQgKiB3YWl0Cgok",
+   "which": [
+    ""
+   ],
+   "chain": "ngene"
+  },
+  {
+   "id": "designs_two",
+   "about": "two designs, and every kind of second argument",
+   "name": "designs_two.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkNCjEJMQkyMAk1CTMwCTEwCTEJDQoxCTIJMTAJNQkxMAkxMAkxCQ0KMQkzCTEwCTEwCTIwCTUJMQkNCjEJNAkzMAk1CTIwCTUJMgkNCjEJNQkzMAkxMAkxMAkxMAkyCQ0KMQk2CTIwCTEwCTMwCTUJMgkNCjIJMQkzMAkxMAkxMAk1CTEJDQoyCTIJMzAJNQkyMAkxMAkxCQ0KMgkzCTIwCTUJMjAJNQkxCQ0KMgk0CTEwCTEwCTMwCTUJMgkNCjIJNQkxMAkxMAkxMAkxMAkyCQ0KMgk2CTIwCTUJMzAJMTAJMgkNCnx8fHx8fHx8fHwNCmRlc2lnbgo7YWx0cyA9IGJ1cywgdHJhbQo7cm93cyA9IDYKO2Jsb2NrID0gMgo7ZWZmID0gKG1ubCxkKQoKPyBhbiBpbnZlbnRlZCBleGFtcGxlCjttb2RlbDoKVShidXMpID0gYl9mYXJlWy0wLjA1XSAqIGZhcmVbMTAsMjAsMzBdICsgYl93YWl0Wy0wLjFdICogd2FpdFs1LDEwXSAvClUodHJhbSkgPSBiX2ZhcmUgKiBmYXJlICsgYl93YWl0ICogd2FpdAoKJA==",
+   "which": [
+    "",
+    "1",
+    "2",
+    "3",
+    "0",
+    "-1",
+    "1.5",
+    "2.0",
+    "NaN",
+    "Inf",
+    "-Inf",
+    "true",
+    "false",
+    "int8(2)",
+    "single(2)",
+    "uint8(3)",
+    "1e10",
+    "'2'",
+    "[]",
+    "[1 2]"
+   ],
+   "chain": "evaluate"
+  },
+  {
+   "id": "designs_one",
+   "about": "one design with the number 4, and every kind of second argument",
+   "name": "designs_one.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkNCjQJMQkyMAk1CTMwCTEwCTEJDQo0CTIJMTAJNQkxMAkxMAkxCQ0KNAkzCTEwCTEwCTIwCTUJMQkNCjQJNAkzMAk1CTIwCTUJMgkNCjQJNQkzMAkxMAkxMAkxMAkyCQ0KNAk2CTIwCTEwCTMwCTUJMgkNCnx8fHx8fHx8fHwNCmRlc2lnbgo7YWx0cyA9IGJ1cywgdHJhbQo7cm93cyA9IDYKO2Jsb2NrID0gMgo7ZWZmID0gKG1ubCxkKQoKPyBhbiBpbnZlbnRlZCBleGFtcGxlCjttb2RlbDoKVShidXMpID0gYl9mYXJlWy0wLjA1XSAqIGZhcmVbMTAsMjAsMzBdICsgYl93YWl0Wy0wLjFdICogd2FpdFs1LDEwXSAvClUodHJhbSkgPSBiX2ZhcmUgKiBmYXJlICsgYl93YWl0ICogd2FpdAoKJA==",
+   "which": [
+    "",
+    "1",
+    "2",
+    "3",
+    "0",
+    "-1",
+    "1.5",
+    "2.0",
+    "NaN",
+    "Inf",
+    "-Inf",
+    "true",
+    "false",
+    "int8(2)",
+    "single(2)",
+    "uint8(3)",
+    "1e10",
+    "'2'",
+    "[]",
+    "[1 2]"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "designs_no_column",
+   "about": "no column Design: the second argument is not looked at",
+   "name": "designs_no_column.ngd",
+   "bytes": "Q2hvaWNlIHNpdHVhdGlvbglidXMuZmFyZQlidXMud2FpdAl0cmFtLmZhcmUJdHJhbS53YWl0CUJsb2NrCQ0KMQkzMAk1CTMwCTEwCTEJDQoyCTMwCTEwCTMwCTEwCTEJDQozCTEwCTUJMTAJNQkxCQ0KNAkxMAkxMAkyMAk1CTEJDQo1CTIwCTEwCTMwCTEwCTEJDQo2CTIwCTEwCTIwCTUJMQkNCjcJMjAJMTAJMjAJMTAJMgkNCjgJMTAJNQkxMAk1CTIJDQo5CTEwCTUJMTAJNQkyCQ0KMTAJMzAJMTAJMTAJNQkyCQ0KMTEJMzAJNQkyMAkxMAkyCQ0KMTIJMjAJNQkzMAkxMAkyCQ0KfHx8fHx8fHx8fA0KZGVzaWduCjthbHRzID0gYnVzLCB0cmFtCjtyb3dzID0gMTIKO2Jsb2NrID0gMgo7ZWZmID0gKG1ubCxkKQoKPyBhbiBpbnZlbnRlZCBleGFtcGxlCjttb2RlbDoKVShidXMpID0gYl9mYXJlWy0wLjA1XSAqIGZhcmVbMTAsMjAsMzBdICsgYl93YWl0Wy0wLjFdICogd2FpdFs1LDEwXSAvClUodHJhbSkgPSBiX2ZhcmUgKiBmYXJlICsgYl93YWl0ICogd2FpdAoKJA==",
+   "which": [
+    "",
+    "1",
+    "2",
+    "3",
+    "0",
+    "-1",
+    "1.5",
+    "2.0",
+    "NaN",
+    "Inf",
+    "-Inf",
+    "true",
+    "false",
+    "int8(2)",
+    "single(2)",
+    "uint8(3)",
+    "1e10",
+    "'2'",
+    "[]",
+    "[1 2]"
+   ],
+   "chain": "evaluate"
+  },
+  {
+   "id": "designs_mixed_order",
+   "about": "three designs with the numbers 7, 3 and 5, their rows mixed: the order of appearance counts",
+   "name": "designs_mixed_order.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJDQo3CTEJMTAJNQkNCjMJMQkyMAkxMAkNCjcJMgkzMAk1CQ0KNQkxCTEwCTEwCQ0KMwkyCTIwCTUJDQo3CTMJMzAJMTAJDQo1CTIJMTAJNQkNCnx8fHx8fHx8fHwNCmRlc2lnbg==",
+   "which": [
+    "",
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "designs_special_numbers",
+   "about": "the column Design holds NaN (every NaN is a design of its own, without rows), zero and minus zero (one design) and Inf",
+   "name": "designs_special_numbers.ngd",
+   "bytes": "RGVzaWduCXgKNwkxCk5hTgkyCi0wCTMKNwk0CjAJNQpuYW4JNgpJbmYJNwo=",
+   "which": [
+    "",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "designs_decimal_numbers",
+   "about": "design numbers with decimals and decimal commas",
+   "name": "designs_decimal_numbers.ngd",
+   "bytes": "RGVzaWduCXgKMSw1CTEKMS41CTIKMiw1CTMK",
+   "which": [
+    "",
+    "1",
+    "2",
+    "3"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "designs_column_last",
+   "about": "the column Design is the last one",
+   "name": "designs_column_last.ngd",
+   "bytes": "eAlEZXNpZ24KMQkyCjEJNAo1CTIK",
+   "which": [
+    "",
+    "1",
+    "2",
+    "3"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "eol_lf",
+   "about": "line feeds only",
+   "name": "eol_lf.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkKMQkxCTMwCTUJMzAJMTAJMQkKMQkyCTMwCTEwCTMwCTEwCTEJCjEJMwkxMAk1CTEwCTUJMQkKMQk0CTEwCTEwCTIwCTUJMQkKMQk1CTIwCTEwCTMwCTEwCTEJCjEJNgkyMAkxMAkyMAk1CTEJCjEJNwkyMAkxMAkyMAkxMAkyCQoxCTgJMTAJNQkxMAk1CTIJCjEJOQkxMAk1CTEwCTUJMgkKMQkxMAkzMAkxMAkxMAk1CTIJCjEJMTEJMzAJNQkyMAkxMAkyCQoxCTEyCTIwCTUJMzAJMTAJMgkKfHx8fHx8fHx8fApkZXNpZ24KO2FsdHMgPSBidXMsIHRyYW0KO3Jvd3MgPSAxMgo7YmxvY2sgPSAyCjtlZmYgPSAobW5sLGQpCgo/IGFuIGludmVudGVkIGV4YW1wbGUKO21vZGVsOgpVKGJ1cykgPSBiX2ZhcmVbLTAuMDVdICogZmFyZVsxMCwyMCwzMF0gKyBiX3dhaXRbLTAuMV0gKiB3YWl0WzUsMTBdIC8KVSh0cmFtKSA9IGJfZmFyZSAqIGZhcmUgKyBiX3dhaXQgKiB3YWl0Cgok",
+   "which": [
+    ""
+   ],
+   "chain": "ngene"
+  },
+  {
+   "id": "eol_crlf",
+   "about": "carriage return and line feed everywhere, also in the script",
+   "name": "eol_crlf.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkNCjEJMQkzMAk1CTMwCTEwCTEJDQoxCTIJMzAJMTAJMzAJMTAJMQkNCjEJMwkxMAk1CTEwCTUJMQkNCjEJNAkxMAkxMAkyMAk1CTEJDQoxCTUJMjAJMTAJMzAJMTAJMQkNCjEJNgkyMAkxMAkyMAk1CTEJDQoxCTcJMjAJMTAJMjAJMTAJMgkNCjEJOAkxMAk1CTEwCTUJMgkNCjEJOQkxMAk1CTEwCTUJMgkNCjEJMTAJMzAJMTAJMTAJNQkyCQ0KMQkxMQkzMAk1CTIwCTEwCTIJDQoxCTEyCTIwCTUJMzAJMTAJMgkNCnx8fHx8fHx8fHwNCmRlc2lnbg0KO2FsdHMgPSBidXMsIHRyYW0NCjtyb3dzID0gMTINCjtibG9jayA9IDINCjtlZmYgPSAobW5sLGQpDQoNCj8gYW4gaW52ZW50ZWQgZXhhbXBsZQ0KO21vZGVsOg0KVShidXMpID0gYl9mYXJlWy0wLjA1XSAqIGZhcmVbMTAsMjAsMzBdICsgYl93YWl0Wy0wLjFdICogd2FpdFs1LDEwXSAvDQpVKHRyYW0pID0gYl9mYXJlICogZmFyZSArIGJfd2FpdCAqIHdhaXQNCg0KJA==",
+   "which": [
+    ""
+   ],
+   "chain": "ngene"
+  },
+  {
+   "id": "eol_cr",
+   "about": "carriage returns only: they are removed and one line is left",
+   "name": "eol_cr.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkNMQkxCTMwCTUJMzAJMTAJMQkNMQkyCTMwCTEwCTMwCTEwCTEJDTEJMwkxMAk1CTEwCTUJMQkNMQk0CTEwCTEwCTIwCTUJMQkNMQk1CTIwCTEwCTMwCTEwCTEJDTEJNgkyMAkxMAkyMAk1CTEJDTEJNwkyMAkxMAkyMAkxMAkyCQ0xCTgJMTAJNQkxMAk1CTIJDTEJOQkxMAk1CTEwCTUJMgkNMQkxMAkzMAkxMAkxMAk1CTIJDTEJMTEJMzAJNQkyMAkxMAkyCQ0xCTEyCTIwCTUJMzAJMTAJMgkNfHx8fHx8fHx8fA1kZXNpZ24NO2FsdHMgPSBidXMsIHRyYW0NO3Jvd3MgPSAxMg07YmxvY2sgPSAyDTtlZmYgPSAobW5sLGQpDQ0/IGFuIGludmVudGVkIGV4YW1wbGUNO21vZGVsOg1VKGJ1cykgPSBiX2ZhcmVbLTAuMDVdICogZmFyZVsxMCwyMCwzMF0gKyBiX3dhaXRbLTAuMV0gKiB3YWl0WzUsMTBdIC8NVSh0cmFtKSA9IGJfZmFyZSAqIGZhcmUgKyBiX3dhaXQgKiB3YWl0DQ0k",
+   "which": [
+    ""
+   ],
+   "chain": "ngene"
+  },
+  {
+   "id": "eol_cr_inside_numbers",
+   "about": "a carriage return inside a number is removed",
+   "name": "eol_cr_inside_numbers.ngd",
+   "bytes": "eAl5CjENMgkzCjQJNQ0NCg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "eol_final_newlines",
+   "about": "empty lines and blanks after the script",
+   "name": "eol_final_newlines.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAkKMQkxCTMwCTUJMzAJMTAJCjEJMgkzMAkxMAkzMAkxMAkKMQkzCTEwCTUJMTAJNQkKMQk0CTEwCTEwCTIwCTUJCjEJNQkyMAkxMAkzMAkxMAkKMQk2CTIwCTEwCTIwCTUJCjEJNwkyMAkxMAkyMAkxMAkKMQk4CTEwCTUJMTAJNQkKMQk5CTEwCTUJMTAJNQkKMQkxMAkzMAkxMAkxMAk1CQoxCTExCTMwCTUJMjAJMTAJCjEJMTIJMjAJNQkzMAkxMAkKfHx8fHx8fHx8fApkZXNpZ24KO2FsdHMgPSBidXMsIHRyYW0KO3Jvd3MgPSAxMgo7ZWZmID0gKG1ubCxkKQoKPyBhbiBpbnZlbnRlZCBleGFtcGxlCjttb2RlbDoKVShidXMpID0gYl9mYXJlWy0wLjA1XSAqIGZhcmVbMTAsMjAsMzBdICsgYl93YWl0Wy0wLjFdICogd2FpdFs1LDEwXSAvClUodHJhbSkgPSBiX2ZhcmUgKiBmYXJlICsgYl93YWl0ICogd2FpdAoKJAoKICAKCQoK",
+   "which": [
+    ""
+   ],
+   "chain": "ngene"
+  },
+  {
+   "id": "eol_no_final_newline_table",
+   "about": "a table without a line end after its last row",
+   "name": "eol_no_final_newline_table.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkKMQkxCTMwCTUJMzAJMTAJMQkKMQkyCTMwCTEwCTMwCTEwCTEJCjEJMwkxMAk1CTEwCTUJMQkKMQk0CTEwCTEwCTIwCTUJMQkKMQk1CTIwCTEwCTMwCTEwCTEJCjEJNgkyMAkxMAkyMAk1CTEJCjEJNwkyMAkxMAkyMAkxMAkyCQoxCTgJMTAJNQkxMAk1CTIJCjEJOQkxMAk1CTEwCTUJMgkKMQkxMAkzMAkxMAkxMAk1CTIJCjEJMTEJMzAJNQkyMAkxMAkyCQoxCTEyCTIwCTUJMzAJMTAJMgk=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "blank_lines",
+   "about": "empty lines and lines of blanks before the header, between the rows and around the bars",
+   "name": "blank_lines.ngd",
+   "bytes": "CgogIApEZXNpZ24JQ2hvaWNlIHNpdHVhdGlvbglidXMuZmFyZQlidXMud2FpdAl0cmFtLmZhcmUJdHJhbS53YWl0CgoJCQoxCTEJMzAJNQkzMAkxMAogCjEJMgkzMAkxMAkzMAkxMAogCjEJMwkxMAk1CTEwCTUKIAoxCTQJMTAJMTAJMjAJNQogCjEJNQkyMAkxMAkzMAkxMAogCjEJNgkyMAkxMAkyMAk1CiAKMQk3CTIwCTEwCTIwCTEwCiAKMQk4CTEwCTUJMTAJNQogCjEJOQkxMAk1CTEwCTUKIAoxCTEwCTMwCTEwCTEwCTUKIAoxCTExCTMwCTUJMjAJMTAKIAoxCTEyCTIwCTUJMzAJMTAKICAgCnx8fHx8fHx8fHwKCgogIGRlc2lnbgo7YWx0cyA9IGJ1cywgdHJhbQo7cm93cyA9IDEyCjtlZmYgPSAobW5sLGQpCgo/IGFuIGludmVudGVkIGV4YW1wbGUKO21vZGVsOgpVKGJ1cykgPSBiX2ZhcmVbLTAuMDVdICogZmFyZVsxMCwyMCwzMF0gKyBiX3dhaXRbLTAuMV0gKiB3YWl0WzUsMTBdIC8KVSh0cmFtKSA9IGJfZmFyZSAqIGZhcmUgKyBiX3dhaXQgKiB3YWl0CgokICAKCg==",
+   "which": [
+    ""
+   ],
+   "chain": "ngene"
+  },
+  {
+   "id": "blank_line_other_spaces",
+   "about": "a line of no-break spaces is no blank line for strtrim: it is a row without numbers",
+   "name": "blank_line_other_spaces.ngd",
+   "bytes": "eAl5CjEJMgrCoMKgCjMJNAo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "blank_line_separators",
+   "about": "a line of the separator characters 28 to 31 is a blank line",
+   "name": "blank_line_separators.ngd",
+   "bytes": "eAl5CjEJMgocHR4fCjMJNAo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "part_script_only",
+   "about": "bars and a script, no table",
+   "name": "part_script_only.ngd",
+   "bytes": "fHx8fHx8fHx8fA0KZGVzaWduCjthbHRzID0gYnVzLCB0cmFtCjtyb3dzID0gMTIKO2VmZiA9IChtbmwsZCkKCj8gYW4gaW52ZW50ZWQgZXhhbXBsZQo7bW9kZWw6ClUoYnVzKSA9IGJfZmFyZVstMC4wNV0gKiBmYXJlWzEwLDIwLDMwXSArIGJfd2FpdFstMC4xXSAqIHdhaXRbNSwxMF0gLwpVKHRyYW0pID0gYl9mYXJlICogZmFyZSArIGJfd2FpdCAqIHdhaXQKCiQ=",
+   "which": [
+    ""
+   ],
+   "chain": "evaluate"
+  },
+  {
+   "id": "part_header_and_script",
+   "about": "a header without rows, and a script",
+   "name": "part_header_and_script.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdA0KfHx8fHx8fHx8fA0KZGVzaWduCjthbHRzID0gYnVzLCB0cmFtCjtyb3dzID0gMTIKO2VmZiA9IChtbmwsZCkKCj8gYW4gaW52ZW50ZWQgZXhhbXBsZQo7bW9kZWw6ClUoYnVzKSA9IGJfZmFyZVstMC4wNV0gKiBmYXJlWzEwLDIwLDMwXSArIGJfd2FpdFstMC4xXSAqIHdhaXRbNSwxMF0gLwpVKHRyYW0pID0gYl9mYXJlICogZmFyZSArIGJfd2FpdCAqIHdhaXQKCiQ=",
+   "which": [
+    ""
+   ],
+   "chain": "ngene"
+  },
+  {
+   "id": "part_table_only",
+   "about": "a table and no bars: no script",
+   "name": "part_table_only.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkKMQkxCTMwCTUJMzAJMTAJMQkKMQkyCTMwCTEwCTMwCTEwCTEJCjEJMwkxMAk1CTEwCTUJMQkKMQk0CTEwCTEwCTIwCTUJMQkKMQk1CTIwCTEwCTMwCTEwCTEJCjEJNgkyMAkxMAkyMAk1CTEJCjEJNwkyMAkxMAkyMAkxMAkyCQoxCTgJMTAJNQkxMAk1CTIJCjEJOQkxMAk1CTEwCTUJMgkKMQkxMAkzMAkxMAkxMAk1CTIJCjEJMTEJMzAJNQkyMAkxMAkyCQoxCTEyCTIwCTUJMzAJMTAJMgkK",
+   "which": [
+    ""
+   ],
+   "chain": "evaluate"
+  },
+  {
+   "id": "part_table_and_bars",
+   "about": "a table and bars, nothing after them",
+   "name": "part_table_and_bars.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkKMQkxCTMwCTUJMzAJMTAJMQkKMQkyCTMwCTEwCTMwCTEwCTEJCjEJMwkxMAk1CTEwCTUJMQkKMQk0CTEwCTEwCTIwCTUJMQkKMQk1CTIwCTEwCTMwCTEwCTEJCjEJNgkyMAkxMAkyMAk1CTEJCjEJNwkyMAkxMAkyMAkxMAkyCQoxCTgJMTAJNQkxMAk1CTIJCjEJOQkxMAk1CTEwCTUJMgkKMQkxMAkzMAkxMAkxMAk1CTIJCjEJMTEJMzAJNQkyMAkxMAkyCQoxCTEyCTIwCTUJMzAJMTAJMgkKfHx8fHx8fHx8fAo=",
+   "which": [
+    ""
+   ],
+   "chain": "ngene"
+  },
+  {
+   "id": "part_table_bars_blanks",
+   "about": "a table, bars and blanks",
+   "name": "part_table_bars_blanks.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkKMQkxCTMwCTUJMzAJMTAJMQkKMQkyCTMwCTEwCTMwCTEwCTEJCjEJMwkxMAk1CTEwCTUJMQkKMQk0CTEwCTEwCTIwCTUJMQkKMQk1CTIwCTEwCTMwCTEwCTEJCjEJNgkyMAkxMAkyMAk1CTEJCjEJNwkyMAkxMAkyMAkxMAkyCQoxCTgJMTAJNQkxMAk1CTIJCjEJOQkxMAk1CTEwCTUJMgkKMQkxMAkzMAkxMAkxMAk1CTIJCjEJMTEJMzAJNQkyMAkxMAkyCQoxCTEyCTIwCTUJMzAJMTAJMgkKfHx8fHx8fHx8fAogIAoJCg==",
+   "which": [
+    ""
+   ],
+   "chain": "ngene"
+  },
+  {
+   "id": "part_header_only",
+   "about": "a header and nothing else",
+   "name": "part_header_only.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "part_one_row_no_header",
+   "about": "one line of numbers: it is taken for the header",
+   "name": "part_one_row_no_header.ngd",
+   "bytes": "MQkyCTMK",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "part_empty",
+   "about": "an empty file",
+   "name": "part_empty.ngd",
+   "bytes": "",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "part_newlines",
+   "about": "line ends only",
+   "name": "part_newlines.ngd",
+   "bytes": "Cg0KCg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "part_blanks",
+   "about": "blanks only",
+   "name": "part_blanks.ngd",
+   "bytes": "ICAJIAogCg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "part_bars_only",
+   "about": "bars only",
+   "name": "part_bars_only.ngd",
+   "bytes": "fHx8fHx8fHx8fAo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "part_bars_and_blanks",
+   "about": "bars and blanks",
+   "name": "part_bars_and_blanks.ngd",
+   "bytes": "fHx8fHx8fHx8fAogICAKCQo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "part_text",
+   "about": "a text that is no design",
+   "name": "part_text.ngd",
+   "bytes": "VGhpcyBpcyBubyBkZXNpZ24uCkl0IGhhcyB0d28gbGluZXMuCg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_one",
+   "about": "one bar is enough",
+   "name": "bars_one.ngd",
+   "bytes": "eAl5CjEJMgozCTQKfApzY3JpcHQgdGV4dAo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_four",
+   "about": "four bars",
+   "name": "bars_four.ngd",
+   "bytes": "eAl5CjEJMgozCTQKfHx8fApzY3JpcHQgdGV4dAo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_trailing_blanks",
+   "about": "blanks and tabs after the bars",
+   "name": "bars_trailing_blanks.ngd",
+   "bytes": "eAl5CjEJMgozCTQKfHx8fCAJIApzY3JpcHQgdGV4dAo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_leading_blank",
+   "about": "a blank before the bars: no line of bars, a row without numbers",
+   "name": "bars_leading_blank.ngd",
+   "bytes": "eAl5CjEJMgozCTQKIHx8fHwKc2NyaXB0IHRleHQK",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_text_after",
+   "about": "text after the bars: a row without numbers",
+   "name": "bars_text_after.ngd",
+   "bytes": "eAl5CjEJMgozCTQKfHx8fHgKc2NyaXB0IHRleHQK",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_with_gap",
+   "about": "bars with a blank between them: a row without numbers",
+   "name": "bars_with_gap.ngd",
+   "bytes": "eAl5CjEJMgozCTQKfHwgfHwKc2NyaXB0IHRleHQK",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_no_break_space",
+   "about": "a no-break space after the bars: white space for the pattern",
+   "name": "bars_no_break_space.ngd",
+   "bytes": "eAl5CjEJMgozCTQKfHx8fMKgCnNjcmlwdCB0ZXh0Cg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_next_line_char",
+   "about": "the character 133 after the bars: white space for the pattern",
+   "name": "bars_next_line_char.ngd",
+   "bytes": "eAl5CjEJMgozCTQKfHx8fMKFCnNjcmlwdCB0ZXh0Cg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_wide_spaces",
+   "about": "other spaces of Unicode after the bars",
+   "name": "bars_wide_spaces.ngd",
+   "bytes": "eAl5CjEJMgozCTQKfHx8fOGagOKAgOKAh+KAiuKAqOKAqeKAr+KBn+OAgApzY3JpcHQgdGV4dAo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_separator_28",
+   "about": "the separator character 28 after the bars: no white space for the pattern",
+   "name": "bars_separator_28.ngd",
+   "bytes": "eAl5CjEJMgozCTQKfHx8fBwKc2NyaXB0IHRleHQK",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_zero_width_space",
+   "about": "a zero-width space after the bars: no white space",
+   "name": "bars_zero_width_space.ngd",
+   "bytes": "eAl5CjEJMgozCTQKfHx8fOKAiwpzY3JpcHQgdGV4dAo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_mongolian_separator",
+   "about": "the character 6158 after the bars: no white space",
+   "name": "bars_mongolian_separator.ngd",
+   "bytes": "eAl5CjEJMgozCTQKfHx8fOGgjgpzY3JpcHQgdGV4dAo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_mark_after",
+   "about": "a byte order mark after the bars: no white space",
+   "name": "bars_mark_after.ngd",
+   "bytes": "eAl5CjEJMgozCTQKfHx8fO+7vwpzY3JpcHQgdGV4dAo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_vertical_tab",
+   "about": "vertical tab and form feed after the bars",
+   "name": "bars_vertical_tab.ngd",
+   "bytes": "eAl5CjEJMgozCTQKfHx8fAsMCnNjcmlwdCB0ZXh0Cg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_full_width",
+   "about": "full-width bars are no bars",
+   "name": "bars_full_width.ngd",
+   "bytes": "eAl5CjEJMgozCTQK772c772c772c772cCnNjcmlwdCB0ZXh0Cg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_twice",
+   "about": "a second line of bars belongs to the script",
+   "name": "bars_twice.ngd",
+   "bytes": "eAl5CjEJMgozCTQKfHx8fApmaXJzdAp8fHx8CgpzZWNvbmQgIAoKCnRoaXJkCg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_first_line",
+   "about": "bars in the first line, a table after them: the table is the script",
+   "name": "bars_first_line.ngd",
+   "bytes": "fHx8fAp4CXkKMQkyCjMJNAo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "bars_in_table_cell",
+   "about": "a bar inside a row is no line of bars",
+   "name": "bars_in_table_cell.ngd",
+   "bytes": "eAl5CjEJMgozIHwgNAp8fHx8CnNjcmlwdAo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_too_few",
+   "about": "a row with too few values",
+   "name": "row_too_few.ngd",
+   "bytes": "YQliCWMKMQkyCTMKNAk1Cg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_too_many",
+   "about": "a row with too many values",
+   "name": "row_too_many.ngd",
+   "bytes": "YQliCWMKMQkyCTMKNAk1CTYJNwo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_first_wrong",
+   "about": "the first row is the one that is wrong",
+   "name": "row_first_wrong.ngd",
+   "bytes": "YQliCWMKMQkyCjQJNQk2Cg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_text",
+   "about": "a word in a row: reading stops there",
+   "name": "row_text.ngd",
+   "bytes": "YQliCWMKMQkyCTMKNAlmaXZlCTYK",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_text_after_numbers",
+   "about": "text after the last number is not looked at",
+   "name": "row_text_after_numbers.ngd",
+   "bytes": "YQliCWMKMQkyCTMgYW5kIG1vcmUKNAk1CTZrZwo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_only_text",
+   "about": "a row of words",
+   "name": "row_only_text.ngd",
+   "bytes": "YQliCWMKb25lCXR3bwl0aHJlZQo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_blanks_as_separators",
+   "about": "blanks, several tabs, vertical tab and form feed separate numbers",
+   "name": "row_blanks_as_separators.ngd",
+   "bytes": "YQliCWMKMSAyICAzCjQJCTUgCSA2CjcLOAw5CiAgMQkyCTMgIAo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_inf_nan",
+   "about": "Inf and NaN in any case and with a sign",
+   "name": "row_inf_nan.ngd",
+   "bytes": "YQliCWMKSW5mCS1pbmYJTmFOCm5hbgkrSU5GCS1OYU4K",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_infinity",
+   "about": "the word infinity is Inf and the rest of a word",
+   "name": "row_infinity.ngd",
+   "bytes": "YQliCWMKMQkyCWluZmluaXR5Cg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_exponents",
+   "about": "numbers with exponents",
+   "name": "row_exponents.ngd",
+   "bytes": "YQliCWMKMWUyCS0yLjVFLTEJKy41ZSsxCjUuCS41CTAuNWUwCg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_exponent_without_digits",
+   "about": "an exponent letter without digits ends the row",
+   "name": "row_exponent_without_digits.ngd",
+   "bytes": "YQliCWMKMQkyZQkzCg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_fortran_exponent",
+   "about": "d is no exponent letter",
+   "name": "row_fortran_exponent.ngd",
+   "bytes": "YQliCWMKMQkyZDEJMwo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_glued_signs",
+   "about": "numbers that follow each other without a blank",
+   "name": "row_glued_signs.ngd",
+   "bytes": "YQliCWMKMS0yKzMKNAk1CTYK",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_two_points",
+   "about": "two decimal points are two numbers",
+   "name": "row_two_points.ngd",
+   "bytes": "YQliCWMKMS41LjI1CTMKNAk1CTYK",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_thousands",
+   "about": "a comma that groups thousands is read as a decimal point",
+   "name": "row_thousands.ngd",
+   "bytes": "YQliCWMKMSwyMzQuNQkyCjQJNQk2Cg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_comma_list",
+   "about": "numbers separated by commas only",
+   "name": "row_comma_list.ngd",
+   "bytes": "YQliCWMKMSwyLDMKNAk1CTYK",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_comma_and_blank",
+   "about": "a comma followed by a blank",
+   "name": "row_comma_and_blank.ngd",
+   "bytes": "YQliCWMKMSwgMiwgMwo0CTUJNgo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_semicolons",
+   "about": "numbers separated by semicolons",
+   "name": "row_semicolons.ngd",
+   "bytes": "YQliCWMKMTsyOzMK",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_hexadecimal",
+   "about": "hexadecimal numbers",
+   "name": "row_hexadecimal.ngd",
+   "bytes": "YQliCWMKMHgxMAkwWDFmCS0weDEuOHAxCjB4LjgJMHgxMC41CTB4MVAtMQo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_hexadecimal_broken",
+   "about": "0x without digits is no number",
+   "name": "row_hexadecimal_broken.ngd",
+   "bytes": "YQliCWMKMQkweAkzCg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_no_break_space",
+   "about": "a no-break space separates nothing",
+   "name": "row_no_break_space.ngd",
+   "bytes": "YQliCWMKMcKgMgkzCg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_other_digits",
+   "about": "digits of another script are no numbers",
+   "name": "row_other_digits.ngd",
+   "bytes": "YQliCWMKMQnZogkzCg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_leading_zeros",
+   "about": "leading zeros, minus zero, a plus sign",
+   "name": "row_leading_zeros.ngd",
+   "bytes": "YQliCWMKMDA3CS0wCSsxMgowMC41MAkwZTUJLS4wCg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_long_numbers",
+   "about": "more digits than a double holds",
+   "name": "row_long_numbers.ngd",
+   "bytes": "YQliCWMKMC4xMDAwMDAwMDAwMDAwMDAwMDU1NTExMTUxMjMxMjU3ODI3CTkwMDcxOTkyNTQ3NDA5OTMJMTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwCjFlNDAwCS0xZTQwMAkxZS00MDAKNC45ZS0zMjQJMi40NzAzMjgyMjkyMDYyMzI4ZS0zMjQJMS43OTc2OTMxMzQ4NjIzMTU5ZTMwOAo=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "row_nul",
+   "about": "a character 0 in a row ends the reading",
+   "name": "row_nul.ngd",
+   "bytes": "YQliCWMKMQkyADMK",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_blanks_not_tabs",
+   "about": "names separated by blanks are one name",
+   "name": "head_blanks_not_tabs.ngd",
+   "bytes": "RGVzaWduIHggeQoxMQoxMQoyMQo=",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_several_tabs",
+   "about": "several tabs between names, tabs at both ends",
+   "name": "head_several_tabs.ngd",
+   "bytes": "CQlEZXNpZ24JCQl4CQl5CQkKMTEJMTIJMTMKMTEJMTIJMTMKMjEJMjIJMjMK",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_blanks_around_names",
+   "about": "blanks around the names are removed",
+   "name": "head_blanks_around_names.ngd",
+   "bytes": "ICBEZXNpZ24gCSB4ICAJICB5IHkgCjExCTEyCTEzCjExCTEyCTEzCjIxCTIyCTIzCg==",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_capitals",
+   "about": "DESIGN, choice SITUATION and BLOCK in other cases",
+   "name": "head_capitals.ngd",
+   "bytes": "REVTSUdOCWNob2ljZSBTSVRVQVRJT04JQkxPQ0sKMTEJMTIJMTMKMTEJMTIJMTMKMjEJMjIJMjMK",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_design_twice_by_case",
+   "about": "Design and design: the first is the design number, the second stays",
+   "name": "head_design_twice_by_case.ngd",
+   "bytes": "RGVzaWduCWRlc2lnbgl4CjExCTEyCTEzCjExCTEyCTEzCjIxCTIyCTIzCg==",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_situation_twice_by_case",
+   "about": "Choice situation twice in different cases: the second stays",
+   "name": "head_situation_twice_by_case.ngd",
+   "bytes": "Q2hvaWNlIHNpdHVhdGlvbglDSE9JQ0UgU0lUVUFUSU9OCXgKMTEJMTIJMTMKMTEJMTIJMTMKMjEJMjIJMjMK",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_two_blanks_in_situation",
+   "about": "Choice  situation with two blanks is a column like any other",
+   "name": "head_two_blanks_in_situation.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSAgc2l0dWF0aW9uCXgKMTEJMTIJMTMKMTEJMTIJMTMKMjEJMjIJMjMK",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_only_design_and_situation",
+   "about": "no other column than Design and Choice situation",
+   "name": "head_only_design_and_situation.ngd",
+   "bytes": "RGVzaWduCUNob2ljZSBzaXR1YXRpb24KMTEJMTIKMTEJMTIKMjEJMjIK",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_dotted_capital_i",
+   "about": "DES\u0130GN with a dotted capital I is Design for strcmpi",
+   "name": "head_dotted_capital_i.ngd",
+   "bytes": "REVTxLBHTgl4CXkKMTEJMTIJMTMKMTEJMTIJMTMKMjEJMjIJMjMK",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_long_s",
+   "about": "De\u017fign with a long s is not Design",
+   "name": "head_long_s.ngd",
+   "bytes": "RGXFv2lnbgl4CXkKMTEJMTIJMTMKMTEJMTIJMTMKMjEJMjIJMjMK",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_numbers_as_names",
+   "about": "numbers as names",
+   "name": "head_numbers_as_names.ngd",
+   "bytes": "MQkyCTMKMTEJMTIJMTMKMTEJMTIJMTMKMjEJMjIJMjMK",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_no_break_space",
+   "about": "a no-break space at the end of a name stays",
+   "name": "head_no_break_space.ngd",
+   "bytes": "eMKgCXkJegoxMQkxMgkxMwoxMQkxMgkxMwoyMQkyMgkyMwo=",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_names_differ_by_case",
+   "about": "two names that differ in case only",
+   "name": "head_names_differ_by_case.ngd",
+   "bytes": "eAlYCXkKMTEJMTIJMTMKMTEJMTIJMTMKMjEJMjIJMjMK",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_same_name_twice",
+   "about": "a name twice: MATLAB stops in array2table",
+   "name": "head_same_name_twice.ngd",
+   "bytes": "eAl5CXgKMTEJMTIJMTMKMTEJMTIJMTMKMjEJMjIJMjMK",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_design_twice",
+   "about": "Design twice: MATLAB stops in array2table",
+   "name": "head_design_twice.ngd",
+   "bytes": "RGVzaWduCURlc2lnbgl4CjExCTEyCTEzCjExCTEyCTEzCjIxCTIyCTIzCg==",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_reserved_properties",
+   "about": "a name that a MATLAB table cannot have: Properties",
+   "name": "head_reserved_properties.ngd",
+   "bytes": "UHJvcGVydGllcwl4CXkKMTEJMTIJMTMKMTEJMTIJMTMKMjEJMjIJMjMK",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_reserved_row",
+   "about": "a name that a MATLAB table cannot have: Row",
+   "name": "head_reserved_row.ngd",
+   "bytes": "Um93CXgJeQoxMQkxMgkxMwoxMQkxMgkxMwoyMQkyMgkyMwo=",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_reserved_colon",
+   "about": "a name that a MATLAB table cannot have: a colon",
+   "name": "head_reserved_colon.ngd",
+   "bytes": "Ogl4CXkKMTEJMTIJMTMKMTEJMTIJMTMKMjEJMjIJMjMK",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_long_name",
+   "about": "a name of 2049 characters",
+   "name": "head_long_name.ngd",
+   "bytes": "bm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5uCXgJeQoxMQkxMgkxMwoxMQkxMgkxMwoyMQkyMgkyMwo=",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "head_name_2048",
+   "about": "a name of 2048 characters",
+   "name": "head_name_2048.ngd",
+   "bytes": "bm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm4JeAl5CjExCTEyCTEzCjExCTEyCTEzCjIxCTIyCTIzCg==",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "enc_utf8_mark",
+   "about": "UTF-8 with a byte order mark: the mark is part of the first name, so Design is not recognised",
+   "name": "enc_utf8_mark.ngd",
+   "bytes": "77u/RGVzaWduCXgKMQkyCnx8fHwKZGVzaWduID8gY2Fmw6kgxYLDs2TFugo7YWx0cyA9IGEsIGI=",
+   "which": [
+    "",
+    "2"
+   ],
+   "chain": ""
+  },
+  {
+   "id": "enc_utf8_mark_ngene_layout",
+   "about": "the layout of Ngene behind a byte order mark",
+   "name": "enc_utf8_mark_ngene_layout.ngd",
+   "bytes": "77u/RGVzaWduCUNob2ljZSBzaXR1YXRpb24JYnVzLmZhcmUJYnVzLndhaXQJdHJhbS5mYXJlCXRyYW0ud2FpdAlCbG9jawkNCjEJMQkzMAk1CTMwCTEwCTEJDQoxCTIJMzAJMTAJMzAJMTAJMQkNCjEJMwkxMAk1CTEwCTUJMQkNCjEJNAkxMAkxMAkyMAk1CTEJDQoxCTUJMjAJMTAJMzAJMTAJMQkNCjEJNgkyMAkxMAkyMAk1CTEJDQoxCTcJMjAJMTAJMjAJMTAJMgkNCjEJOAkxMAk1CTEwCTUJMgkNCjEJOQkxMAk1CTEwCTUJMgkNCjEJMTAJMzAJMTAJMTAJNQkyCQ0KMQkxMQkzMAk1CTIwCTEwCTIJDQoxCTEyCTIwCTUJMzAJMTAJMgkNCnx8fHx8fHx8fHwNCmRlc2lnbgo7YWx0cyA9IGJ1cywgdHJhbQo7cm93cyA9IDEyCjtibG9jayA9IDIKO2VmZiA9IChtbmwsZCkKCj8gYW4gaW52ZW50ZWQgZXhhbXBsZQo7bW9kZWw6ClUoYnVzKSA9IGJfZmFyZVstMC4wNV0gKiBmYXJlWzEwLDIwLDMwXSArIGJfd2FpdFstMC4xXSAqIHdhaXRbNSwxMF0gLwpVKHRyYW0pID0gYl9mYXJlICogZmFyZSArIGJfd2FpdCAqIHdhaXQKCiQ=",
+   "which": [
+    ""
+   ],
+   "chain": "evaluate"
+  },
+  {
+   "id": "enc_utf8_mark_bars_first",
+   "about": "a byte order mark before the bars: no line of bars",
+   "name": "enc_utf8_mark_bars_first.ngd",
+   "bytes": "77u/fHx8fApkZXNpZ24KO2FsdHMgPSBidXMsIHRyYW0KO3Jvd3MgPSAxMgo7ZWZmID0gKG1ubCxkKQoKPyBhbiBpbnZlbnRlZCBleGFtcGxlCjttb2RlbDoKVShidXMpID0gYl9mYXJlWy0wLjA1XSAqIGZhcmVbMTAsMjAsMzBdICsgYl93YWl0Wy0wLjFdICogd2FpdFs1LDEwXSAvClUodHJhbSkgPSBiX2ZhcmUgKiBmYXJlICsgYl93YWl0ICogd2FpdAoKJA==",
+   "which": [
+    ""
+   ],
+   "chain": "ngene"
+  },
+  {
+   "id": "enc_utf8_mark_only",
+   "about": "a byte order mark and nothing else",
+   "name": "enc_utf8_mark_only.ngd",
+   "bytes": "77u/",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "enc_utf8",
+   "about": "UTF-8 without a mark, letters outside ASCII in the script",
+   "name": "enc_utf8.ngd",
+   "bytes": "RGVzaWduCXgKMQkyCnx8fHwKZGVzaWduID8gY2Fmw6kgxYLDs2TFugo7YWx0cyA9IGEsIGI=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "enc_utf8_name",
+   "about": "UTF-8: letters outside ASCII in a column name",
+   "name": "enc_utf8_name.ngd",
+   "bytes": "RGVzaWduCXByw6lmw6lyZW5jZQnFgsOzZMW6CjEJMgkzCg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "enc_utf16le_mark",
+   "about": "UTF-16, low byte first, with a mark",
+   "name": "enc_utf16le_mark.ngd",
+   "bytes": "//5EAGUAcwBpAGcAbgAJAHgACgAxAAkAMgAKAHwAfAB8AHwACgBkAGUAcwBpAGcAbgAgAD8AIABjAGEAZgDpACAAQgHzAGQAegEKADsAYQBsAHQAcwAgAD0AIABhACwAIABiAA==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "enc_utf16be_mark",
+   "about": "UTF-16, high byte first, with a mark",
+   "name": "enc_utf16be_mark.ngd",
+   "bytes": "/v8ARABlAHMAaQBnAG4ACQB4AAoAMQAJADIACgB8AHwAfAB8AAoAZABlAHMAaQBnAG4AIAA/ACAAYwBhAGYA6QAgAUIA8wBkAXoACgA7AGEAbAB0AHMAIAA9ACAAYQAsACAAYg==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "enc_utf32le_mark",
+   "about": "UTF-32, low byte first, with a mark",
+   "name": "enc_utf32le_mark.ngd",
+   "bytes": "//4AAEQAAABlAAAAcwAAAGkAAABnAAAAbgAAAAkAAAB4AAAACgAAADEAAAAJAAAAMgAAAAoAAAB8AAAAfAAAAHwAAAB8AAAACgAAAGQAAABlAAAAcwAAAGkAAABnAAAAbgAAACAAAAA/AAAAIAAAAGMAAABhAAAAZgAAAOkAAAAgAAAAQgEAAPMAAABkAAAAegEAAAoAAAA7AAAAYQAAAGwAAAB0AAAAcwAAACAAAAA9AAAAIAAAAGEAAAAsAAAAIAAAAGIAAAA=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "enc_nul_in_script",
+   "about": "a character 0 in the script stays",
+   "name": "enc_nul_in_script.ngd",
+   "bytes": "eAoxCnx8fHwKc2NyAGlwdA==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "enc_one_byte_same",
+   "about": "one byte per character, a letter that windows-1250 and windows-1252 share (233)",
+   "name": "enc_one_byte_same.ngd",
+   "bytes": "eAoxCnx8fHwKY2Fm6Q==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "enc_one_byte_differs",
+   "about": "one byte per character, bytes that windows-1250 and windows-1252 read differently (179, 163, 185)",
+   "name": "enc_one_byte_differs.ngd",
+   "bytes": "eAoxCnx8fHwKc2NyaXB0ILMgoyC5",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "enc_utf8_stray_byte",
+   "about": "UTF-8 with one byte that is no UTF-8",
+   "name": "enc_utf8_stray_byte.ngd",
+   "bytes": "RGVzaWduCXgKMQkyCnx8fHwKZGVzaWduID8gY2Fmw6kgxYLDs2TFugo7YWx0cyA9IGEsIGIg6Q==",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  },
+  {
+   "id": "enc_utf16le_no_mark",
+   "about": "UTF-16 without a mark",
+   "name": "enc_utf16le_no_mark.ngd",
+   "bytes": "RABlAHMAaQBnAG4ACQB4AAoAMQAJADIACgB8AHwAfAB8AAoAZABlAHMAaQBnAG4AIAA/ACAAYwBhAGYA6QAgAEIB8wBkAHoBCgA7AGEAbAB0AHMAIAA9ACAAYQAsACAAYgA=",
+   "which": [
+    ""
+   ],
+   "chain": ""
+  }
+ ],
+ "sscanf": [
+  "1 2 3",
+  "1.5 2",
+  "1.234.5",
+  "1 2 x 4",
+  "1 2 3abc",
+  "",
+  "   ",
+  "abc",
+  "1e3 2",
+  "1e 2",
+  "1d2 3",
+  "Inf -Inf NaN",
+  "inf nan",
+  "infinity 2",
+  "+1 -2 +.5 -.5",
+  ". 1",
+  "1. 2.",
+  "1 . 2",
+  "- 1",
+  "1 -",
+  "0x10 2",
+  "1;2",
+  "1",
+  "1\t2\t3\t",
+  "1\t\t2",
+  " 1 \t 2 ",
+  "1\u000b2\f3",
+  "\u00a01 2",
+  "1\u00a02",
+  "1\u20032",
+  "1e5e 2",
+  "1e+ 2",
+  "1e+2 3",
+  "1E2 1D2",
+  "nan3 4",
+  "NaN(123) 2",
+  "i 2",
+  "1i 2",
+  "1+2",
+  "1-2",
+  "1 +2",
+  "+ 2",
+  "--1",
+  "+-1",
+  "1..2",
+  ".5.5",
+  "5.e1 2",
+  "1e400 2",
+  "-1e400 2",
+  "-0 0",
+  "00012 007",
+  "1_000",
+  "1 2 .",
+  "NAN INF",
+  "Nan iNf",
+  "in 2",
+  "na 2",
+  "infx 2",
+  "nanx 2",
+  "infinit 2",
+  "1 inf2 3",
+  "1e-3 1E+3",
+  "12abc 3",
+  "e5",
+  "1 2 3 e",
+  "0b11 1",
+  "1 0x",
+  "1 0x1F 2",
+  "1 0X1f 2",
+  "0x1.8p1 2",
+  "0x1p4 2",
+  "-0x10 2",
+  "+0x10 2",
+  "0xg 2",
+  "0x 1",
+  "00x10 2",
+  "0x10.5 2",
+  "1e0x10",
+  "0xFFFFFFFFFFFFFFFFFF 2",
+  "0x1e2 3",
+  "x10",
+  "0xABCDEFG 2",
+  "0x.8 2",
+  "0x1P-1 2",
+  "0x1p 2",
+  "0x1p+ 2",
+  "0x10p1.5 2",
+  "1 0x10x 2",
+  "0x7fffffffffffffff",
+  "0x8000000000000000",
+  "0xffffffffffffffff",
+  "0x10000000000000000",
+  "0X10 0x0A",
+  "0x00000010",
+  "0xa.bp0",
+  "0x1.fffffffffffff8p0",
+  "0x1.p1 2",
+  "0x.p1 2",
+  "0x1. 2",
+  "0x. 2",
+  "0X 2",
+  "0x1p1p1 2",
+  "0x1p2000 2",
+  "-0x1p2000 2",
+  "0x1p-2000 2",
+  "0x1p-1074 0x1p-1075 0x1.8p-1075",
+  "0x1.fffffffffffffp1023 0x1p1024",
+  "0x 0x1",
+  "0x-1 2",
+  "0x+1 2",
+  "- 0x10",
+  "0x1p+1 0x1p-1",
+  "0x1e 2",
+  "0x1e+1 2",
+  "0xp1 2",
+  "0x1.g 2",
+  "0x.g 2",
+  "1 nan(abc) 2",
+  "1 NaN() 2",
+  "1 -nan 2",
+  "1 +inf 2",
+  "1 -infinity 2",
+  "1 INFINITY 2",
+  "1 Infinity2",
+  "1e+05 1E-05 1.e5 .1e1",
+  "1.5e+ 2",
+  "1.5e- 2",
+  "1.5e+x",
+  "1.e",
+  "1.e 2",
+  "1e1.5",
+  "1 2e",
+  "1 ++2",
+  "1 +-2",
+  "1 2 3 4 5 6 7 8 9 10",
+  "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999 1",
+  "0.00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001 2",
+  "0.1e-400 2",
+  "123456789012345678901234567890 2",
+  "4.35 0.615 2.675 1.005",
+  "0.1 0.7 0.3 1.1 2.2 3.3",
+  "1e23 8.41e21 5e-324 2.4703282292062328e-324 2.4703282292062327e-324",
+  "9007199254740993 9007199254740995 9007199254740992.9999",
+  "1.7976931348623157e308 1.7976931348623158e308 1.7976931348623159e308",
+  "2.2250738585072011e-308 2.2250738585072014e-308 2.2250738585072012e-308",
+  "0.30000000000000004 0.1e1 100e-2 1e0",
+  "0.500000000000000166533453693773481063544750213623046875 1.00000000000000011102230246251565404236316680908203125",
+  "1.00000000000000011102230246251565404236316680908203124 1.00000000000000011102230246251565404236316680908203126",
+  "5e-324 4e-324 3e-324 2e-324 1e-324",
+  "1\u001c2",
+  "1\u001f2",
+  "1\u00852",
+  "1\u20282",
+  "1\u30002",
+  "1\u16802",
+  "1\r2",
+  "1\n2",
+  "\u000b\f1",
+  "1\u00002",
+  "\u00001",
+  "\u0661 2",
+  "1 \uff11",
+  "+",
+  "-",
+  "1 2 -",
+  "3 4 +5",
+  "1 2 +",
+  "0 -0 +0 0.0 -0.0",
+  "1.0000000000000002 0.99999999999999989",
+  "123.456e-2 0.000123456e4",
+  "1e22 1e23 1e24",
+  "9.5e-5 0.000095",
+  "3.14159265358979323846264338327950288",
+  ".e1 2",
+  "+.e1",
+  "1e+-2",
+  "1e-+2",
+  "1E 2",
+  "5e",
+  "5e+",
+  "5e-",
+  "5.e",
+  "5.e+2x",
+  "inf-inf",
+  "infnan",
+  "naninf1",
+  "+nan -nan nan",
+  "iNF Inf INF inf",
+  "1,5",
+  ",5 1",
+  "5, 1",
+  "1 2 ,",
+  "1 ,2",
+  "0x1e",
+  "0xe 2",
+  "0xee 2",
+  "0x1E 2",
+  "0xae 2",
+  "0x2e 3",
+  "0xfe 2",
+  "0xef 2",
+  "0x1fe 2",
+  "0x1e. 2",
+  "0x1e.5 2",
+  "0x1ep1 2",
+  "0x1eg 2",
+  "0x1e+ 2",
+  "0x1e- 2",
+  "0x1e+x",
+  "0x1e-1 2",
+  "0x1e+a 2",
+  "0x1e+f 2",
+  "0x1.e 2",
+  "0x1.e2 2",
+  "0x1.e+1 2",
+  "0x1.8e 2",
+  "0x.e 2",
+  "0x.e1 2",
+  "0xe+1 2",
+  "0xe",
+  "0xE1",
+  "0x1e1e1 2",
+  "0x1e1e 2",
+  "0x1e1e+1 2",
+  "0x1ee 2",
+  "0x1e+1e+1 2",
+  "0x1e2e 2",
+  "0x1e1p1 2",
+  "0x1p1e1 2",
+  "0x1p1e 2",
+  "0x1pe 2",
+  "0x1p+1e1 2",
+  "0x1P 2",
+  "0x1p-",
+  "0x1p+-1",
+  "0x1pp1",
+  "0x1.p 2",
+  "0x1.8p 2",
+  "0x.8p 2",
+  "0x1p1. 2",
+  "0x1p1 .5",
+  "0x1p 1",
+  "0x1p\t1",
+  "0x1 p1",
+  "0x1e p",
+  "0x1e\t2",
+  "0x1e.2 3",
+  "0x1e5 2",
+  "0x1e+5 2",
+  "0x1e-5 2",
+  "0x1ea 2",
+  "0x1eA 2",
+  "0x1eab 2",
+  "0x1eabe 2",
+  "0x1eabe2 2",
+  "0xeeee 2",
+  "0xeee2 2",
+  "0xe2e 2",
+  "0xE 2",
+  "0xEE 2",
+  "0x1E+1 2",
+  "0xe.e 2",
+  "0xe.e1 2",
+  "0x1.ee 2",
+  "0x1.ef 2",
+  "1e",
+  "1e+",
+  "1E5 2",
+  "1e5.5 2",
+  "0x1e2p1 2",
+  "0x1ep 2",
+  "0xep1 2",
+  "0xe1p1 2",
+  "0xae1 2",
+  "0xae+1 2",
+  "0x1e+1p1 2",
+  "0x12 3",
+  "0x1g 2",
+  "0x1x 2",
+  "0x1; 2",
+  "0x1e; 2",
+  "0x1e2; 2",
+  "0x1e)",
+  "0x1e2)",
+  "0x1e+",
+  "0x1e+1",
+  "0x1e1",
+  "0xa 2",
+  "0xa",
+  "0xae",
+  "0xaE",
+  "0xea 2",
+  "0xea",
+  "0x0e 2",
+  "0x0e0 2",
+  "0x00e 2",
+  "0xe0 2",
+  "0x1e00000000 2",
+  "0x1d 2",
+  "0x1D 2",
+  "0x1d2 2",
+  "0x1f 2",
+  "0x1e\u00002",
+  "0x1e\u001c2",
+  "0x1e\u001f2",
+  "0x1e\n2",
+  "0x1e\u000b2",
+  "0x1e\u00a02",
+  "0x1e\u007f2",
+  "0x1e\u00012",
+  "-0xe 2",
+  "-0x1e 2",
+  "+0x.8e 2",
+  "0x1.e",
+  "0x1.E\t",
+  "0xe.",
+  "0xe. 2",
+  "0x.E",
+  "0xee.ee 2",
+  "0xE.Ep1 2",
+  "0x1p1e",
+  "0x1e 0x1e 2",
+  "0x1f 0x1e 2",
+  "0x1e;0x1e 2",
+  "1\u00002",
+  "1\u00012",
+  "1\u00022",
+  "1\u00032",
+  "1\u00042",
+  "1\u00052",
+  "1\u00062",
+  "1\u00072",
+  "1\b2",
+  "1\t2",
+  "1\n2",
+  "1\u000b2",
+  "1\f2",
+  "1\r2",
+  "1\u000e2",
+  "1\u000f2",
+  "1\u00102",
+  "1\u00112",
+  "1\u00122",
+  "1\u00132",
+  "1\u00142",
+  "1\u00152",
+  "1\u00162",
+  "1\u00172",
+  "1\u00182",
+  "1\u00192",
+  "1\u001a2",
+  "1\u001b2",
+  "1\u001c2",
+  "1\u001d2",
+  "1\u001e2",
+  "1\u001f2",
+  "1 2",
+  "1!2",
+  "1\"2",
+  "1#2",
+  "1$2",
+  "1%2",
+  "1&2",
+  "1'2",
+  "1(2",
+  "1)2",
+  "1*2",
+  "1,2",
+  "1/2",
+  "1:2",
+  "1;2",
+  "1<2",
+  "1=2",
+  "1>2",
+  "1?2",
+  "1@2",
+  "1[2",
+  "1\\2",
+  "1]2",
+  "1^2",
+  "1_2",
+  "1`2",
+  "1{2",
+  "1|2",
+  "1}2",
+  "1~2",
+  "1\u007f2",
+  "1\u00802",
+  "1\u00812",
+  "1\u00822",
+  "1\u00832",
+  "1\u00842",
+  "1\u00852",
+  "1\u00862",
+  "1\u00872",
+  "1\u00882",
+  "1\u00892",
+  "1\u008a2",
+  "1\u008b2",
+  "1\u008c2",
+  "1\u008d2",
+  "1\u008e2",
+  "1\u008f2",
+  "1\u00902",
+  "1\u00912",
+  "1\u00922",
+  "1\u00932",
+  "1\u00942",
+  "1\u00952",
+  "1\u00962",
+  "1\u00972",
+  "1\u00982",
+  "1\u00992",
+  "1\u009a2",
+  "1\u009b2",
+  "1\u009c2",
+  "1\u009d2",
+  "1\u009e2",
+  "1\u009f2",
+  "1\u00a02",
+  "\u00007",
+  "\u00017",
+  "\u00027",
+  "\u00037",
+  "\u00047",
+  "\u00057",
+  "\u00067",
+  "\u00077",
+  "\b7",
+  "\t7",
+  "\n7",
+  "\u000b7",
+  "\f7",
+  "\r7",
+  "\u000e7",
+  "\u000f7",
+  "\u00107",
+  "\u00117",
+  "\u00127",
+  "\u00137",
+  "\u00147",
+  "\u00157",
+  "\u00167",
+  "\u00177",
+  "\u00187",
+  "\u00197",
+  "\u001a7",
+  "\u001b7",
+  "\u001c7",
+  "\u001d7",
+  "\u001e7",
+  "\u001f7",
+  " 7",
+  "\u007f7",
+  "\u00857",
+  "\u00a07"
+ ],
+ "bars": [
+  "||||",
+  "|",
+  "|||| ",
+  "||||\t",
+  "||||\u00a0",
+  "||||\u0085",
+  "||||\u001c",
+  "||||\u001d",
+  "||||\u001e",
+  "||||\u001f",
+  "||||\u2028",
+  "||||\u2029",
+  "||||\u3000",
+  "||||\u200b",
+  "||||\ufeff",
+  " ||||",
+  "||||x",
+  "| |",
+  "||||\u000b\f",
+  "||||\u2003",
+  "||||\u1680",
+  "||||\u180e",
+  "||||\u202f",
+  "||||\u205f",
+  "||||\u0000",
+  "||||\u2007",
+  "||||\u2000",
+  "||||\u200a",
+  "||||\r",
+  "||||\n",
+  "",
+  " ",
+  "\t||||",
+  "||||\u2060",
+  "||||\u00ad",
+  "||||\u200c",
+  "||||  \t \u00a0 ",
+  "\uff5c",
+  "||||\t\n\u000b\f\r",
+  "||||\u2001\u2002\u2004\u2005\u2006\u2008\u2009"
+ ],
+ "names": [
+  "Design",
+  "design",
+  "DESIGN",
+  "dEsIgN",
+  "DES\u0130GN",
+  "des\u0131gn",
+  "De\u017fign",
+  "Design ",
+  " Design",
+  "Designs",
+  "Choice situation",
+  "choice situation",
+  "CHOICE SITUATION",
+  "Choice  situation",
+  "Choice\tsituation",
+  "Choice\u00a0situation",
+  "Choicesituation",
+  "Cho\u0130ce s\u0130tuat\u0130on",
+  "CHO\u0131CE SITUATION",
+  "\uff24esign",
+  "D\u00e9sign",
+  ""
+ ]
+}

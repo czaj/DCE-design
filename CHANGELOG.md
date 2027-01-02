@@ -1,5 +1,103 @@
 # Changelog
 
+## 0.7.0 (not released)
+
+Results that change for the same specification and seed: none. The MATLAB toolbox does
+what version 0.6.1 does; new is a second implementation of it in Python.
+
+New:
+
+- **The Python package `dcedesign`** (folder `python/`): the toolbox without MATLAB. It
+  needs Python 3.10 or newer with `numpy` and `scipy`, and `openpyxl` for workbooks.
+  `python -m pip install "./python[xlsx]"` installs it from a clone. It reads the same
+  specifications, takes the same options, raises the same error identifiers and writes the
+  same files, except the `.mat` file.
+- **What it covers.** Checking a specification, efficient designs (multinomial logit,
+  cross-sectional and panel mixed logit, several models, the D-, A-, C- and S-error, fixed,
+  Bayesian and correlated priors, every constraint and search method), full factorial and
+  orthogonal designs, blocking, evaluation with the noise of a simulated criterion, the
+  simulation of the survey with the multinomial and the mixed logit, the update after a
+  pilot, Ngene scripts and `.ngd` files, advice, report and export. The functions have the
+  MATLAB names without `dce_`.
+- **The same command line.** `python -m dcedesign spec.json outputs/design_v1 Seed 3` takes
+  the arguments of `dce_cli` as words and prints the same `DCE_RESULT` line.
+  `python -m dcedesign spec.json Check true` only checks the specification.
+- **A self-test** (`python -m dcedesign selftest`, about half a minute) that needs neither
+  MATLAB nor the repository, and **the checker of the AI tasks**
+  (`python -m dcedesign.ai_tasks`): it gave the verdict of `check_ai_task` in 150 of 150
+  deliveries. The reference results of the 26 tasks, made by MATLAB, are in
+  `tests/reference/t1/refs`.
+- **Developer tool `dce_dev_reference.m` and folder `tests/reference/`**: the numbers that
+  MATLAB writes and the Python package is tested with. Not needed to use the toolbox.
+- **Documents.** `AGENTS.md` gives every command for both languages, the README has a
+  section on the package, `python/README.md` is its short introduction and
+  `python/PLAN.md` describes how it is built and tested.
+
+How the package was verified:
+
+- **What does not depend on random numbers is MATLAB's to rounding** (relative 1e-10 in the
+  tests, a little more only behind the inverse of a badly conditioned matrix): the reading
+  of 65 specifications and the errors of 152 invalid ones, evaluations of all model types
+  and criteria, 602 Ngene scripts, reports, exported files and the output of 89 runs of
+  `dce_cli`. Texts are equal word for word, except where a message quotes the parser of a
+  language or the advice a measured speed.
+- **The search returns MATLAB's choice tasks for the same seed in most cases**, because it
+  reproduces MATLAB's generator: in 263 of 307 searches on the D-error or the A-error (14
+  of the 19 among them with the default effort), and in 198 of 215 searches with little
+  effort and 9 of 12 with the default effort on the C-error, the S-error and their sums
+  with the D-error. Every other search met two moves that tie to the last digit, where
+  rounding decides. The criterion of these other designs lies between 0.8% below and 1.1% above that
+  of MATLAB's.
+- **Designs that rest on random numbers MATLAB does not disclose are as good, not the
+  same.** At the default effort eight designs for a panel mixed logit had a criterion
+  between 1.3% below and 0.14% above MATLAB's; a search with one start and one round ended
+  2.2% above it. The blocks of a design, designs for Bayesian priors with the default Sobol
+  draws and simulated values also differ for the same seed.
+- **Speed** (Python on one thread, MATLAB on one or two, a computer in use): with version
+  0.5.0 of both languages whole default runs took 0.32 to 0.59 of MATLAB's time (13 specifications).
+  With version 0.6.0 the largest test problem took about the same time in both. Importance
+  sampling for a panel model took 1.1 to 1.6 times MATLAB's time. The README has the
+  conditions.
+
+What differs from MATLAB: no `.mat` file; starts and replications run one after another
+(`Parallel` is accepted); blocks and simulated choices have random numbers of their own; a
+`.mat` file with the estimates of a pilot must be saved with `-v7` or `-v6` and hold a
+struct without MATLAB strings as names. The package was run only on Windows with Python
+3.14.4; Linux, macOS and older Python versions were not tried.
+
+Known, not fixed (found in MATLAB during the port; the Python package does the same unless
+the entry says otherwise). None of them gives a wrong D-error:
+
+- **Checker of the AI tasks (`check_ai_task`).** A correct delivery of the task with two
+  models fails when it lists the models in the other order, because the choice
+  probabilities are compared without that order. A full factorial whose columns are named
+  `left.quality` instead of `left_quality` fails, although `dce_evaluate` accepts both. And
+  the field `extra` stays true when the old design that it should check is missing; the
+  verdict is right.
+- **A panel design without blocks.** With `Block = false` and `blocks` above 1 a note says
+  that a respondent answers one block. The criterion is that of a respondent who answers
+  every row.
+- **A time limit that ends the exchanges within blocks of a panel model** (`MaxTime`) is not
+  reported in `search.timedOut` and the notes.
+- **An empty output folder in `dce_cli`** writes into the current folder, and `files` then
+  holds file names without the folder. Python also writes there, with full paths.
+- **A `Seed` of 2^32 or more** passes the check of the options, but MATLAB's generator of
+  the search refuses such a seed. Python takes it modulo 2^32.
+- **`Schedule = 'adaptive'`**: the fourth batch of rounds draws from the same random numbers
+  as the final look at the best designs.
+- **Ngene scripts.** Two terms of `;eff` with the same measure of one model give two models
+  of the same name.
+- **`dce_update`.** With `"models"` that is a list of one model, `specHash` of the designs is
+  not that of the `_spec.json` written beside them (Python gives that of the file). A bare
+  JSON list with one estimate is refused, while two or more are accepted. A `.csv` file with
+  decimal commas is refused with a message about missing columns.
+- **Messages.** `rows` or `blocks` given as `true` are refused with the words "not text". The
+  note on coefficients that also multiply the cost attribute lists those outside the
+  criterion as well.
+- **`dce_check`.** A dependency between coefficients counts as certain only when its weights
+  are whole numbers after multiplication by 1 to 24. With the weights 29 and -31, for
+  instance, it is a warning and does not stop the search.
+
 ## 0.6.1 (2027-01-02)
 
 Results that change for the same specification and seed: the designs for an Ngene script

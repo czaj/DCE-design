@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dcedesign"
+description = "Experimental designs for discrete choice experiments: the DCE-design toolbox in Python"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "CC-BY-4.0"
+authors = [{ name = "Mikołaj Czajkowski" }]
+keywords = ["discrete choice experiment", "experimental design", "D-efficiency", "mixed logit", "stated preferences"]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering",
+]
+dependencies = ["numpy>=1.24", "scipy>=1.10"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+xlsx = ["openpyxl>=3.1"]
+test = ["pytest>=7"]
+
+[project.urls]
+Homepage = "https://github.com/czaj/DCE-design"
+Documentation = "https://github.com/czaj/DCE-design/blob/main/README.md"
+Changelog = "https://github.com/czaj/DCE-design/blob/main/CHANGELOG.md"
+Issues = "https://github.com/czaj/DCE-design/issues"
+
+[project.scripts]
+dcedesign = "dcedesign.cli:main"
+
+[tool.setuptools]
+packages = ["dcedesign", "dcedesign.search"]
+
+[tool.setuptools.dynamic]
+version = { attr = "dcedesign._version.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -ra"
+markers = ["slow: takes more than about 20 seconds; run with -m slow"]

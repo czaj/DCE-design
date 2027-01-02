@@ -1,0 +1,2586 @@
+{
+ "calls": [
+  {
+   "id": "full_factorial",
+   "about": "case full_factorial of the corpus, through dce_design",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {},
+   "cli": true
+  },
+  {
+   "id": "task_t17",
+   "about": "gold specification of tests/ai_tasks t17 (no name), through dce_design",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    }
+   },
+   "options": {},
+   "cli": true
+  },
+  {
+   "id": "direct_ignores_rows",
+   "about": "dce_full called directly does not read spec.rows",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "rows": 12,
+    "name": "full_fraction"
+   },
+   "options": {}
+  },
+  {
+   "id": "raw64",
+   "about": "the raw full factorial of three 2-level attributes in two alternatives",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 4,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "unique": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.6,
+      "b2": -0.4,
+      "b3": 0.9
+     }
+    }
+   },
+   "options": {
+    "Constraints": false
+   }
+  },
+  {
+   "id": "feasible_distinct",
+   "about": "the same with dominance and without mirror images",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 4,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": "auto",
+    "unique": true,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.6,
+      "b2": -0.4,
+      "b3": 0.9
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "raw_dominance",
+   "about": "Constraints = false with a dominance rule: the checks list what breaks it",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Constraints": false
+   }
+  },
+  {
+   "id": "three_alternatives",
+   "about": "three interchangeable alternatives: which mirror images are kept",
+   "via": "full",
+   "spec": {
+    "name": "three",
+    "alternatives": [
+     "a",
+     "b",
+     "c"
+    ],
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b_q*quality + b_p*price",
+      "b": "b_q*quality + b_p*price",
+      "c": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.7,
+      "b_p": -0.06
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "scenario",
+   "about": "two scenario variables (they vary fastest), a reject rule",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "opt1",
+     "opt2"
+    ],
+    "rows": 18,
+    "attributes": {
+     "time": [
+      60,
+      90,
+      120
+     ],
+     "price": [
+      50,
+      80,
+      110
+     ],
+     "purpose": [
+      0,
+      1
+     ],
+     "season": [
+      1,
+      2,
+      3
+     ]
+    },
+    "scenario": [
+     "purpose",
+     "season"
+    ],
+    "model": {
+     "utility": {
+      "opt1": "b_time*time + b_price*price + b_tb*time*purpose + b_s.dummy*season*price",
+      "opt2": "b_time*time + b_price*price + b_tb*time*purpose + b_s.dummy*season*price"
+     },
+     "priors": {
+      "b_time": -0.02,
+      "b_price": -0.03,
+      "b_tb": -0.015,
+      "b_s": [
+       -0.004,
+       0.006
+      ]
+     }
+    },
+    "reject": [
+     "purpose == 1 & season == 3 & opt1.time == 120 & opt2.time == 120"
+    ],
+    "name": "scenario"
+   },
+   "options": {}
+  },
+  {
+   "id": "water",
+   "about": "status quo first with fixed levels, dummy coding, own level sets, reject rules",
+   "via": "full",
+   "spec": {
+    "name": "water_main_fixed",
+    "alternatives": [
+     "sq",
+     "a",
+     "b"
+    ],
+    "rows": 24,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      20,
+      40,
+      80,
+      120
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     },
+     "b": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "sq": "asc_sq + b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*quality + b_acc*access + b_cost*cost"
+     },
+     "priors": {
+      "asc_sq": 0.2,
+      "b_q": [
+       0.35,
+       0.6
+      ],
+      "b_acc": 0.3,
+      "b_cost": -0.012
+     }
+    },
+    "reject": [
+     "a.quality == 0 & a.access == 0",
+     "b.quality == 0 & b.access == 0"
+    ]
+   },
+   "options": {}
+  },
+  {
+   "id": "labelled",
+   "about": "labelled alternatives with unequal numbers of levels, a dominance list",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "car",
+     "bus",
+     "train"
+    ],
+    "rows": 18,
+    "attributes": {
+     "time": [
+      25,
+      30,
+      35,
+      40,
+      45,
+      50,
+      55,
+      70
+     ],
+     "cost": [
+      5,
+      8,
+      11,
+      12,
+      16,
+      18,
+      24
+     ],
+     "headway": [
+      10,
+      20,
+      30,
+      60
+     ]
+    },
+    "altLevels": {
+     "car": {
+      "time": [
+       30,
+       40,
+       50
+      ],
+      "cost": [
+       12,
+       24
+      ]
+     },
+     "bus": {
+      "time": [
+       40,
+       70
+      ],
+      "cost": [
+       5,
+       11
+      ],
+      "headway": [
+       10,
+       20,
+       30
+      ]
+     },
+     "train": {
+      "time": [
+       25,
+       45
+      ],
+      "cost": [
+       8,
+       16
+      ],
+      "headway": [
+       30,
+       60
+      ]
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "car": "b_time*time + b_cost*cost",
+      "bus": "asc_bus + b_time*time + b_cost*cost + b_head*headway",
+      "train": "asc_train + b_time*time + b_cost*cost + b_head*headway"
+     },
+     "priors": {
+      "b_time": -0.04,
+      "b_cost": -0.09,
+      "b_head": -0.015,
+      "asc_bus": -0.6,
+      "asc_train": -0.2
+     }
+    },
+    "dominance": [
+     "car",
+     "bus",
+     "train"
+    ],
+    "name": "labelled_dominance_list"
+   },
+   "options": {}
+  },
+  {
+   "id": "three_factors",
+   "about": "four alternatives, logical levels, a term with three factors",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ],
+    "rows": 16,
+    "attributes": {
+     "x": [
+      1,
+      2
+     ],
+     "y": [
+      false,
+      true
+     ],
+     "z": [
+      1,
+      2,
+      4,
+      8
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b_x*x*y*z + b_y*y + b_z*z + b_x1*x",
+      "b": "b_x*x*y*z + b_y*y + b_z*z + b_x1*x",
+      "c": "b_x*x*y*z + b_y*y + b_z*z + b_x1*x",
+      "d": "asc_d"
+     },
+     "priors": {
+      "b_x": 0.02,
+      "b_y": 0.3,
+      "b_z": -0.1,
+      "b_x1": 0.2,
+      "asc_d": -0.5
+     }
+    },
+    "balance": "none",
+    "name": "three_factors"
+   },
+   "options": {}
+  },
+  {
+   "id": "single_level",
+   "about": "an attribute with one level that varies in one alternative only",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "c"
+    ],
+    "rows": 12,
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "cost": [
+      10,
+      20,
+      30
+     ],
+     "warranty": [
+      2
+     ]
+    },
+    "altLevels": {
+     "c": {
+      "warranty": [
+       1,
+       3,
+       5
+      ]
+     }
+    },
+    "model": {
+     "utility": {
+      "a": "b_q*quality + b_cost*cost + b_w*warranty",
+      "b": "b_q*quality + b_cost*cost + b_w*warranty",
+      "c": "asc_c + b_q*quality + b_cost*cost + b_w*warranty"
+     },
+     "priors": {
+      "b_q": 0.4,
+      "b_cost": -0.05,
+      "b_w": 0.1,
+      "asc_c": -0.2
+     }
+    },
+    "name": "single_level"
+   },
+   "options": {}
+  },
+  {
+   "id": "one_column",
+   "about": "a design with a single column",
+   "via": "full",
+   "spec": {
+    "name": "one_column",
+    "alternatives": [
+     "a",
+     "sq"
+    ],
+    "attributes": {
+     "price": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "price": [
+       1,
+       2,
+       3
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "price": 0
+     }
+    },
+    "model": {
+     "utility": {
+      "a": "b_p*price",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_p": -0.4,
+      "asc_sq": 0.3
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "ignored_fields",
+   "about": "frequency, balance and start of the specification are not used, and stay in result.spec",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial",
+    "balance": "strict",
+    "frequency": {
+     "quality": [
+      3,
+      3,
+      3
+     ]
+    },
+    "start": [
+     [
+      1,
+      10,
+      2,
+      20
+     ],
+     [
+      2,
+      20,
+      1,
+      10
+     ]
+    ]
+   },
+   "options": {}
+  },
+  {
+   "id": "blocks_one",
+   "about": "blocks = 1 is no blocking",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial",
+    "blocks": 1
+   },
+   "options": {}
+  },
+  {
+   "id": "blocks_half",
+   "about": "blocks = 0.5 is not validated: read as no blocks",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial",
+    "blocks": 0.5
+   },
+   "options": {}
+  },
+  {
+   "id": "fraction_6",
+   "about": "random fraction through spec.rows",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "rows": 6,
+    "name": "full_fraction"
+   },
+   "options": {},
+   "cli": true
+  },
+  {
+   "id": "fraction_6_option",
+   "about": "the same through the option Rows, which wins over spec.rows",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "rows": 12,
+    "name": "full_fraction"
+   },
+   "options": {
+    "Rows": 6
+   }
+  },
+  {
+   "id": "fraction_seed5",
+   "about": "another seed",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Rows": 5,
+    "Seed": 5
+   }
+  },
+  {
+   "id": "fraction_search_seed",
+   "about": "the seed of spec.search",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial",
+    "rows": 4,
+    "search": {
+     "Seed": 9
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "fraction_large_seed",
+   "about": "a seed near 2^32: the stream of the fraction has the seed mod(Seed + 31, 2^32 - 1) = 26",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Rows": 5,
+    "Seed": 4294967290
+   }
+  },
+  {
+   "id": "fraction_all",
+   "about": "Rows equal to the number of distinct tasks",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Rows": 9
+   }
+  },
+  {
+   "id": "fraction_selftest",
+   "about": "dce_selftest.m:735",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 4,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": "auto",
+    "unique": true,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.6,
+      "b2": -0.4,
+      "b3": 0.9
+     }
+    }
+   },
+   "options": {
+    "Rows": 6
+   }
+  },
+  {
+   "id": "fraction_selftest_type",
+   "about": "dce_selftest.m:736",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 6,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": "auto",
+    "unique": true,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.6,
+      "b2": -0.4,
+      "b3": 0.9
+     }
+    },
+    "type": "full"
+   },
+   "options": {}
+  },
+  {
+   "id": "raw_fraction",
+   "about": "a fraction of the raw full factorial",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Constraints": false,
+    "Rows": 10
+   }
+  },
+  {
+   "id": "labels_search",
+   "about": "labels, notes, a search block with a seed, panelUnit; a fraction of 20",
+   "via": "full",
+   "spec": {
+    "name": "labels_notes_search",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "labels": {
+     "quality": [
+      "poor",
+      "moderate",
+      "good"
+     ],
+     "access": [
+      "no",
+      "yes"
+     ]
+    },
+    "notes": [
+     "Priors from the pilot of 2025.",
+     "Za\u017c\u00f3\u0142\u0107 g\u0119\u015bl\u0105 ja\u017a\u0144."
+    ],
+    "search": {
+     "Seed": 3,
+     "Restarts": 2,
+     "Kicks": 2
+    },
+    "panelUnit": "design"
+   },
+   "options": {
+    "Rows": 20
+   }
+  },
+  {
+   "id": "options_case",
+   "about": "names of options without regard to case; Constraints as a number",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "rows": 5,
+    "CONSTRAINTS": 1,
+    "maxrows": 6,
+    "seed": 2
+   }
+  },
+  {
+   "id": "blocks_all",
+   "about": "all 9 tasks in 2 blocks",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "rows": 12,
+    "blocks": 2,
+    "name": "full_fraction"
+   },
+   "options": {}
+  },
+  {
+   "id": "blocks_fraction",
+   "about": "a fraction of 6 in 2 blocks",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "rows": 6,
+    "blocks": 2,
+    "name": "full_fraction"
+   },
+   "options": {},
+   "cli": true
+  },
+  {
+   "id": "blocks_three",
+   "about": "a fraction of 8 in 3 blocks of unequal size",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "rows": 8,
+    "blocks": 3,
+    "name": "full_fraction"
+   },
+   "options": {}
+  },
+  {
+   "id": "blocks_scenario",
+   "about": "scenario variables, 2 blocks",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "opt1",
+     "opt2"
+    ],
+    "rows": 18,
+    "blocks": 2,
+    "attributes": {
+     "time": [
+      60,
+      90,
+      120
+     ],
+     "price": [
+      50,
+      80,
+      110
+     ],
+     "purpose": [
+      0,
+      1
+     ],
+     "season": [
+      1,
+      2,
+      3
+     ]
+    },
+    "scenario": [
+     "purpose",
+     "season"
+    ],
+    "model": {
+     "utility": {
+      "opt1": "b_time*time + b_price*price + b_tb*time*purpose + b_s.dummy*season*price",
+      "opt2": "b_time*time + b_price*price + b_tb*time*purpose + b_s.dummy*season*price"
+     },
+     "priors": {
+      "b_time": -0.02,
+      "b_price": -0.03,
+      "b_tb": -0.015,
+      "b_s": [
+       -0.004,
+       0.006
+      ]
+     }
+    },
+    "reject": [
+     "purpose == 1 & season == 3 & opt1.time == 120 & opt2.time == 120"
+    ],
+    "name": "scenario"
+   },
+   "options": {}
+  },
+  {
+   "id": "blocks_water",
+   "about": "status quo, dummy coding, 3 blocks, a fraction of 24",
+   "via": "full",
+   "spec": {
+    "name": "water_main_fixed",
+    "alternatives": [
+     "sq",
+     "a",
+     "b"
+    ],
+    "rows": 24,
+    "blocks": 3,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      20,
+      40,
+      80,
+      120
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     },
+     "b": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "sq": "asc_sq + b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*quality + b_acc*access + b_cost*cost"
+     },
+     "priors": {
+      "asc_sq": 0.2,
+      "b_q": [
+       0.35,
+       0.6
+      ],
+      "b_acc": 0.3,
+      "b_cost": -0.012
+     }
+    },
+    "reject": [
+     "a.quality == 0 & a.access == 0",
+     "b.quality == 0 & b.access == 0"
+    ]
+   },
+   "options": {
+    "Rows": 24
+   }
+  },
+  {
+   "id": "blocks_extremes",
+   "about": "lowest and highest cost in every block (dce_selftest.m:1192)",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "blocks": 5,
+    "dominance": false,
+    "attributes": {
+     "cost": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "x": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b_c*cost + b_x*x",
+      "b": "b_c*cost + b_x*x"
+     },
+     "priors": {
+      "b_c": -0.3,
+      "b_x": 0.6
+     }
+    }
+   },
+   "options": {
+    "Rows": 15
+   }
+  },
+  {
+   "id": "err_fraction_too_large",
+   "about": "case full_fraction of the corpus: more rows than distinct tasks",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "rows": 12,
+    "blocks": 2,
+    "name": "full_fraction"
+   },
+   "options": {},
+   "cli": true
+  },
+  {
+   "id": "err_rows_many",
+   "about": "Rows above the number of distinct tasks",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Rows": 10
+   }
+  },
+  {
+   "id": "err_rows_small",
+   "about": "Rows below 2",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Rows": 1
+   }
+  },
+  {
+   "id": "err_rows_noninteger",
+   "about": "Rows not an integer",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Rows": 2.5
+   }
+  },
+  {
+   "id": "err_rows_text",
+   "about": "Rows as text",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Rows": "6"
+   }
+  },
+  {
+   "id": "err_rows_vector",
+   "about": "Rows as a vector",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Rows": [
+     3,
+     4
+    ]
+   }
+  },
+  {
+   "id": "err_maxrows",
+   "about": "more tasks than MaxRows",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Constraints": false,
+    "MaxRows": 50
+   }
+  },
+  {
+   "id": "err_maxrows_fraction",
+   "about": "MaxRows also limits a fraction",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Constraints": false,
+    "Rows": 60,
+    "MaxRows": 50
+   }
+  },
+  {
+   "id": "err_maxrows_noninteger",
+   "about": "MaxRows not an integer, in the message",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Constraints": false,
+    "MaxRows": 50.5
+   }
+  },
+  {
+   "id": "err_maxrows_text",
+   "about": "MaxRows as text",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "MaxRows": "x"
+   }
+  },
+  {
+   "id": "err_maxrows_small",
+   "about": "MaxRows below 2",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "MaxRows": 1
+   }
+  },
+  {
+   "id": "err_maxrows_logical",
+   "about": "MaxRows as a logical value",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "MaxRows": true
+   }
+  },
+  {
+   "id": "err_constraints_text",
+   "about": "Constraints as text",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Constraints": "no"
+   }
+  },
+  {
+   "id": "err_constraints_vector",
+   "about": "Constraints as a vector",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Constraints": [
+     1,
+     0
+    ]
+   }
+  },
+  {
+   "id": "err_size",
+   "about": "more than 5e6 possible tasks",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "x2": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "x3": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "x4": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "x5": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "x6": [
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4 + b5*x5 + b6*x6",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4 + b5*x5 + b6*x6"
+     },
+     "priors": {
+      "b1": 0.1,
+      "b2": 0.2,
+      "b3": 0.30000000000000004,
+      "b4": 0.4,
+      "b5": 0.5,
+      "b6": 0.6000000000000001
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "err_few_tasks",
+   "about": "fewer than two feasible tasks",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial",
+    "require": [
+     "left.quality == 3 & left.price == 30 & right.quality == 2 & right.price == 10"
+    ]
+   },
+   "options": {}
+  },
+  {
+   "id": "err_no_tasks",
+   "about": "no feasible task",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial",
+    "require": [
+     "left.quality > 3"
+    ]
+   },
+   "options": {}
+  },
+  {
+   "id": "err_unknown_option",
+   "about": "an option that does not exist",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Foo": 1
+   }
+  },
+  {
+   "id": "err_seed",
+   "about": "an impossible value of an option of dd_options",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   },
+   "options": {
+    "Seed": -1
+   }
+  },
+  {
+   "id": "err_spec_rows",
+   "about": "a fraction with too few rows for the parameters (second compile)",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "none"
+    ],
+    "rows": 24,
+    "attributes": {
+     "brand": [
+      1,
+      2,
+      3
+     ],
+     "label": [
+      0,
+      1,
+      2
+     ],
+     "price": [
+      1.5,
+      2,
+      2.5,
+      3
+     ]
+    },
+    "base": {
+     "brand": 2
+    },
+    "model": {
+     "type": "MNL",
+     "utility": {
+      "a": "asc + b_brand.effects*brand + b_lab.dummy*label + b_p*price + b_pl.dummy*label*price + b_p2*price*price",
+      "b": "asc + b_brand.effects*brand + b_lab.dummy*label + b_p*price + b_pl.dummy*label*price + b_p2*price*price"
+     },
+     "priors": {
+      "asc": 1.2,
+      "b_brand": [
+       0.3,
+       -0.1
+      ],
+      "b_lab": [
+       0.2,
+       0.45
+      ],
+      "b_p": -0.9,
+      "b_pl": [
+       -0.05,
+       -0.1
+      ],
+      "b_p2": 0.05
+     }
+    },
+    "dominance": false,
+    "criterion": "D",
+    "name": "coding_mix"
+   },
+   "options": {
+    "Rows": 4
+   }
+  },
+  {
+   "id": "err_blocks_many",
+   "about": "more blocks than tasks (second compile)",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial",
+    "blocks": 20
+   },
+   "options": {}
+  },
+  {
+   "id": "err_blocks_noninteger",
+   "about": "blocks = 2.5 (second compile)",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial",
+    "blocks": 2.5
+   },
+   "options": {}
+  },
+  {
+   "id": "err_blocks_text",
+   "about": "blocks as text: MATLAB stops with an error of its own",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial",
+    "blocks": "two"
+   },
+   "options": {}
+  },
+  {
+   "id": "err_unknown_field",
+   "about": "a field that the specification does not have (first compile)",
+   "via": "full",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial",
+    "colour": 1
+   },
+   "options": {}
+  }
+ ]
+}

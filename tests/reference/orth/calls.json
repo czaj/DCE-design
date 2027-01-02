@@ -1,0 +1,8312 @@
+{
+ "calls": [
+  {
+   "id": "orthogonal",
+   "about": "case orthogonal of the corpus, through dce_design: the blocks are a column of the array",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 36,
+    "blocks": 3,
+    "type": "orthogonal",
+    "attributes": {
+     "range": [
+      300,
+      400,
+      500
+     ],
+     "charge": [
+      20,
+      40,
+      60
+     ],
+     "price": [
+      120,
+      160
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_range*range + b_charge*charge + b_price*price",
+      "alt2": "b_range*range + b_charge*charge + b_price*price"
+     }
+    },
+    "name": "orthogonal"
+   },
+   "options": {},
+   "cli": true
+  },
+  {
+   "id": "task_t16",
+   "about": "gold specification of tests/ai_tasks t16 (no name), through dce_design",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 36,
+    "blocks": 3,
+    "type": "orthogonal",
+    "attributes": {
+     "range": [
+      300,
+      400,
+      500
+     ],
+     "charge": [
+      20,
+      40,
+      60
+     ],
+     "price": [
+      120,
+      160
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_range*range + b_charge*charge + b_price*price",
+      "alt2": "b_range*range + b_charge*charge + b_price*price"
+     }
+    }
+   },
+   "options": {},
+   "cli": true
+  },
+  {
+   "id": "selftest_sim",
+   "about": "dce_selftest.m:758: 12 rows asked, 36 needed",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_no_rows",
+   "about": "no rows in the specification: rowsRequested is 2 and there is no note",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "type_no_rows",
+   "about": "the same through dce_design and the command line",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "type": "orthogonal"
+   },
+   "options": {},
+   "cli": true
+  },
+  {
+   "id": "sim_rows_exact",
+   "about": "rows that an array can have",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 36,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_rows_above",
+   "about": "rows between two suitable numbers",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 40,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_rows_noninteger",
+   "about": "rows = 12.5 is not validated: a lower bound, written with %d in the note",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12.5,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_rows_one",
+   "about": "rows = 1 is not validated",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 1,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_2level",
+   "about": "six columns of 2 levels in 8 rows",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 8,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_2level_rows4",
+   "about": "the same with rows = 4: no array of 4 rows, the next size is tried",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 4,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_4level",
+   "about": "four columns of 4 levels in 16 rows",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "x2": [
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     },
+     "priors": {
+      "b1": -0.1,
+      "b2": 0.2
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_labelled",
+   "about": "labelled alternatives with unequal numbers of levels (3 2, 2 2 3, 2 2 2), a dominance list, constants",
+   "via": "orthogonal",
+   "spec": {
+    "name": "labelled",
+    "alternatives": [
+     "car",
+     "bus",
+     "train"
+    ],
+    "attributes": {
+     "time": [
+      25,
+      30,
+      40,
+      45,
+      50,
+      70
+     ],
+     "cost": [
+      5,
+      8,
+      11,
+      12,
+      16,
+      24
+     ],
+     "headway": [
+      10,
+      20,
+      30,
+      60
+     ]
+    },
+    "altLevels": {
+     "car": {
+      "time": [
+       30,
+       40,
+       50
+      ],
+      "cost": [
+       12,
+       24
+      ]
+     },
+     "bus": {
+      "time": [
+       40,
+       70
+      ],
+      "cost": [
+       5,
+       11
+      ],
+      "headway": [
+       10,
+       20,
+       30
+      ]
+     },
+     "train": {
+      "time": [
+       25,
+       45
+      ],
+      "cost": [
+       8,
+       16
+      ],
+      "headway": [
+       30,
+       60
+      ]
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "car": "b_time*time + b_cost*cost",
+      "bus": "asc_bus + b_time*time + b_cost*cost + b_head*headway",
+      "train": "asc_train + b_time*time + b_cost*cost + b_head*headway"
+     },
+     "priors": {
+      "b_time": -0.04,
+      "b_cost": -0.09,
+      "b_head": -0.015,
+      "asc_bus": -0.6,
+      "asc_train": -0.2
+     }
+    },
+    "dominance": [
+     "car",
+     "bus",
+     "train"
+    ]
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_status_quo",
+   "about": "a status quo with fixed levels, dummy coding",
+   "via": "orthogonal",
+   "spec": {
+    "name": "status_quo",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "attributes": {
+     "q": [
+      0,
+      1,
+      2
+     ],
+     "acc": [
+      0,
+      1
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "q": 0,
+      "acc": 0
+     }
+    },
+    "model": {
+     "utility": {
+      "a": "b_q.dummy*q + b_acc*acc",
+      "b": "b_q.dummy*q + b_acc*acc",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": [
+       0.3,
+       0.7
+      ],
+      "b_acc": 0.4,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_water",
+   "about": "status quo first, levels 3 2 4 twice: 144 rows; reject rules that the design breaks",
+   "via": "orthogonal",
+   "spec": {
+    "name": "water_main_fixed",
+    "alternatives": [
+     "sq",
+     "a",
+     "b"
+    ],
+    "rows": 24,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      20,
+      40,
+      80,
+      120
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     },
+     "b": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "sq": "asc_sq + b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*quality + b_acc*access + b_cost*cost"
+     },
+     "priors": {
+      "asc_sq": 0.2,
+      "b_q": [
+       0.35,
+       0.6
+      ],
+      "b_acc": 0.3,
+      "b_cost": -0.012
+     }
+    },
+    "reject": [
+     "a.quality == 0 & a.access == 0",
+     "b.quality == 0 & b.access == 0"
+    ]
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_water_blocks",
+   "about": "the same in 3 blocks: tried as a column of the array of 144 rows",
+   "via": "orthogonal",
+   "spec": {
+    "name": "water_main_fixed",
+    "alternatives": [
+     "sq",
+     "a",
+     "b"
+    ],
+    "rows": 24,
+    "blocks": 3,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      20,
+      40,
+      80,
+      120
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     },
+     "b": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "sq": "asc_sq + b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*quality + b_acc*access + b_cost*cost"
+     },
+     "priors": {
+      "asc_sq": 0.2,
+      "b_q": [
+       0.35,
+       0.6
+      ],
+      "b_acc": 0.3,
+      "b_cost": -0.012
+     }
+    },
+    "reject": [
+     "a.quality == 0 & a.access == 0",
+     "b.quality == 0 & b.access == 0"
+    ]
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_scenario_plain",
+   "about": "two scenario variables in front, no blocks",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "opt1",
+     "opt2"
+    ],
+    "rows": 18,
+    "attributes": {
+     "time": [
+      60,
+      90,
+      120
+     ],
+     "price": [
+      50,
+      80,
+      110
+     ],
+     "purpose": [
+      0,
+      1
+     ],
+     "season": [
+      1,
+      2,
+      3
+     ]
+    },
+    "scenario": [
+     "purpose",
+     "season"
+    ],
+    "model": {
+     "utility": {
+      "opt1": "b_time*time + b_price*price + b_tb*time*purpose + b_s.dummy*season*price",
+      "opt2": "b_time*time + b_price*price + b_tb*time*purpose + b_s.dummy*season*price"
+     },
+     "priors": {
+      "b_time": -0.02,
+      "b_price": -0.03,
+      "b_tb": -0.015,
+      "b_s": [
+       -0.004,
+       0.006
+      ]
+     }
+    },
+    "reject": [
+     "purpose == 1 & season == 3 & opt1.time == 120 & opt2.time == 120"
+    ],
+    "name": "scenario"
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_scenario",
+   "about": "the same in 2 blocks: 18 rows cannot hold the block as a column (dce_block)",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "opt1",
+     "opt2"
+    ],
+    "rows": 18,
+    "blocks": 2,
+    "attributes": {
+     "time": [
+      60,
+      90,
+      120
+     ],
+     "price": [
+      50,
+      80,
+      110
+     ],
+     "purpose": [
+      0,
+      1
+     ],
+     "season": [
+      1,
+      2,
+      3
+     ]
+    },
+    "scenario": [
+     "purpose",
+     "season"
+    ],
+    "model": {
+     "utility": {
+      "opt1": "b_time*time + b_price*price + b_tb*time*purpose + b_s.dummy*season*price",
+      "opt2": "b_time*time + b_price*price + b_tb*time*purpose + b_s.dummy*season*price"
+     },
+     "priors": {
+      "b_time": -0.02,
+      "b_price": -0.03,
+      "b_tb": -0.015,
+      "b_s": [
+       -0.004,
+       0.006
+      ]
+     }
+    },
+    "reject": [
+     "purpose == 1 & season == 3 & opt1.time == 120 & opt2.time == 120"
+    ],
+    "name": "scenario"
+   },
+   "options": {},
+   "plain": "sim_scenario_plain"
+  },
+  {
+   "id": "sim_min_rows",
+   "about": "seven parameters and one difference of alternatives: at least 7 rows, so 8",
+   "via": "orthogonal",
+   "spec": {
+    "name": "own_coefficients",
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "asc_a + a1*x1 + a2*x2 + a3*x3",
+      "b": "c1*x1 + c2*x2 + c3*x3"
+     },
+     "priors": {
+      "asc_a": 0.1,
+      "a1": 0.4,
+      "a2": -0.3,
+      "a3": 0.5,
+      "c1": 0.2,
+      "c2": -0.5,
+      "c3": 0.3
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_two_models",
+   "about": "two models with weights; the larger one sets the least number of rows",
+   "via": "orthogonal",
+   "spec": {
+    "name": "two_models",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "models": [
+     {
+      "type": "mnl",
+      "utility": {
+       "a": "b_q*quality + b_acc*access + b_cost*cost",
+       "b": "b_q*quality + b_acc*access + b_cost*cost",
+       "sq": "asc_sq"
+      },
+      "priors": {
+       "b_q": 0.5,
+       "b_acc": 0.4,
+       "b_cost": -0.03,
+       "asc_sq": 0.2
+      },
+      "name": "main"
+     },
+     {
+      "type": "mnl",
+      "utility": {
+       "a": "b_q*quality + b_acc*access + b_cost*cost + b_qa*quality*access",
+       "b": "b_q*quality + b_acc*access + b_cost*cost + b_qa*quality*access",
+       "sq": "asc_sq"
+      },
+      "priors": {
+       "b_q": 0.4,
+       "b_acc": 0.3,
+       "b_cost": -0.025,
+       "asc_sq": 0.1,
+       "b_qa": 0.15
+      },
+      "name": "interaction"
+     }
+    ],
+    "weights": [
+     2,
+     1
+    ]
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_three_alternatives",
+   "about": "three alternatives, levels 3 4 three times: 144 rows",
+   "via": "orthogonal",
+   "spec": {
+    "name": "three",
+    "alternatives": [
+     "a",
+     "b",
+     "c"
+    ],
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b_q*quality + b_p*price",
+      "b": "b_q*quality + b_p*price",
+      "c": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.7,
+      "b_p": -0.06
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_one_column",
+   "about": "a design with a single column",
+   "via": "orthogonal",
+   "spec": {
+    "name": "one_column",
+    "alternatives": [
+     "a",
+     "sq"
+    ],
+    "attributes": {
+     "price": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "price": [
+       1,
+       2,
+       3
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "price": 0
+     }
+    },
+    "model": {
+     "utility": {
+      "a": "b_p*price",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_p": -0.4,
+      "asc_sq": 0.3
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_only_scenario",
+   "about": "scenario variables only",
+   "via": "orthogonal",
+   "spec": {
+    "name": "only_scenario",
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "season": [
+      1,
+      2,
+      3
+     ],
+     "x": [
+      0,
+      1
+     ]
+    },
+    "scenario": [
+     "season",
+     "x"
+    ],
+    "model": {
+     "utility": {
+      "a": "asc_a + b_s*season + b_x*x",
+      "b": ""
+     },
+     "priors": {
+      "asc_a": 0.1,
+      "b_s": 0.2,
+      "b_x": 0.3
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_bayes_halton",
+   "about": "Bayesian priors, evaluated with MATLAB's Halton draws",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": "N(0.3, 0.1)",
+      "b2": "U(-0.4, 0)",
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "DrawType": "halton",
+    "EvalBayesDraws": 64
+   }
+  },
+  {
+   "id": "sim_ignored_fields",
+   "about": "frequency, balance and start of the specification are not used, and stay in result.spec",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "balance": "strict",
+    "frequency": {
+     "x1": [
+      4,
+      4,
+      4
+     ]
+    },
+    "start": [
+     [
+      0,
+      1,
+      0,
+      1,
+      2,
+      1
+     ],
+     [
+      1,
+      2,
+      1,
+      2,
+      3,
+      0
+     ]
+    ]
+   },
+   "options": {}
+  },
+  {
+   "id": "type_simultaneous",
+   "about": "spec.type = 'orthogonal-simultaneous' through dce_design",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "type": "orthogonal-simultaneous"
+   },
+   "options": {}
+  },
+  {
+   "id": "type_upper",
+   "about": "spec.type in upper case through dce_design",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "type": "ORTHOGONAL"
+   },
+   "options": {}
+  },
+  {
+   "id": "design_option_wins",
+   "about": "an option Type of the caller wins over spec.type",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "type": "orthogonal"
+   },
+   "options": {
+    "Type": "sequential"
+   }
+  },
+  {
+   "id": "options_case",
+   "about": "names of options without regard to case",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "TYPE": "SIM",
+    "tries": 5,
+    "MAXROWS": 72,
+    "seed": 3
+   }
+  },
+  {
+   "id": "sim_seed2",
+   "about": "another seed",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Seed": 2
+   }
+  },
+  {
+   "id": "sim_seed_search",
+   "about": "the seed of spec.search",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "search": {
+     "Seed": 9
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "sim_seed_large",
+   "about": "a seed near 2^32: the stream has the seed mod(Seed + 53, 2^32 - 1) = 48",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Seed": 4294967290
+   }
+  },
+  {
+   "id": "sim_seed_stream0",
+   "about": "a seed for which the stream has the seed 0",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Seed": 4294967242
+   }
+  },
+  {
+   "id": "sim_labelled_seed3",
+   "about": "eight columns with mixed levels, seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "name": "labelled",
+    "alternatives": [
+     "car",
+     "bus",
+     "train"
+    ],
+    "attributes": {
+     "time": [
+      25,
+      30,
+      40,
+      45,
+      50,
+      70
+     ],
+     "cost": [
+      5,
+      8,
+      11,
+      12,
+      16,
+      24
+     ],
+     "headway": [
+      10,
+      20,
+      30,
+      60
+     ]
+    },
+    "altLevels": {
+     "car": {
+      "time": [
+       30,
+       40,
+       50
+      ],
+      "cost": [
+       12,
+       24
+      ]
+     },
+     "bus": {
+      "time": [
+       40,
+       70
+      ],
+      "cost": [
+       5,
+       11
+      ],
+      "headway": [
+       10,
+       20,
+       30
+      ]
+     },
+     "train": {
+      "time": [
+       25,
+       45
+      ],
+      "cost": [
+       8,
+       16
+      ],
+      "headway": [
+       30,
+       60
+      ]
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "car": "b_time*time + b_cost*cost",
+      "bus": "asc_bus + b_time*time + b_cost*cost + b_head*headway",
+      "train": "asc_train + b_time*time + b_cost*cost + b_head*headway"
+     },
+     "priors": {
+      "b_time": -0.04,
+      "b_cost": -0.09,
+      "b_head": -0.015,
+      "asc_bus": -0.6,
+      "asc_train": -0.2
+     }
+    },
+    "dominance": [
+     "car",
+     "bus",
+     "train"
+    ]
+   },
+   "options": {
+    "Seed": 3
+   }
+  },
+  {
+   "id": "sim_labelled_seed4",
+   "about": "eight columns with mixed levels, seed 4",
+   "via": "orthogonal",
+   "spec": {
+    "name": "labelled",
+    "alternatives": [
+     "car",
+     "bus",
+     "train"
+    ],
+    "attributes": {
+     "time": [
+      25,
+      30,
+      40,
+      45,
+      50,
+      70
+     ],
+     "cost": [
+      5,
+      8,
+      11,
+      12,
+      16,
+      24
+     ],
+     "headway": [
+      10,
+      20,
+      30,
+      60
+     ]
+    },
+    "altLevels": {
+     "car": {
+      "time": [
+       30,
+       40,
+       50
+      ],
+      "cost": [
+       12,
+       24
+      ]
+     },
+     "bus": {
+      "time": [
+       40,
+       70
+      ],
+      "cost": [
+       5,
+       11
+      ],
+      "headway": [
+       10,
+       20,
+       30
+      ]
+     },
+     "train": {
+      "time": [
+       25,
+       45
+      ],
+      "cost": [
+       8,
+       16
+      ],
+      "headway": [
+       30,
+       60
+      ]
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "car": "b_time*time + b_cost*cost",
+      "bus": "asc_bus + b_time*time + b_cost*cost + b_head*headway",
+      "train": "asc_train + b_time*time + b_cost*cost + b_head*headway"
+     },
+     "priors": {
+      "b_time": -0.04,
+      "b_cost": -0.09,
+      "b_head": -0.015,
+      "asc_bus": -0.6,
+      "asc_train": -0.2
+     }
+    },
+    "dominance": [
+     "car",
+     "bus",
+     "train"
+    ]
+   },
+   "options": {
+    "Seed": 4
+   }
+  },
+  {
+   "id": "sim_labelled_seed5",
+   "about": "eight columns with mixed levels, seed 5",
+   "via": "orthogonal",
+   "spec": {
+    "name": "labelled",
+    "alternatives": [
+     "car",
+     "bus",
+     "train"
+    ],
+    "attributes": {
+     "time": [
+      25,
+      30,
+      40,
+      45,
+      50,
+      70
+     ],
+     "cost": [
+      5,
+      8,
+      11,
+      12,
+      16,
+      24
+     ],
+     "headway": [
+      10,
+      20,
+      30,
+      60
+     ]
+    },
+    "altLevels": {
+     "car": {
+      "time": [
+       30,
+       40,
+       50
+      ],
+      "cost": [
+       12,
+       24
+      ]
+     },
+     "bus": {
+      "time": [
+       40,
+       70
+      ],
+      "cost": [
+       5,
+       11
+      ],
+      "headway": [
+       10,
+       20,
+       30
+      ]
+     },
+     "train": {
+      "time": [
+       25,
+       45
+      ],
+      "cost": [
+       8,
+       16
+      ],
+      "headway": [
+       30,
+       60
+      ]
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "car": "b_time*time + b_cost*cost",
+      "bus": "asc_bus + b_time*time + b_cost*cost + b_head*headway",
+      "train": "asc_train + b_time*time + b_cost*cost + b_head*headway"
+     },
+     "priors": {
+      "b_time": -0.04,
+      "b_cost": -0.09,
+      "b_head": -0.015,
+      "asc_bus": -0.6,
+      "asc_train": -0.2
+     }
+    },
+    "dominance": [
+     "car",
+     "bus",
+     "train"
+    ]
+   },
+   "options": {
+    "Seed": 5
+   }
+  },
+  {
+   "id": "sim_labelled_seed6",
+   "about": "eight columns with mixed levels, seed 6",
+   "via": "orthogonal",
+   "spec": {
+    "name": "labelled",
+    "alternatives": [
+     "car",
+     "bus",
+     "train"
+    ],
+    "attributes": {
+     "time": [
+      25,
+      30,
+      40,
+      45,
+      50,
+      70
+     ],
+     "cost": [
+      5,
+      8,
+      11,
+      12,
+      16,
+      24
+     ],
+     "headway": [
+      10,
+      20,
+      30,
+      60
+     ]
+    },
+    "altLevels": {
+     "car": {
+      "time": [
+       30,
+       40,
+       50
+      ],
+      "cost": [
+       12,
+       24
+      ]
+     },
+     "bus": {
+      "time": [
+       40,
+       70
+      ],
+      "cost": [
+       5,
+       11
+      ],
+      "headway": [
+       10,
+       20,
+       30
+      ]
+     },
+     "train": {
+      "time": [
+       25,
+       45
+      ],
+      "cost": [
+       8,
+       16
+      ],
+      "headway": [
+       30,
+       60
+      ]
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "car": "b_time*time + b_cost*cost",
+      "bus": "asc_bus + b_time*time + b_cost*cost + b_head*headway",
+      "train": "asc_train + b_time*time + b_cost*cost + b_head*headway"
+     },
+     "priors": {
+      "b_time": -0.04,
+      "b_cost": -0.09,
+      "b_head": -0.015,
+      "asc_bus": -0.6,
+      "asc_train": -0.2
+     }
+    },
+    "dominance": [
+     "car",
+     "bus",
+     "train"
+    ]
+   },
+   "options": {
+    "Seed": 6
+   }
+  },
+  {
+   "id": "blocks_in_array",
+   "about": "dce_selftest.m:781: 2 blocks as a column of the array",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "blocks": 2,
+    "type": "orthogonal"
+   },
+   "options": {},
+   "cli": true
+  },
+  {
+   "id": "blocks_fallback",
+   "about": "4 blocks: 36 rows are no multiple of 4 x 2, so dce_block makes them",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "blocks": 4
+   },
+   "options": {},
+   "plain": "selftest_sim"
+  },
+  {
+   "id": "blocks_unequal",
+   "about": "5 blocks of unequal size",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "blocks": 5
+   },
+   "options": {},
+   "plain": "selftest_sim"
+  },
+  {
+   "id": "blocks_attempt_fails",
+   "about": "4 blocks of 2 rows: the array with the block column is tried and not found, the plain one is",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 8,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3,
+      "b3": 0.5
+     }
+    },
+    "blocks": 4
+   },
+   "options": {}
+  },
+  {
+   "id": "blocks_extremes",
+   "about": "dce_selftest.m:1193: lowest and highest cost in every block where possible",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "blocks": 5,
+    "dominance": false,
+    "attributes": {
+     "cost": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "x": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b_c*cost + b_x*x",
+      "b": "b_c*cost + b_x*x"
+     },
+     "priors": {
+      "b_c": -0.3,
+      "b_x": 0.6
+     }
+    }
+   },
+   "options": {
+    "MaxRows": 16
+   }
+  },
+  {
+   "id": "blocks_one",
+   "about": "blocks = 1 is no blocking",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "blocks": 1
+   },
+   "options": {}
+  },
+  {
+   "id": "blocks_half",
+   "about": "blocks = 0.5 is not validated: read as no blocks",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "blocks": 0.5
+   },
+   "options": {}
+  },
+  {
+   "id": "blocks_restarts",
+   "about": "the option BlockRestarts reaches dce_block",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "blocks": 4
+   },
+   "options": {
+    "BlockRestarts": 3
+   },
+   "plain": "selftest_sim"
+  },
+  {
+   "id": "none_9rows",
+   "about": "eight columns of 3 levels cannot be orthogonal in 9 rows: the nearest array, both notes",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ],
+     "x4": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": 0.2,
+      "b3": 0.4,
+      "b4": 0.1
+     }
+    },
+    "rows": 5
+   },
+   "options": {
+    "MaxRows": 9
+   }
+  },
+  {
+   "id": "none_tries1",
+   "about": "dce_selftest.m:1098: one try for 27 and for 36 rows",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ],
+     "x4": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": 0.2,
+      "b3": 0.4,
+      "b4": 0.1
+     }
+    },
+    "rows": 20
+   },
+   "options": {
+    "Tries": 1
+   }
+  },
+  {
+   "id": "none_maxrows_noninteger",
+   "about": "MaxRows that is not whole, in the texts",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ],
+     "x4": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": 0.2,
+      "b3": 0.4,
+      "b4": 0.1
+     }
+    },
+    "rows": 5
+   },
+   "options": {
+    "MaxRows": 9.5
+   }
+  },
+  {
+   "id": "none_4rows",
+   "about": "six columns of 2 levels in 4 rows: columns that coincide",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 4,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "MaxRows": 4
+   }
+  },
+  {
+   "id": "none_blocks",
+   "about": "no array, and 3 blocks from dce_block",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ],
+     "x4": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": 0.2,
+      "b3": 0.4,
+      "b4": 0.1
+     }
+    },
+    "rows": 5,
+    "blocks": 3
+   },
+   "options": {
+    "MaxRows": 9
+   }
+  },
+  {
+   "id": "none_second_size",
+   "about": "one try: the first size fails, the second is found or the better of the two is kept",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ],
+     "x4": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": 0.2,
+      "b3": 0.4,
+      "b4": 0.1
+     }
+    },
+    "rows": 5
+   },
+   "options": {
+    "Tries": 1,
+    "MaxRows": 18
+   }
+  },
+  {
+   "id": "selftest_seq",
+   "about": "dce_selftest.m:764: 18 rows",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential"
+   }
+  },
+  {
+   "id": "seq_type_design",
+   "about": "spec.type = 'orthogonal-sequential' through dce_design",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "type": "orthogonal-sequential"
+   },
+   "options": {},
+   "cli": true
+  },
+  {
+   "id": "seq_no_rows",
+   "about": "no rows in the specification",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Type": "seq"
+   }
+  },
+  {
+   "id": "seq_orders_1",
+   "about": "a single row order",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Orders": 1
+   }
+  },
+  {
+   "id": "seq_seed2",
+   "about": "seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "seq_seed3",
+   "about": "seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "seq_seed4",
+   "about": "seed 4",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 4
+   }
+  },
+  {
+   "id": "seq_seed5",
+   "about": "seed 5",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 5
+   }
+  },
+  {
+   "id": "seq_seed6",
+   "about": "seed 6",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 6
+   }
+  },
+  {
+   "id": "seq_blocks_in_array",
+   "about": "dce_selftest.m:956: 3 blocks in the array, whole blocks take the place of whole blocks",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "type": "orthogonal-sequential",
+    "blocks": 3
+   },
+   "options": {
+    "Orders": 20
+   }
+  },
+  {
+   "id": "seq_blocks_in_array_200",
+   "about": "the same with the default number of orders",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "type": "orthogonal-sequential",
+    "blocks": 3
+   },
+   "options": {}
+  },
+  {
+   "id": "seq_identify_seed1",
+   "about": "dce_selftest.m:970: 8 rows in 2 blocks, dominance; identification comes first, seed 1",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 8,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3,
+      "b3": 0.5
+     }
+    },
+    "type": "orthogonal-sequential",
+    "blocks": 2
+   },
+   "options": {
+    "Orders": 100,
+    "Seed": 1
+   }
+  },
+  {
+   "id": "seq_identify_seed2",
+   "about": "dce_selftest.m:970: 8 rows in 2 blocks, dominance; identification comes first, seed 2",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 8,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3,
+      "b3": 0.5
+     }
+    },
+    "type": "orthogonal-sequential",
+    "blocks": 2
+   },
+   "options": {
+    "Orders": 100,
+    "Seed": 2
+   }
+  },
+  {
+   "id": "seq_identify_seed3",
+   "about": "dce_selftest.m:970: 8 rows in 2 blocks, dominance; identification comes first, seed 3",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 8,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3,
+      "b3": 0.5
+     }
+    },
+    "type": "orthogonal-sequential",
+    "blocks": 2
+   },
+   "options": {
+    "Orders": 100,
+    "Seed": 3
+   }
+  },
+  {
+   "id": "seq_identify_seed4",
+   "about": "dce_selftest.m:970: 8 rows in 2 blocks, dominance; identification comes first, seed 4",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 8,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3,
+      "b3": 0.5
+     }
+    },
+    "type": "orthogonal-sequential",
+    "blocks": 2
+   },
+   "options": {
+    "Orders": 100,
+    "Seed": 4
+   }
+  },
+  {
+   "id": "seq_identify_seed5",
+   "about": "dce_selftest.m:970: 8 rows in 2 blocks, dominance; identification comes first, seed 5",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 8,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3,
+      "b3": 0.5
+     }
+    },
+    "type": "orthogonal-sequential",
+    "blocks": 2
+   },
+   "options": {
+    "Orders": 100,
+    "Seed": 5
+   }
+  },
+  {
+   "id": "seq_blocks4_in_array",
+   "about": "4 blocks of 2 rows in the array",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 8,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3,
+      "b3": 0.5
+     }
+    },
+    "blocks": 4
+   },
+   "options": {
+    "Type": "sequential"
+   }
+  },
+  {
+   "id": "seq_zero_priors",
+   "about": "no priors: every order has the same D-error unless rounding says otherwise; 3 blocks in the array",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 36,
+    "blocks": 3,
+    "type": "orthogonal-sequential",
+    "attributes": {
+     "range": [
+      300,
+      400,
+      500
+     ],
+     "charge": [
+      20,
+      40,
+      60
+     ],
+     "price": [
+      120,
+      160
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_range*range + b_charge*charge + b_price*price",
+      "alt2": "b_range*range + b_charge*charge + b_price*price"
+     }
+    },
+    "name": "orthogonal"
+   },
+   "options": {}
+  },
+  {
+   "id": "seq_zero_priors_plain",
+   "about": "no priors, no blocks, 18 rows",
+   "via": "design",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "type": "orthogonal-sequential",
+    "attributes": {
+     "range": [
+      300,
+      400,
+      500
+     ],
+     "charge": [
+      20,
+      40,
+      60
+     ],
+     "price": [
+      120,
+      160
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_range*range + b_charge*charge + b_price*price",
+      "alt2": "b_range*range + b_charge*charge + b_price*price"
+     }
+    },
+    "name": "orthogonal"
+   },
+   "options": {}
+  },
+  {
+   "id": "seq_water_plain",
+   "about": "status quo first with fixed levels: the array is that of alternative a; reject rules count",
+   "via": "orthogonal",
+   "spec": {
+    "name": "water_main_fixed",
+    "alternatives": [
+     "sq",
+     "a",
+     "b"
+    ],
+    "rows": 24,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      20,
+      40,
+      80,
+      120
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     },
+     "b": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "sq": "asc_sq + b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*quality + b_acc*access + b_cost*cost"
+     },
+     "priors": {
+      "asc_sq": 0.2,
+      "b_q": [
+       0.35,
+       0.6
+      ],
+      "b_acc": 0.3,
+      "b_cost": -0.012
+     }
+    },
+    "reject": [
+     "a.quality == 0 & a.access == 0",
+     "b.quality == 0 & b.access == 0"
+    ]
+   },
+   "options": {
+    "Type": "sequential"
+   }
+  },
+  {
+   "id": "seq_water",
+   "about": "the same in 3 blocks from dce_block",
+   "via": "orthogonal",
+   "spec": {
+    "name": "water_main_fixed",
+    "alternatives": [
+     "sq",
+     "a",
+     "b"
+    ],
+    "rows": 24,
+    "blocks": 3,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      20,
+      40,
+      80,
+      120
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     },
+     "b": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "sq": "asc_sq + b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*quality + b_acc*access + b_cost*cost"
+     },
+     "priors": {
+      "asc_sq": 0.2,
+      "b_q": [
+       0.35,
+       0.6
+      ],
+      "b_acc": 0.3,
+      "b_cost": -0.012
+     }
+    },
+    "reject": [
+     "a.quality == 0 & a.access == 0",
+     "b.quality == 0 & b.access == 0"
+    ]
+   },
+   "options": {
+    "Type": "sequential"
+   },
+   "plain": "seq_water_plain"
+  },
+  {
+   "id": "seq_scenario_plain",
+   "about": "scenario variables go into the array of the first alternative",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "opt1",
+     "opt2"
+    ],
+    "rows": 18,
+    "attributes": {
+     "time": [
+      60,
+      90,
+      120
+     ],
+     "price": [
+      50,
+      80,
+      110
+     ],
+     "purpose": [
+      0,
+      1
+     ],
+     "season": [
+      1,
+      2,
+      3
+     ]
+    },
+    "scenario": [
+     "purpose",
+     "season"
+    ],
+    "model": {
+     "utility": {
+      "opt1": "b_time*time + b_price*price + b_tb*time*purpose + b_s.dummy*season*price",
+      "opt2": "b_time*time + b_price*price + b_tb*time*purpose + b_s.dummy*season*price"
+     },
+     "priors": {
+      "b_time": -0.02,
+      "b_price": -0.03,
+      "b_tb": -0.015,
+      "b_s": [
+       -0.004,
+       0.006
+      ]
+     }
+    },
+    "reject": [
+     "purpose == 1 & season == 3 & opt1.time == 120 & opt2.time == 120"
+    ],
+    "name": "scenario"
+   },
+   "options": {
+    "Type": "sequential"
+   }
+  },
+  {
+   "id": "seq_scenario",
+   "about": "the same in 2 blocks from dce_block",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "opt1",
+     "opt2"
+    ],
+    "rows": 18,
+    "blocks": 2,
+    "attributes": {
+     "time": [
+      60,
+      90,
+      120
+     ],
+     "price": [
+      50,
+      80,
+      110
+     ],
+     "purpose": [
+      0,
+      1
+     ],
+     "season": [
+      1,
+      2,
+      3
+     ]
+    },
+    "scenario": [
+     "purpose",
+     "season"
+    ],
+    "model": {
+     "utility": {
+      "opt1": "b_time*time + b_price*price + b_tb*time*purpose + b_s.dummy*season*price",
+      "opt2": "b_time*time + b_price*price + b_tb*time*purpose + b_s.dummy*season*price"
+     },
+     "priors": {
+      "b_time": -0.02,
+      "b_price": -0.03,
+      "b_tb": -0.015,
+      "b_s": [
+       -0.004,
+       0.006
+      ]
+     }
+    },
+    "reject": [
+     "purpose == 1 & season == 3 & opt1.time == 120 & opt2.time == 120"
+    ],
+    "name": "scenario"
+   },
+   "options": {
+    "Type": "sequential"
+   },
+   "plain": "seq_scenario_plain"
+  },
+  {
+   "id": "seq_three_alternatives",
+   "about": "three alternatives: two of them get a row order of their own; dominance",
+   "via": "orthogonal",
+   "spec": {
+    "name": "three",
+    "alternatives": [
+     "a",
+     "b",
+     "c"
+    ],
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b_q*quality + b_p*price",
+      "b": "b_q*quality + b_p*price",
+      "c": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.7,
+      "b_p": -0.06
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential"
+   }
+  },
+  {
+   "id": "seq_status_quo",
+   "about": "a status quo last with fixed levels, dummy coding",
+   "via": "orthogonal",
+   "spec": {
+    "name": "status_quo",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "attributes": {
+     "q": [
+      0,
+      1,
+      2
+     ],
+     "acc": [
+      0,
+      1
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "q": 0,
+      "acc": 0
+     }
+    },
+    "model": {
+     "utility": {
+      "a": "b_q.dummy*q + b_acc*acc",
+      "b": "b_q.dummy*q + b_acc*acc",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": [
+       0.3,
+       0.7
+      ],
+      "b_acc": 0.4,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential"
+   }
+  },
+  {
+   "id": "seq_same_counts",
+   "about": "alternatives with other attributes and the same numbers of levels: columns are copied by position",
+   "via": "orthogonal",
+   "spec": {
+    "name": "same_counts",
+    "alternatives": [
+     "car",
+     "bus"
+    ],
+    "attributes": {
+     "time": [
+      30,
+      40,
+      50,
+      55,
+      70
+     ],
+     "cost": [
+      5,
+      11,
+      12,
+      24
+     ],
+     "seats": [
+      0,
+      1
+     ]
+    },
+    "altLevels": {
+     "car": {
+      "time": [
+       30,
+       40,
+       50
+      ],
+      "cost": [
+       12,
+       24
+      ]
+     },
+     "bus": {
+      "time": [
+       40,
+       55,
+       70
+      ],
+      "seats": [
+       0,
+       1
+      ]
+     }
+    },
+    "fixed": {
+     "car": {
+      "seats": 1
+     },
+     "bus": {
+      "cost": 5
+     }
+    },
+    "model": {
+     "utility": {
+      "car": "b_time*time + b_cost*cost",
+      "bus": "asc_bus + b_time*time + b_seat*seats"
+     },
+     "priors": {
+      "b_time": -0.04,
+      "b_cost": -0.09,
+      "b_seat": 0.4,
+      "asc_bus": -0.6
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential"
+   }
+  },
+  {
+   "id": "seq_one_alternative",
+   "about": "one alternative with attributes: nothing to reorder",
+   "via": "orthogonal",
+   "spec": {
+    "name": "one_column",
+    "alternatives": [
+     "a",
+     "sq"
+    ],
+    "attributes": {
+     "price": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "price": [
+       1,
+       2,
+       3
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "price": 0
+     }
+    },
+    "model": {
+     "utility": {
+      "a": "b_p*price",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_p": -0.4,
+      "asc_sq": 0.3
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential"
+   }
+  },
+  {
+   "id": "seq_rp_halton",
+   "about": "dce_selftest.m:768: the first model is a mixed logit, so only the constraints rank the orders",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "type": "rp",
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     },
+     "random": {
+      "b1": "normal(0.2)"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Orders": 20,
+    "DrawType": "halton"
+   }
+  },
+  {
+   "id": "seq_two_models",
+   "about": "two models: the first one ranks the orders",
+   "via": "orthogonal",
+   "spec": {
+    "name": "two_models",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "models": [
+     {
+      "type": "mnl",
+      "utility": {
+       "a": "b_q*quality + b_acc*access + b_cost*cost",
+       "b": "b_q*quality + b_acc*access + b_cost*cost",
+       "sq": "asc_sq"
+      },
+      "priors": {
+       "b_q": 0.5,
+       "b_acc": 0.4,
+       "b_cost": -0.03,
+       "asc_sq": 0.2
+      },
+      "name": "main"
+     },
+     {
+      "type": "mnl",
+      "utility": {
+       "a": "b_q*quality + b_acc*access + b_cost*cost + b_qa*quality*access",
+       "b": "b_q*quality + b_acc*access + b_cost*cost + b_qa*quality*access",
+       "sq": "asc_sq"
+      },
+      "priors": {
+       "b_q": 0.4,
+       "b_acc": 0.3,
+       "b_cost": -0.025,
+       "asc_sq": 0.1,
+       "b_qa": 0.15
+      },
+      "name": "interaction"
+     }
+    ],
+    "weights": [
+     2,
+     1
+    ]
+   },
+   "options": {
+    "Type": "sequential"
+   }
+  },
+  {
+   "id": "seq_none",
+   "about": "five columns of 3 levels per alternative in 9 rows: no array",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ],
+     "x4": [
+      0,
+      1,
+      2
+     ],
+     "x5": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4 + b5*x5",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4 + b5*x5"
+     },
+     "priors": {
+      "b1": -0.1,
+      "b2": 0.2,
+      "b3": -0.3,
+      "b4": 0.4,
+      "b5": -0.5
+     }
+    },
+    "rows": 9
+   },
+   "options": {
+    "Type": "sequential",
+    "MaxRows": 9
+   }
+  },
+  {
+   "id": "seq_blocks_attempt_fails",
+   "about": "four columns of 3 levels in 9 rows, 3 blocks: no array with the block column, dce_block",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ],
+     "x4": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4"
+     },
+     "priors": {
+      "b1": -0.1,
+      "b2": 0.2,
+      "b3": -0.3,
+      "b4": 0.4
+     }
+    },
+    "rows": 9,
+    "blocks": 3
+   },
+   "options": {
+    "Type": "sequential"
+   }
+  },
+  {
+   "id": "seq_blocks_unequal",
+   "about": "18 rows in 4 blocks of unequal size from dce_block",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "blocks": 4
+   },
+   "options": {
+    "Type": "sequential"
+   },
+   "plain": "selftest_seq"
+  },
+  {
+   "id": "seq_panel",
+   "about": "the first model is a panel mixed logit (only the constraints rank the orders); blocks in the array",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "model": {
+     "type": "rppanel",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_q": "normal(0.4)",
+      "b_acc": "normal(0.5)"
+     }
+    },
+    "name": "panel_blocks_exact"
+   },
+   "options": {
+    "Type": "sequential",
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "prior",
+    "DrawType": "halton"
+   }
+  },
+  {
+   "id": "sim_mnl_plus_panel",
+   "about": "a multinomial logit and a panel mixed logit, 144 rows in 2 blocks",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "models": [
+     {
+      "name": "MNL",
+      "type": "mnl",
+      "utility": {
+       "a": "b_q*quality + b_acc*access + b_cost*cost",
+       "b": "b_q*quality + b_acc*access + b_cost*cost",
+       "sq": "asc_sq"
+      },
+      "priors": {
+       "b_q": 0.4,
+       "b_acc": 0.3,
+       "b_cost": -0.025,
+       "asc_sq": 0.25
+      }
+     },
+     {
+      "type": "rppanel",
+      "utility": {
+       "a": "b_q*quality + b_acc*access + b_cost*cost",
+       "b": "b_q*quality + b_acc*access + b_cost*cost",
+       "sq": "asc_sq"
+      },
+      "priors": {
+       "b_q": 0.5,
+       "b_acc": 0.4,
+       "b_cost": -0.03,
+       "asc_sq": 0.2
+      },
+      "random": {
+       "b_q": "normal(0.4)",
+       "b_acc": "normal(0.5)"
+      },
+      "name": "MXL"
+     }
+    ],
+    "name": "mnl_plus_panel"
+   },
+   "options": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "prior",
+    "DrawType": "halton"
+   }
+  },
+  {
+   "id": "tie_l2x2_seed1",
+   "about": "two columns of 2 levels, 4 rows; seed 1",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 1
+   }
+  },
+  {
+   "id": "tie_l2x2_priors_seed1",
+   "about": "the same with priors; seed 1",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 1
+   }
+  },
+  {
+   "id": "tie_l2x3_rows4_seed1",
+   "about": "three columns of 2 levels, 4 rows; seed 1",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 1
+   }
+  },
+  {
+   "id": "tie_l2x3_rows8_seed1",
+   "about": "three columns of 2 levels, 8 rows; seed 1",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     }
+    },
+    "rows": 8
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 1
+   }
+  },
+  {
+   "id": "tie_l2x3_rows8_priors_seed1",
+   "about": "the same with priors; seed 1",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3,
+      "b3": 0.5
+     }
+    },
+    "rows": 8
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 1
+   }
+  },
+  {
+   "id": "tie_l3x2_seed1",
+   "about": "two columns of 3 levels, 9 rows; seed 1",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 1
+   }
+  },
+  {
+   "id": "tie_l3x2_priors_seed1",
+   "about": "the same with priors; seed 1",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 1
+   }
+  },
+  {
+   "id": "tie_l3x2_dummy_seed1",
+   "about": "two columns of 3 levels, dummy coded; seed 1",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1.dummy*x1 + b2.dummy*x2",
+      "b": "b1.dummy*x1 + b2.dummy*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 1
+   }
+  },
+  {
+   "id": "tie_alt3_l2x2_seed1",
+   "about": "three alternatives, two columns of 2 levels; seed 1",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "c"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2",
+      "c": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 1
+   }
+  },
+  {
+   "id": "tie_alt3_l3x2_seed1",
+   "about": "three alternatives, two columns of 3 levels; seed 1",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "c"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2",
+      "c": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 1
+   }
+  },
+  {
+   "id": "tie_l2x4_seed1",
+   "about": "four columns of 2 levels, 8 rows; seed 1",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ],
+     "x4": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 1
+   }
+  },
+  {
+   "id": "tie_l3x4_seed1",
+   "about": "four columns of 3 levels, 9 rows; seed 1",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ],
+     "x4": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 1
+   }
+  },
+  {
+   "id": "tie_l4x2_seed1",
+   "about": "two columns of 4 levels, 16 rows; seed 1",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "x2": [
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 1
+   }
+  },
+  {
+   "id": "tie_l32_rows6_seed1",
+   "about": "levels 3 and 2, 6 rows; seed 1",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 1
+   }
+  },
+  {
+   "id": "tie_l32_rows12_seed1",
+   "about": "levels 3 and 2, 12 rows; seed 1",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     }
+    },
+    "rows": 12
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 1
+   }
+  },
+  {
+   "id": "tie_l2x2_seed2",
+   "about": "two columns of 2 levels, 4 rows; seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "tie_l2x2_priors_seed2",
+   "about": "the same with priors; seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "tie_l2x3_rows4_seed2",
+   "about": "three columns of 2 levels, 4 rows; seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "tie_l2x3_rows8_seed2",
+   "about": "three columns of 2 levels, 8 rows; seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     }
+    },
+    "rows": 8
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "tie_l2x3_rows8_priors_seed2",
+   "about": "the same with priors; seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3,
+      "b3": 0.5
+     }
+    },
+    "rows": 8
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "tie_l3x2_seed2",
+   "about": "two columns of 3 levels, 9 rows; seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "tie_l3x2_priors_seed2",
+   "about": "the same with priors; seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "tie_l3x2_dummy_seed2",
+   "about": "two columns of 3 levels, dummy coded; seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1.dummy*x1 + b2.dummy*x2",
+      "b": "b1.dummy*x1 + b2.dummy*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "tie_alt3_l2x2_seed2",
+   "about": "three alternatives, two columns of 2 levels; seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "c"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2",
+      "c": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "tie_alt3_l3x2_seed2",
+   "about": "three alternatives, two columns of 3 levels; seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "c"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2",
+      "c": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "tie_l2x4_seed2",
+   "about": "four columns of 2 levels, 8 rows; seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ],
+     "x4": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "tie_l3x4_seed2",
+   "about": "four columns of 3 levels, 9 rows; seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ],
+     "x4": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "tie_l4x2_seed2",
+   "about": "two columns of 4 levels, 16 rows; seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "x2": [
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "tie_l32_rows6_seed2",
+   "about": "levels 3 and 2, 6 rows; seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "tie_l32_rows12_seed2",
+   "about": "levels 3 and 2, 12 rows; seed 2",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     }
+    },
+    "rows": 12
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 2
+   }
+  },
+  {
+   "id": "tie_l2x2_seed3",
+   "about": "two columns of 2 levels, 4 rows; seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "tie_l2x2_priors_seed3",
+   "about": "the same with priors; seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "tie_l2x3_rows4_seed3",
+   "about": "three columns of 2 levels, 4 rows; seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "tie_l2x3_rows8_seed3",
+   "about": "three columns of 2 levels, 8 rows; seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     }
+    },
+    "rows": 8
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "tie_l2x3_rows8_priors_seed3",
+   "about": "the same with priors; seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3,
+      "b3": 0.5
+     }
+    },
+    "rows": 8
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "tie_l3x2_seed3",
+   "about": "two columns of 3 levels, 9 rows; seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "tie_l3x2_priors_seed3",
+   "about": "the same with priors; seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     },
+     "priors": {
+      "b1": 0.4,
+      "b2": -0.3
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "tie_l3x2_dummy_seed3",
+   "about": "two columns of 3 levels, dummy coded; seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1.dummy*x1 + b2.dummy*x2",
+      "b": "b1.dummy*x1 + b2.dummy*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "tie_alt3_l2x2_seed3",
+   "about": "three alternatives, two columns of 2 levels; seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "c"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2",
+      "c": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "tie_alt3_l3x2_seed3",
+   "about": "three alternatives, two columns of 3 levels; seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "c"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2",
+      "c": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "tie_l2x4_seed3",
+   "about": "four columns of 2 levels, 8 rows; seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ],
+     "x3": [
+      0,
+      1
+     ],
+     "x4": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "tie_l3x4_seed3",
+   "about": "four columns of 3 levels, 9 rows; seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ],
+     "x4": [
+      0,
+      1,
+      2
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "tie_l4x2_seed3",
+   "about": "two columns of 4 levels, 16 rows; seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      1,
+      2,
+      3,
+      4
+     ],
+     "x2": [
+      1,
+      2,
+      3,
+      4
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "tie_l32_rows6_seed3",
+   "about": "levels 3 and 2, 6 rows; seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "tie_l32_rows12_seed3",
+   "about": "levels 3 and 2, 12 rows; seed 3",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     }
+    },
+    "rows": 12
+   },
+   "options": {
+    "Type": "sequential",
+    "Seed": 3
+   }
+  },
+  {
+   "id": "err_type",
+   "about": "an unknown Type",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Type": "foo"
+   }
+  },
+  {
+   "id": "err_type_number",
+   "about": "Type as a number",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Type": 5
+   }
+  },
+  {
+   "id": "err_tries_zero",
+   "about": "Tries = 0 (dce_selftest.m:772)",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Tries": 0
+   }
+  },
+  {
+   "id": "err_tries_noninteger",
+   "about": "Tries not whole",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Tries": 2.5
+   }
+  },
+  {
+   "id": "err_tries_text",
+   "about": "Tries as text",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Tries": "3"
+   }
+  },
+  {
+   "id": "err_tries_vector",
+   "about": "Tries as a vector",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Tries": [
+     2,
+     3
+    ]
+   }
+  },
+  {
+   "id": "err_tries_logical",
+   "about": "Tries as a logical value",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Tries": true
+   }
+  },
+  {
+   "id": "err_orders_zero",
+   "about": "Orders = 0 (dce_selftest.m:773)",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential",
+    "Orders": 0
+   }
+  },
+  {
+   "id": "err_orders_simultaneous",
+   "about": "Orders is checked also when it is not used",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Orders": -1
+   }
+  },
+  {
+   "id": "err_type_before_tries",
+   "about": "the type is checked first",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Tries": 0,
+    "Type": "foo"
+   }
+  },
+  {
+   "id": "err_maxrows_small",
+   "about": "MaxRows below the smallest suitable number of rows (dce_selftest.m:770)",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "MaxRows": 12
+   }
+  },
+  {
+   "id": "err_maxrows_text",
+   "about": "MaxRows as text",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "MaxRows": "x"
+   }
+  },
+  {
+   "id": "err_maxrows_vector",
+   "about": "MaxRows as a vector",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "MaxRows": [
+     36,
+     72
+    ]
+   }
+  },
+  {
+   "id": "err_maxrows_logical",
+   "about": "MaxRows as a logical value",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "MaxRows": true
+   }
+  },
+  {
+   "id": "err_maxrows_rows_noninteger",
+   "about": "rows that are not whole, in the message",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12.5,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "MaxRows": 12
+   }
+  },
+  {
+   "id": "err_seq_levels",
+   "about": "sequential with other numbers of levels in the second alternative",
+   "via": "orthogonal",
+   "spec": {
+    "name": "labelled",
+    "alternatives": [
+     "car",
+     "bus",
+     "train"
+    ],
+    "attributes": {
+     "time": [
+      25,
+      30,
+      40,
+      45,
+      50,
+      70
+     ],
+     "cost": [
+      5,
+      8,
+      11,
+      12,
+      16,
+      24
+     ],
+     "headway": [
+      10,
+      20,
+      30,
+      60
+     ]
+    },
+    "altLevels": {
+     "car": {
+      "time": [
+       30,
+       40,
+       50
+      ],
+      "cost": [
+       12,
+       24
+      ]
+     },
+     "bus": {
+      "time": [
+       40,
+       70
+      ],
+      "cost": [
+       5,
+       11
+      ],
+      "headway": [
+       10,
+       20,
+       30
+      ]
+     },
+     "train": {
+      "time": [
+       25,
+       45
+      ],
+      "cost": [
+       8,
+       16
+      ],
+      "headway": [
+       30,
+       60
+      ]
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "car": "b_time*time + b_cost*cost",
+      "bus": "asc_bus + b_time*time + b_cost*cost + b_head*headway",
+      "train": "asc_train + b_time*time + b_cost*cost + b_head*headway"
+     },
+     "priors": {
+      "b_time": -0.04,
+      "b_cost": -0.09,
+      "b_head": -0.015,
+      "asc_bus": -0.6,
+      "asc_train": -0.2
+     }
+    },
+    "dominance": [
+     "car",
+     "bus",
+     "train"
+    ]
+   },
+   "options": {
+    "Type": "sequential"
+   }
+  },
+  {
+   "id": "err_seq_levels_design",
+   "about": "the same through dce_design",
+   "via": "design",
+   "spec": {
+    "name": "labelled",
+    "alternatives": [
+     "car",
+     "bus",
+     "train"
+    ],
+    "attributes": {
+     "time": [
+      25,
+      30,
+      40,
+      45,
+      50,
+      70
+     ],
+     "cost": [
+      5,
+      8,
+      11,
+      12,
+      16,
+      24
+     ],
+     "headway": [
+      10,
+      20,
+      30,
+      60
+     ]
+    },
+    "altLevels": {
+     "car": {
+      "time": [
+       30,
+       40,
+       50
+      ],
+      "cost": [
+       12,
+       24
+      ]
+     },
+     "bus": {
+      "time": [
+       40,
+       70
+      ],
+      "cost": [
+       5,
+       11
+      ],
+      "headway": [
+       10,
+       20,
+       30
+      ]
+     },
+     "train": {
+      "time": [
+       25,
+       45
+      ],
+      "cost": [
+       8,
+       16
+      ],
+      "headway": [
+       30,
+       60
+      ]
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "car": "b_time*time + b_cost*cost",
+      "bus": "asc_bus + b_time*time + b_cost*cost + b_head*headway",
+      "train": "asc_train + b_time*time + b_cost*cost + b_head*headway"
+     },
+     "priors": {
+      "b_time": -0.04,
+      "b_cost": -0.09,
+      "b_head": -0.015,
+      "asc_bus": -0.6,
+      "asc_train": -0.2
+     }
+    },
+    "dominance": [
+     "car",
+     "bus",
+     "train"
+    ],
+    "type": "orthogonal-sequential"
+   },
+   "options": {},
+   "cli": true
+  },
+  {
+   "id": "err_seq_no_attributes",
+   "about": "sequential without an alternative that has attributes",
+   "via": "orthogonal",
+   "spec": {
+    "name": "only_scenario",
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "attributes": {
+     "season": [
+      1,
+      2,
+      3
+     ],
+     "x": [
+      0,
+      1
+     ]
+    },
+    "scenario": [
+     "season",
+     "x"
+    ],
+    "model": {
+     "utility": {
+      "a": "asc_a + b_s*season + b_x*x",
+      "b": ""
+     },
+     "priors": {
+      "asc_a": 0.1,
+      "b_s": 0.2,
+      "b_x": 0.3
+     }
+    }
+   },
+   "options": {
+    "Type": "sequential"
+   }
+  },
+  {
+   "id": "err_unknown_option",
+   "about": "an option that does not exist",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Foo": 1
+   }
+  },
+  {
+   "id": "err_rows_option",
+   "about": "Rows is an option of dce_full, not of dce_orthogonal",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Rows": 36
+   }
+  },
+  {
+   "id": "err_seed",
+   "about": "an impossible value of an option of dd_options",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Seed": -1
+   }
+  },
+  {
+   "id": "err_unknown_field",
+   "about": "a field that the specification does not have (first compile)",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "colour": 1
+   },
+   "options": {}
+  },
+  {
+   "id": "err_options_before_rows",
+   "about": "an unknown option is reported before MaxRows",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {
+    "Foo": 1,
+    "MaxRows": 12
+   }
+  },
+  {
+   "id": "err_blocks_many",
+   "about": "more blocks than rows (second compile)",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "blocks": 50
+   },
+   "options": {}
+  },
+  {
+   "id": "err_blocks_noninteger",
+   "about": "blocks = 2.5 (second compile)",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "blocks": 2.5
+   },
+   "options": {}
+  },
+  {
+   "id": "err_blocks_text",
+   "about": "blocks as text: MATLAB stops with an error of its own",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    },
+    "blocks": "two"
+   },
+   "options": {}
+  },
+  {
+   "id": "err_rows_text",
+   "about": "rows as text: MATLAB stops with an error of its own",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": "12",
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {}
+  },
+  {
+   "id": "err_rows_vector",
+   "about": "rows as a vector: MATLAB stops with an error of its own",
+   "via": "orthogonal",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": [
+     12,
+     24
+    ],
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1
+     ]
+    },
+    "dominance": false,
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": -0.2,
+      "b3": 0.5
+     }
+    }
+   },
+   "options": {}
+  }
+ ],
+ "arrays": [
+  {
+   "id": "selftest",
+   "about": "the six arrays of dce_selftest.m:741, one stream",
+   "seed": 5,
+   "calls": [
+    {
+     "rows": 8,
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "tries": 30
+    },
+    {
+     "rows": 9,
+     "levels": [
+      3,
+      3,
+      3,
+      3
+     ],
+     "tries": 30
+    },
+    {
+     "rows": 16,
+     "levels": [
+      4,
+      4,
+      4,
+      4,
+      4
+     ],
+     "tries": 30
+    },
+    {
+     "rows": 12,
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "tries": 30
+    },
+    {
+     "rows": 18,
+     "levels": [
+      2,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "tries": 30
+    },
+    {
+     "rows": 36,
+     "levels": [
+      3,
+      3,
+      3,
+      3,
+      2,
+      2
+     ],
+     "tries": 30
+    }
+   ]
+  },
+  {
+   "id": "selftest_seed4",
+   "about": "the same six on the stream with seed 4: the third one (4^5 in 16 rows) is not found in 30 tries",
+   "seed": 4,
+   "calls": [
+    {
+     "rows": 8,
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "tries": 30
+    },
+    {
+     "rows": 9,
+     "levels": [
+      3,
+      3,
+      3,
+      3
+     ],
+     "tries": 30
+    },
+    {
+     "rows": 16,
+     "levels": [
+      4,
+      4,
+      4,
+      4,
+      4
+     ],
+     "tries": 30
+    },
+    {
+     "rows": 12,
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "tries": 30
+    },
+    {
+     "rows": 18,
+     "levels": [
+      2,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "tries": 30
+    },
+    {
+     "rows": 36,
+     "levels": [
+      3,
+      3,
+      3,
+      3,
+      2,
+      2
+     ],
+     "tries": 30
+    }
+   ]
+  },
+  {
+   "id": "mixed_seed1",
+   "about": "levels in an order that is not descending",
+   "seed": 1,
+   "calls": [
+    {
+     "rows": 36,
+     "levels": [
+      2,
+      3,
+      2,
+      3,
+      3
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 24,
+     "levels": [
+      2,
+      4,
+      3
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 72,
+     "levels": [
+      3,
+      2,
+      3,
+      2,
+      3,
+      2,
+      3
+     ],
+     "tries": 10
+    },
+    {
+     "rows": 48,
+     "levels": [
+      2,
+      4,
+      2,
+      3,
+      2
+     ],
+     "tries": 10
+    },
+    {
+     "rows": 20,
+     "levels": [
+      2,
+      5,
+      2
+     ],
+     "tries": 10
+    }
+   ]
+  },
+  {
+   "id": "small_seed1",
+   "about": "small arrays, one column, one row per level",
+   "seed": 1,
+   "calls": [
+    {
+     "rows": 4,
+     "levels": [
+      2,
+      2,
+      2
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 2,
+     "levels": [
+      2
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 3,
+     "levels": [
+      3
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 6,
+     "levels": [
+      3,
+      2
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 6,
+     "levels": [
+      6
+     ],
+     "tries": 5
+    },
+    {
+     "rows": 8,
+     "levels": [
+      4,
+      2,
+      2,
+      2,
+      2
+     ],
+     "tries": 20
+    }
+   ]
+  },
+  {
+   "id": "none_seed1",
+   "about": "sizes that hold no orthogonal array: the nearest one of a few tries",
+   "seed": 1,
+   "calls": [
+    {
+     "rows": 9,
+     "levels": [
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "tries": 3
+    },
+    {
+     "rows": 6,
+     "levels": [
+      3,
+      2,
+      2
+     ],
+     "tries": 3
+    },
+    {
+     "rows": 12,
+     "levels": [
+      4,
+      6
+     ],
+     "tries": 3
+    },
+    {
+     "rows": 4,
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "tries": 5
+    },
+    {
+     "rows": 8,
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+     ],
+     "tries": 4
+    },
+    {
+     "rows": 27,
+     "levels": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "tries": 1
+    },
+    {
+     "rows": 12,
+     "levels": [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "tries": 2
+    }
+   ]
+  },
+  {
+   "id": "mixed_seed2",
+   "about": "levels in an order that is not descending",
+   "seed": 2,
+   "calls": [
+    {
+     "rows": 36,
+     "levels": [
+      2,
+      3,
+      2,
+      3,
+      3
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 24,
+     "levels": [
+      2,
+      4,
+      3
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 72,
+     "levels": [
+      3,
+      2,
+      3,
+      2,
+      3,
+      2,
+      3
+     ],
+     "tries": 10
+    },
+    {
+     "rows": 48,
+     "levels": [
+      2,
+      4,
+      2,
+      3,
+      2
+     ],
+     "tries": 10
+    },
+    {
+     "rows": 20,
+     "levels": [
+      2,
+      5,
+      2
+     ],
+     "tries": 10
+    }
+   ]
+  },
+  {
+   "id": "small_seed2",
+   "about": "small arrays, one column, one row per level",
+   "seed": 2,
+   "calls": [
+    {
+     "rows": 4,
+     "levels": [
+      2,
+      2,
+      2
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 2,
+     "levels": [
+      2
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 3,
+     "levels": [
+      3
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 6,
+     "levels": [
+      3,
+      2
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 6,
+     "levels": [
+      6
+     ],
+     "tries": 5
+    },
+    {
+     "rows": 8,
+     "levels": [
+      4,
+      2,
+      2,
+      2,
+      2
+     ],
+     "tries": 20
+    }
+   ]
+  },
+  {
+   "id": "none_seed2",
+   "about": "sizes that hold no orthogonal array: the nearest one of a few tries",
+   "seed": 2,
+   "calls": [
+    {
+     "rows": 9,
+     "levels": [
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "tries": 3
+    },
+    {
+     "rows": 6,
+     "levels": [
+      3,
+      2,
+      2
+     ],
+     "tries": 3
+    },
+    {
+     "rows": 12,
+     "levels": [
+      4,
+      6
+     ],
+     "tries": 3
+    },
+    {
+     "rows": 4,
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "tries": 5
+    },
+    {
+     "rows": 8,
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+     ],
+     "tries": 4
+    },
+    {
+     "rows": 27,
+     "levels": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "tries": 1
+    },
+    {
+     "rows": 12,
+     "levels": [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "tries": 2
+    }
+   ]
+  },
+  {
+   "id": "mixed_seed3",
+   "about": "levels in an order that is not descending",
+   "seed": 3,
+   "calls": [
+    {
+     "rows": 36,
+     "levels": [
+      2,
+      3,
+      2,
+      3,
+      3
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 24,
+     "levels": [
+      2,
+      4,
+      3
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 72,
+     "levels": [
+      3,
+      2,
+      3,
+      2,
+      3,
+      2,
+      3
+     ],
+     "tries": 10
+    },
+    {
+     "rows": 48,
+     "levels": [
+      2,
+      4,
+      2,
+      3,
+      2
+     ],
+     "tries": 10
+    },
+    {
+     "rows": 20,
+     "levels": [
+      2,
+      5,
+      2
+     ],
+     "tries": 10
+    }
+   ]
+  },
+  {
+   "id": "small_seed3",
+   "about": "small arrays, one column, one row per level",
+   "seed": 3,
+   "calls": [
+    {
+     "rows": 4,
+     "levels": [
+      2,
+      2,
+      2
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 2,
+     "levels": [
+      2
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 3,
+     "levels": [
+      3
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 6,
+     "levels": [
+      3,
+      2
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 6,
+     "levels": [
+      6
+     ],
+     "tries": 5
+    },
+    {
+     "rows": 8,
+     "levels": [
+      4,
+      2,
+      2,
+      2,
+      2
+     ],
+     "tries": 20
+    }
+   ]
+  },
+  {
+   "id": "none_seed3",
+   "about": "sizes that hold no orthogonal array: the nearest one of a few tries",
+   "seed": 3,
+   "calls": [
+    {
+     "rows": 9,
+     "levels": [
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "tries": 3
+    },
+    {
+     "rows": 6,
+     "levels": [
+      3,
+      2,
+      2
+     ],
+     "tries": 3
+    },
+    {
+     "rows": 12,
+     "levels": [
+      4,
+      6
+     ],
+     "tries": 3
+    },
+    {
+     "rows": 4,
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "tries": 5
+    },
+    {
+     "rows": 8,
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+     ],
+     "tries": 4
+    },
+    {
+     "rows": 27,
+     "levels": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "tries": 1
+    },
+    {
+     "rows": 12,
+     "levels": [
+      3,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "tries": 2
+    }
+   ]
+  },
+  {
+   "id": "large",
+   "about": "larger arrays",
+   "seed": 11,
+   "calls": [
+    {
+     "rows": 144,
+     "levels": [
+      3,
+      2,
+      4,
+      3,
+      2,
+      4
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 144,
+     "levels": [
+      3,
+      2,
+      4,
+      3,
+      2,
+      4,
+      3
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 100,
+     "levels": [
+      5,
+      5,
+      2,
+      5
+     ],
+     "tries": 10
+    },
+    {
+     "rows": 64,
+     "levels": [
+      4,
+      4,
+      4,
+      4,
+      4,
+      4,
+      2,
+      2,
+      2,
+      2
+     ],
+     "tries": 5
+    }
+   ]
+  },
+  {
+   "id": "stream0",
+   "about": "a stream with seed 0",
+   "seed": 0,
+   "calls": [
+    {
+     "rows": 18,
+     "levels": [
+      3,
+      3,
+      2,
+      3
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 36,
+     "levels": [
+      3,
+      3,
+      2,
+      3,
+      3,
+      2,
+      3
+     ],
+     "tries": 20
+    }
+   ]
+  },
+  {
+   "id": "blocks_attempt_fails",
+   "about": "the two calls of the design blocks_attempt_fails (stream seed 1 + 53)",
+   "seed": 54,
+   "calls": [
+    {
+     "rows": 8,
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2,
+      4
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 8,
+     "levels": [
+      2,
+      2,
+      2,
+      2,
+      2,
+      2
+     ],
+     "tries": 20
+    }
+   ]
+  },
+  {
+   "id": "none_blocks",
+   "about": "the two calls of the design none_blocks",
+   "seed": 54,
+   "calls": [
+    {
+     "rows": 9,
+     "levels": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "tries": 20
+    },
+    {
+     "rows": 9,
+     "levels": [
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3,
+      3
+     ],
+     "tries": 20
+    }
+   ]
+  },
+  {
+   "id": "err_rows",
+   "about": "rows that are no multiple of a number of levels",
+   "seed": 1,
+   "calls": [
+    {
+     "rows": 10,
+     "levels": [
+      2,
+      3
+     ],
+     "tries": 5
+    }
+   ]
+  },
+  {
+   "id": "err_rows_first",
+   "about": "the error leaves the stream untouched",
+   "seed": 1,
+   "calls": [
+    {
+     "rows": 9,
+     "levels": [
+      3,
+      2
+     ],
+     "tries": 5
+    }
+   ]
+  }
+ ]
+}

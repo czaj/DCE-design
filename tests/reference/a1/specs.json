@@ -1,0 +1,3266 @@
+{
+ "specs": [
+  {
+   "id": "a1_rows_ratio",
+   "about": "fewer than two observations per parameter; 4 rows for attributes with 3 and 4 levels (nearest: one number); every level fewer than twice",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 4,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "name": "a1_rows_ratio"
+   },
+   "designs": [
+    {
+     "kind": "random"
+    }
+   ]
+  },
+  {
+   "id": "a1_rows_nearest",
+   "about": "20 rows cannot balance 3 levels: the two nearest numbers that can",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 20,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "name": "a1_rows_nearest"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_rows_few",
+   "about": "an attribute with 8 levels in 12 rows: each level fewer than twice",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ],
+     "z": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "bx*x + bz*z",
+      "b": "bx*x + bz*z"
+     },
+     "priors": {
+      "bx": -0.2,
+      "bz": 0.5
+     }
+    },
+    "name": "a1_rows_few"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_blocks_uneven",
+   "about": "14 rows in 4 blocks: unequal blocks, a block smaller than the number of levels, few tasks per respondent",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 14,
+    "blocks": 4,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "name": "a1_blocks_uneven"
+   },
+   "designs": [
+    {
+     "kind": "random"
+    }
+   ]
+  },
+  {
+   "id": "a1_blocks_levels",
+   "about": "blocks of two tasks: more levels than tasks, the three largest numbers of blocks that would do",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 24,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "blocks": 12,
+    "name": "a1_blocks_levels"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_blocks_none",
+   "about": "a block smaller than the number of levels and no number of blocks helps",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 6,
+    "blocks": 2,
+    "attributes": {
+     "x": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+     ],
+     "z": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "bx*x + bz*z",
+      "b": "bx*x + bz*z"
+     },
+     "priors": {
+      "bx": -0.2,
+      "bz": 0.5
+     }
+    },
+    "name": "a1_blocks_none"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_blocks_long",
+   "about": "18 tasks per respondent; several numbers of blocks allow balance within blocks",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 72,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "blocks": 4,
+    "name": "a1_blocks_long"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_blocks_long_half",
+   "about": "17 tasks per respondent: half of it is not a whole number",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 34,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "blocks": 2,
+    "name": "a1_blocks_long_half"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_blocks_one_good",
+   "about": "one number of blocks allows balance within blocks",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 36,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "blocks": 2,
+    "name": "a1_blocks_one_good"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_guard_sound",
+   "about": "the sound specification of the self-test: no warning",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 24,
+    "blocks": 3,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "utility": {
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": [
+       0.35,
+       0.6
+      ],
+      "b_acc": 0.3,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "name": "a1_guard_sound"
+   },
+   "designs": [
+    {
+     "kind": "random"
+    },
+    {
+     "kind": "raw"
+    }
+   ]
+  },
+  {
+   "id": "a1_units_sign",
+   "about": "a cost prior per 10 instead of per 1 and with the wrong sign (self-test gw)",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 24,
+    "blocks": 3,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "utility": {
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": [
+       0.35,
+       0.6
+      ],
+      "b_acc": 0.3,
+      "b_cost": 0.3,
+      "asc_sq": 0.2
+     }
+    },
+    "name": "a1_units_sign"
+   },
+   "designs": [
+    {
+     "kind": "random"
+    }
+   ]
+  },
+  {
+   "id": "a1_sign_names",
+   "about": "which names count as a cost: the attribute's name, a Polish word under a capital, a constant with a digit; not an interaction, not a dummy coded attribute, not a word that only contains 'cost'",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "dominance": false,
+    "attributes": {
+     "price": [
+      1,
+      2,
+      3
+     ],
+     "effort": [
+      0,
+      5,
+      10
+     ],
+     "q": [
+      0,
+      1,
+      2
+     ],
+     "fee": [
+      0,
+      1
+     ],
+     "oplata": [
+      0,
+      0.5,
+      1
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "price": 1,
+      "effort": 0,
+      "q": 0,
+      "fee": 0,
+      "oplata": 0
+     }
+    },
+    "model": {
+     "utility": {
+      "a": "b_p*price + b_costly*effort + b_q.dummy*q + b_pq*price*q + b_fee.dummy*fee + b_Cena*oplata",
+      "b": "b_p*price + b_costly*effort + b_q.dummy*q + b_pq*price*q + b_fee.dummy*fee + b_Cena*oplata",
+      "sq": "asc_tax2"
+     },
+     "priors": {
+      "b_p": 0.123456,
+      "b_costly": 0.1,
+      "b_q": [
+       0.2,
+       0.4
+      ],
+      "b_pq": 0.01,
+      "b_fee": 0.3,
+      "b_Cena": 0.25,
+      "asc_tax2": 0.5
+     }
+    },
+    "name": "a1_sign_names"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_units_large",
+   "about": "priors that move utility by more than 6: number formats of the prior and of the range",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "dominance": false,
+    "attributes": {
+     "income": [
+      10000,
+      25000,
+      40000
+     ],
+     "share": [
+      0.125,
+      0.25,
+      0.5
+     ],
+     "d": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b_inc*income + b_sh*share + b_d.effects*d",
+      "b": "b_inc*income + b_sh*share + b_d.effects*d"
+     },
+     "priors": {
+      "b_inc": 0.00123456,
+      "b_sh": -17.5,
+      "b_d": [
+       3.3,
+       -0.2
+      ]
+     }
+    },
+    "name": "a1_units_large"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_priors_tiny",
+   "about": "priors that move utility by less than 0.05 (two digits of the largest effect)",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.000125,
+      "b_cost": 0.005208333,
+      "b_tr": 0
+     }
+    },
+    "name": "a1_priors_tiny"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_priors_zero",
+   "about": "no priors: all zero",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     }
+    },
+    "name": "a1_priors_zero"
+   },
+   "designs": [
+    {
+     "kind": "random"
+    }
+   ]
+  },
+  {
+   "id": "a1_priors_zero_bayes",
+   "about": "priors centred on zero with a spread: no remark on zero priors, the sign is open",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": "N(0, 0.01)",
+      "b_cost": "U(-0.2, 0.2)",
+      "b_tr": "N(0, 1)"
+     }
+    },
+    "name": "a1_priors_zero_bayes"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_priors_zero_fixed",
+   "about": "priors centred on zero and used at their means (stat = 'fixed'): all priors are zero",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": "N(0, 0.01)",
+      "b_cost": "U(-0.2, 0.2)",
+      "b_tr": 0
+     },
+     "stat": "fixed"
+    },
+    "name": "a1_priors_zero_fixed"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_bayes_sign",
+   "about": "Bayesian priors that leave the sign open: normal, uniform, one that does not",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": "N(-0.045, 0.01)",
+      "b_cost": "U(-0.2, 0.6)",
+      "b_tr": "N(-0.35, 0.3)"
+     }
+    },
+    "name": "a1_bayes_sign"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_bayes_sign_uniform",
+   "about": "uniform priors on both sides of zero, one of them wholly positive, a lognormal coefficient left out",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "rppanel",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": "U(-0.1, 0.02)",
+      "b_cost": "N(-1.4, 2)",
+      "b_tr": "U(0.1, 0.5)"
+     },
+     "random": {
+      "b_cost": "-lognormal(0.5)"
+     }
+    },
+    "blocks": 2,
+    "name": "a1_bayes_sign_uniform"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_identify_constant",
+   "about": "a constant next to dummies whose base level only the status quo has (self-test gn)",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 24,
+    "blocks": 3,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ],
+      "quality": [
+       1,
+       2
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ],
+      "quality": [
+       1,
+       2
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "utility": {
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": [
+       0.35,
+       0.6
+      ],
+      "b_acc": 0.3,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "name": "a1_identify_constant"
+   },
+   "designs": [
+    {
+     "kind": "random"
+    }
+   ]
+  },
+  {
+   "id": "a1_identify_scenario",
+   "about": "the main effect of a scenario variable (self-test gs)",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "scenario": [
+     "season"
+    ],
+    "attributes": {
+     "x": [
+      0,
+      1,
+      2
+     ],
+     "p": [
+      1,
+      2,
+      3
+     ],
+     "season": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b_x*x + b_p*p + b_s*season",
+      "b": "b_x*x + b_p*p + b_s*season"
+     },
+     "priors": {
+      "b_x": 0.4,
+      "b_p": -0.3,
+      "b_s": 0.2
+     }
+    },
+    "name": "a1_identify_scenario"
+   },
+   "designs": [
+    {
+     "kind": "random"
+    }
+   ]
+  },
+  {
+   "id": "a1_size_exhaustive",
+   "about": "20 sets with repeats: every design can be evaluated (self-test)",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 5,
+    "balance": "none",
+    "dominance": false,
+    "unique": false,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     },
+     "priors": {
+      "b1": 1.5,
+      "b2": -1
+     }
+    },
+    "name": "a1_size_exhaustive"
+   },
+   "designs": [
+    {
+     "kind": "random"
+    },
+    {
+     "kind": "raw"
+    }
+   ]
+  },
+  {
+   "id": "a1_size_exhaustive_bayes_20000",
+   "about": "the same with Bayesian priors and 20000 draws in the search: seconds, minutes, hours",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 5,
+    "balance": "none",
+    "dominance": false,
+    "unique": false,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     },
+     "priors": {
+      "b1": "N(1.5, 0.2)",
+      "b2": -1
+     }
+    },
+    "search": {
+     "BayesDraws": 20000
+    },
+    "name": "a1_size_exhaustive_bayes_20000"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_size_exhaustive_bayes_1000000",
+   "about": "the same with Bayesian priors and 1000000 draws in the search: seconds, minutes, hours",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 5,
+    "balance": "none",
+    "dominance": false,
+    "unique": false,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     },
+     "priors": {
+      "b1": "N(1.5, 0.2)",
+      "b2": -1
+     }
+    },
+    "search": {
+     "BayesDraws": 1000000
+    },
+    "name": "a1_size_exhaustive_bayes_1000000"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_size_exhaustive_bayes_100000000",
+   "about": "the same with Bayesian priors and 100000000 draws in the search: seconds, minutes, hours",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 5,
+    "balance": "none",
+    "dominance": false,
+    "unique": false,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     },
+     "priors": {
+      "b1": "N(1.5, 0.2)",
+      "b2": -1
+     }
+    },
+    "search": {
+     "BayesDraws": 100000000
+    },
+    "name": "a1_size_exhaustive_bayes_100000000"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_size_small_3",
+   "about": "162 distinct tasks, 3 rows: from seconds to thousands of years",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 3,
+    "balance": "none",
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.8,
+      "b2": -0.5,
+      "b3": 0.3
+     }
+    },
+    "name": "a1_size_small_3"
+   },
+   "designs": [
+    {
+     "kind": "random"
+    }
+   ]
+  },
+  {
+   "id": "a1_size_small_4",
+   "about": "162 distinct tasks, 4 rows: from seconds to thousands of years",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 4,
+    "balance": "none",
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.8,
+      "b2": -0.5,
+      "b3": 0.3
+     }
+    },
+    "name": "a1_size_small_4"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_size_small_5",
+   "about": "162 distinct tasks, 5 rows: from seconds to thousands of years",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 5,
+    "balance": "none",
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.8,
+      "b2": -0.5,
+      "b3": 0.3
+     }
+    },
+    "name": "a1_size_small_5"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_size_small_6",
+   "about": "162 distinct tasks, 6 rows: from seconds to thousands of years",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 6,
+    "balance": "none",
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.8,
+      "b2": -0.5,
+      "b3": 0.3
+     }
+    },
+    "name": "a1_size_small_6"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_size_small_7",
+   "about": "162 distinct tasks, 7 rows: from seconds to thousands of years",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 7,
+    "balance": "none",
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.8,
+      "b2": -0.5,
+      "b3": 0.3
+     }
+    },
+    "name": "a1_size_small_7"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_size_small_8",
+   "about": "162 distinct tasks, 8 rows: from seconds to thousands of years",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 8,
+    "balance": "none",
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.8,
+      "b2": -0.5,
+      "b3": 0.3
+     }
+    },
+    "name": "a1_size_small_8"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_size_small_9",
+   "about": "162 distinct tasks, 9 rows: from seconds to thousands of years",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 9,
+    "balance": "none",
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.8,
+      "b2": -0.5,
+      "b3": 0.3
+     }
+    },
+    "name": "a1_size_small_9"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_size_small_12",
+   "about": "162 distinct tasks, 12 rows: from seconds to thousands of years",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "balance": "none",
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.8,
+      "b2": -0.5,
+      "b3": 0.3
+     }
+    },
+    "name": "a1_size_small_12"
+   },
+   "designs": [
+    {
+     "kind": "random"
+    }
+   ]
+  },
+  {
+   "id": "a1_size_limit",
+   "about": "a larger limit for the exhaustive search (ExhaustiveMax in spec.search), which the list with mirror images exceeds",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 4,
+    "balance": "none",
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.8,
+      "b2": -0.5,
+      "b3": 0.3
+     }
+    },
+    "search": {
+     "ExhaustiveMax": 30000000.0
+    },
+    "name": "a1_size_limit"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_size_limit_big",
+   "about": "the same with a list of more than 10^12 sets",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 6,
+    "balance": "none",
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2
+     ],
+     "x2": [
+      0,
+      1,
+      2
+     ],
+     "x3": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.8,
+      "b2": -0.5,
+      "b3": 0.3
+     }
+    },
+    "search": {
+     "ExhaustiveMax": 1000000000000.0
+    },
+    "name": "a1_size_limit_big"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_size_limit_low",
+   "about": "a low limit: 15504 designs are too many, and evaluating them would take a second",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 5,
+    "balance": "none",
+    "dominance": false,
+    "unique": false,
+    "attributes": {
+     "x1": [
+      0,
+      1
+     ],
+     "x2": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2",
+      "b": "b1*x1 + b2*x2"
+     },
+     "priors": {
+      "b1": 1.5,
+      "b2": -1
+     }
+    },
+    "search": {
+     "ExhaustiveMax": 1000
+    },
+    "name": "a1_size_limit_low"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_size_thousand",
+   "about": "32 thousand tasks, 16 thousand of them distinct: too many for the efficiency bound",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 30,
+    "dominance": false,
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "x2": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "x3": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3",
+      "b": "b1*x1 + b2*x2 + b3*x3"
+     },
+     "priors": {
+      "b1": 0.2,
+      "b2": -0.3,
+      "b3": 0.15
+     }
+    },
+    "name": "a1_size_thousand"
+   },
+   "designs": [
+    {
+     "kind": "raw"
+    }
+   ]
+  },
+  {
+   "id": "a1_size_billion",
+   "about": "4.3 billion tasks, a rule that excludes part of them: the share comes from 4000 random tasks",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 16,
+    "balance": "none",
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x2": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x4": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x5": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x6": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x7": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x8": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "bx1*x1 + bx2*x2 + bx3*x3 + bx4*x4 + bx5*x5 + bx6*x6 + bx7*x7 + bx8*x8",
+      "b": "bx1*x1 + bx2*x2 + bx3*x3 + bx4*x4 + bx5*x5 + bx6*x6 + bx7*x7 + bx8*x8"
+     },
+     "priors": {
+      "bx1": -0.1,
+      "bx2": 0.2,
+      "bx3": -0.3,
+      "bx4": 0.1,
+      "bx5": -0.2,
+      "bx6": 0.3,
+      "bx7": -0.1,
+      "bx8": 0.2
+     }
+    },
+    "reject": [
+     "a.x1 == 0 & b.x1 == 0",
+     "a.x2 + b.x2 > 5"
+    ],
+    "name": "a1_size_billion"
+   },
+   "designs": [
+    {
+     "kind": "raw"
+    }
+   ]
+  },
+  {
+   "id": "a1_size_huge",
+   "about": "10^19 tasks (self-test): powers of ten everywhere",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 40,
+    "balance": "none",
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x2": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x3": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x4": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x5": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x6": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x7": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x8": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x9": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x10": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x11": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x12": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x13": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x14": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x15": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "x16": [
+      0,
+      1,
+      2,
+      3
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "bx1*x1 + bx2*x2 + bx3*x3 + bx4*x4 + bx5*x5 + bx6*x6 + bx7*x7 + bx8*x8 + bx9*x9 + bx10*x10 + bx11*x11 + bx12*x12 + bx13*x13 + bx14*x14 + bx15*x15 + bx16*x16",
+      "b": "bx1*x1 + bx2*x2 + bx3*x3 + bx4*x4 + bx5*x5 + bx6*x6 + bx7*x7 + bx8*x8 + bx9*x9 + bx10*x10 + bx11*x11 + bx12*x12 + bx13*x13 + bx14*x14 + bx15*x15 + bx16*x16"
+     },
+     "priors": {
+      "bx1": -0.1,
+      "bx2": 0.2,
+      "bx3": -0.3,
+      "bx4": 0.1,
+      "bx5": -0.2,
+      "bx6": 0.3,
+      "bx7": -0.1,
+      "bx8": 0.2,
+      "bx9": -0.3,
+      "bx10": 0.1,
+      "bx11": -0.2,
+      "bx12": 0.3,
+      "bx13": -0.1,
+      "bx14": 0.2,
+      "bx15": -0.3,
+      "bx16": 0.1
+     }
+    },
+    "dominance": false,
+    "name": "a1_size_huge"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_size_million",
+   "about": "1.7 million tasks, few of them feasible",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "balance": "none",
+    "attributes": {
+     "x1": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "x2": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "x3": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "x4": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "bx1*x1 + bx2*x2 + bx3*x3 + bx4*x4",
+      "b": "bx1*x1 + bx2*x2 + bx3*x3 + bx4*x4"
+     },
+     "priors": {
+      "bx1": -0.1,
+      "bx2": 0.2,
+      "bx3": -0.3,
+      "bx4": 0.1
+     }
+    },
+    "reject": [
+     "a.x1 ~= b.x2",
+     "a.x3 < 3",
+     "b.x4 > 1 | a.x4 > 1",
+     "a.x2 > 0 & b.x1 > 0"
+    ],
+    "name": "a1_size_million"
+   },
+   "designs": []
+  },
+  {
+   "id": "a1_dominance_true",
+   "about": "dominance = true: the status quo is still not on the list, so tasks with a programme that is no better are counted",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "dominance": true,
+    "name": "a1_dominance_true"
+   },
+   "designs": [
+    {
+     "kind": "random"
+    },
+    {
+     "kind": "raw"
+    }
+   ]
+  },
+  {
+   "id": "a1_dominance_off",
+   "about": "dominance = 'off' as text",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "dominance": "off",
+    "name": "a1_dominance_off"
+   },
+   "designs": [
+    {
+     "kind": "raw"
+    }
+   ]
+  },
+  {
+   "id": "a1_optout",
+   "about": "an opt-out without levels gets no remark on dominated programmes (self-test go)",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "none"
+    ],
+    "rows": 24,
+    "blocks": 3,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "none": "asc_none"
+     },
+     "priors": {
+      "b_q": [
+       0.35,
+       0.6
+      ],
+      "b_acc": 0.3,
+      "b_cost": -0.03,
+      "asc_none": 0.2
+     }
+    },
+    "name": "a1_optout"
+   },
+   "designs": [
+    {
+     "kind": "raw"
+    }
+   ]
+  },
+  {
+   "id": "a1_sq_partial",
+   "about": "a fixed alternative with levels of some attributes only is not compared",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "name": "a1_sq_partial"
+   },
+   "designs": [
+    {
+     "kind": "raw"
+    }
+   ]
+  },
+  {
+   "id": "a1_two_fixed",
+   "about": "two fixed alternatives, one of them between the designed ones",
+   "spec": {
+    "alternatives": [
+     "a",
+     "old",
+     "b",
+     "sq"
+    ],
+    "rows": 24,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     },
+     "old": {
+      "quality": 1,
+      "access": 0,
+      "cost": 10
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq",
+      "old": "asc_old + b_q*quality + b_acc*access + b_cost*cost"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2,
+      "asc_old": -0.1
+     }
+    },
+    "name": "a1_two_fixed"
+   },
+   "designs": [
+    {
+     "kind": "random"
+    },
+    {
+     "kind": "raw"
+    }
+   ]
+  },
+  {
+   "id": "a1_share",
+   "about": "a constant that takes most choices",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 2.5
+     }
+    },
+    "name": "a1_share"
+   },
+   "designs": [
+    {
+     "kind": "random"
+    }
+   ]
+  }
+ ],
+ "evaluations": [
+  {
+   "id": "panel_blocks_exact_importance",
+   "caseId": "panel_blocks_exact",
+   "tag": "search",
+   "options": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "importance",
+    "EvalPanelDraws": 16
+   }
+  },
+  {
+   "id": "panel_blocks_exact_importance_more",
+   "caseId": "panel_blocks_exact",
+   "tag": "random",
+   "options": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "importance",
+    "EvalPanelDraws": 64
+   }
+  },
+  {
+   "id": "panel_simulated_importance",
+   "caseId": "panel_simulated",
+   "tag": "random",
+   "options": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "importance",
+    "EvalPanelDraws": 16,
+    "PanelExactMax": 100
+   }
+  },
+  {
+   "id": "panel_simulated_importance_many",
+   "caseId": "panel_simulated",
+   "tag": "random",
+   "options": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 1000,
+    "PanelIntegration": "importance",
+    "EvalPanelDraws": 32,
+    "PanelExactMax": 100
+   }
+  },
+  {
+   "id": "panel_unit_design_blocks",
+   "caseId": "panel_unit_design",
+   "tag": "random",
+   "blocks": [
+    1,
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    2
+   ],
+   "options": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "prior",
+    "PanelExactMax": 100
+   }
+  },
+  {
+   "id": "panel_unit_design_importance",
+   "caseId": "panel_unit_design",
+   "tag": "random",
+   "blocks": [
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    3,
+    3
+   ],
+   "options": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "importance",
+    "EvalPanelDraws": 16,
+    "PanelExactMax": 100
+   }
+  },
+  {
+   "id": "mnl_plus_panel_importance",
+   "caseId": "mnl_plus_panel",
+   "tag": "search",
+   "options": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "importance",
+    "EvalPanelDraws": 16
+   }
+  },
+  {
+   "id": "panel_bayes_lognormal_importance",
+   "caseId": "panel_bayes_lognormal",
+   "tag": "random",
+   "options": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "importance",
+    "EvalPanelDraws": 16,
+    "PanelBayesDraws": 3
+   }
+  },
+  {
+   "id": "task_t18_importance",
+   "caseId": "task_t18_lognormal_cost",
+   "tag": "search",
+   "options": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "importance",
+    "EvalPanelDraws": 16
+   }
+  }
+ ],
+ "patches": [
+  {
+   "id": "search_timed_out",
+   "about": "the time limit stopped the search",
+   "caseId": "base3",
+   "tag": "search",
+   "search": true,
+   "set": [
+    {
+     "path": "search.timedOut",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "search_developed_agree",
+   "about": "five starts, two of them developed further, which agree",
+   "caseId": "base3",
+   "tag": "search",
+   "search": true,
+   "set": [
+    {
+     "path": "search.starts",
+     "value": 5
+    },
+    {
+     "path": "search.startObjectives",
+     "value": [
+      0.0939,
+      0.094,
+      0.097,
+      0.0941,
+      0.1
+     ]
+    },
+    {
+     "path": "search.startKicks",
+     "value": [
+      4,
+      2,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "path": "search.method",
+     "value": "both"
+    },
+    {
+     "path": "search.methodReason",
+     "value": "level frequencies have room, so whole tasks can be replaced as well"
+    }
+   ]
+  },
+  {
+   "id": "search_one_developed",
+   "about": "only one start was developed further: all starts count",
+   "caseId": "base3",
+   "tag": "search",
+   "search": true,
+   "set": [
+    {
+     "path": "search.starts",
+     "value": 5
+    },
+    {
+     "path": "search.startObjectives",
+     "value": [
+      0.0939,
+      0.094,
+      0.097,
+      0.0941,
+      0.1
+     ]
+    },
+    {
+     "path": "search.startKicks",
+     "value": [
+      4,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "path": "search.method",
+     "value": "rowexchange"
+    },
+    {
+     "path": "search.methodReason",
+     "value": "asked for"
+    }
+   ]
+  },
+  {
+   "id": "search_developed_disagree",
+   "about": "three starts developed further, only one near the best",
+   "caseId": "base3",
+   "tag": "search",
+   "search": true,
+   "set": [
+    {
+     "path": "search.starts",
+     "value": 5
+    },
+    {
+     "path": "search.startObjectives",
+     "value": [
+      0.0939,
+      0.096,
+      0.097,
+      0.11,
+      0.1
+     ]
+    },
+    {
+     "path": "search.startKicks",
+     "value": [
+      4,
+      2,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "path": "search.method",
+     "value": "exhaustive"
+    },
+    {
+     "path": "search.methodReason",
+     "value": "asked for"
+    }
+   ]
+  },
+  {
+   "id": "search_no_kicks_field",
+   "about": "a search without the field startKicks, a method that has no name of its own",
+   "caseId": "base3",
+   "tag": "search",
+   "search": true,
+   "set": [
+    {
+     "path": "search",
+     "remove": "startKicks"
+    },
+    {
+     "path": "search.starts",
+     "value": 3
+    },
+    {
+     "path": "search.startObjectives",
+     "value": [
+      0.2,
+      0.1,
+      0.3
+     ]
+    },
+    {
+     "path": "search.method",
+     "value": "orthogonal array"
+    },
+    {
+     "path": "search.methodReason",
+     "value": "spec.type"
+    }
+   ]
+  },
+  {
+   "id": "search_two_starts",
+   "about": "two starts: nothing on their agreement",
+   "caseId": "base3",
+   "tag": "search",
+   "search": true,
+   "set": [
+    {
+     "path": "search.starts",
+     "value": 2
+    },
+    {
+     "path": "search.startObjectives",
+     "value": [
+      0.0939,
+      0.2
+     ]
+    }
+   ]
+  },
+  {
+   "id": "search_no_method",
+   "about": "a search without the field method",
+   "caseId": "base3",
+   "tag": "search",
+   "search": true,
+   "set": [
+    {
+     "path": "search",
+     "remove": "method"
+    },
+    {
+     "path": "search.starts",
+     "value": 4
+    },
+    {
+     "path": "search.startObjectives",
+     "value": [
+      0.12345678,
+      0.12345679,
+      0.5,
+      0.1246
+     ]
+    },
+    {
+     "path": "search.startKicks",
+     "value": [
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "search_nan_start",
+   "about": "a start without an objective",
+   "caseId": "base3",
+   "tag": "search",
+   "search": true,
+   "set": [
+    {
+     "path": "search.starts",
+     "value": 3
+    },
+    {
+     "path": "search.startObjectives",
+     "value": [
+      0.1,
+      null,
+      0.1005
+     ]
+    },
+    {
+     "path": "search.startKicks",
+     "value": [
+      0,
+      0,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "id": "search_no_objectives",
+   "about": "a search without the objectives of its starts gives no remark",
+   "caseId": "base3",
+   "tag": "search",
+   "search": true,
+   "set": [
+    {
+     "path": "search",
+     "remove": "startObjectives"
+    },
+    {
+     "path": "search.timedOut",
+     "value": true
+    }
+   ]
+  },
+  {
+   "id": "blocking_absent",
+   "about": "levels that are absent from a block although they need not be",
+   "caseId": "base3",
+   "tag": "search",
+   "search": true,
+   "set": [
+    {
+     "path": "blocking.absentAvoidable",
+     "value": 2
+    }
+   ]
+  },
+  {
+   "id": "blocking_only",
+   "about": "a result without a search but with a blocking",
+   "caseId": "base3",
+   "tag": "random",
+   "search": false,
+   "set": [
+    {
+     "path": "blocking.absentAvoidable",
+     "value": 1
+    }
+   ]
+  },
+  {
+   "id": "sample_weakest",
+   "about": "the weakest parameter against the median of the others (self-test)",
+   "caseId": "base3",
+   "tag": "search",
+   "search": false,
+   "set": [
+    {
+     "path": "models(1).Sestimate",
+     "value": [
+      2,
+      4,
+      20,
+      900
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sample_weakest_even",
+   "about": "the median of an even number of others is a half",
+   "caseId": "base3",
+   "tag": "search",
+   "search": false,
+   "set": [
+    {
+     "path": "models(1).Sestimate",
+     "value": [
+      900,
+      2,
+      null,
+      5
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sample_one_parameter",
+   "about": "one parameter in the criterion",
+   "caseId": "base3",
+   "tag": "search",
+   "search": false,
+   "set": [
+    {
+     "path": "models(1).Sestimate",
+     "value": [
+      2,
+      4,
+      20,
+      900
+     ]
+    },
+    {
+     "path": "models(1).inCriterion",
+     "value": [
+      false,
+      true,
+      false,
+      false
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sample_no_blocks",
+   "about": "the same result without blocks: respondents are replications",
+   "caseId": "base3",
+   "tag": "search",
+   "search": false,
+   "set": [
+    {
+     "path": "blocks",
+     "value": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    {
+     "path": "models(1).Sestimate",
+     "value": [
+      2.5,
+      3.5,
+      0.5,
+      1.5
+     ]
+    }
+   ]
+  },
+  {
+   "id": "second_model_unidentified",
+   "about": "the second model is not identified, the first is",
+   "caseId": "two_models",
+   "tag": "search",
+   "search": false,
+   "set": [
+    {
+     "path": "models(2).identified",
+     "value": false
+    }
+   ]
+  },
+  {
+   "id": "bayes_not_identified",
+   "about": "a share of the prior draws for which the model is not identified",
+   "caseId": "water_main_bayes",
+   "tag": "search",
+   "search": false,
+   "set": [
+    {
+     "path": "models(1).bayes.shareNotIdentified",
+     "value": 0.03125
+    }
+   ]
+  },
+  {
+   "id": "bayes_not_identified_most",
+   "about": "the same, most draws",
+   "caseId": "water_main_bayes",
+   "tag": "random",
+   "search": false,
+   "set": [
+    {
+     "path": "models(1).bayes.shareNotIdentified",
+     "value": 0.9995
+    }
+   ]
+  },
+  {
+   "id": "panel_noisy",
+   "about": "importance sampling with a noisy information",
+   "caseId": "panel_blocks_exact",
+   "tag": "search",
+   "search": false,
+   "set": [
+    {
+     "path": "models(1).panelIntegration",
+     "value": {
+      "integration": "importance",
+      "tasks": 6,
+      "ess": 812.5,
+      "noise": 0.0849,
+      "pooled": false,
+      "se": 0.004
+     }
+    }
+   ]
+  },
+  {
+   "id": "panel_pooled",
+   "about": "the noise-corrected estimate was not positive definite; simulation noise of the D-error above 1%",
+   "caseId": "panel_blocks_exact",
+   "tag": "search",
+   "search": false,
+   "set": [
+    {
+     "path": "models(1).panelIntegration",
+     "value": {
+      "integration": "importance",
+      "tasks": 6,
+      "ess": 812.5,
+      "noise": -0.3,
+      "pooled": true,
+      "se": 0.0234
+     }
+    }
+   ]
+  },
+  {
+   "id": "panel_quiet",
+   "about": "importance sampling without remark (noise 5% exactly, se 1% exactly)",
+   "caseId": "panel_blocks_exact",
+   "tag": "random",
+   "search": false,
+   "set": [
+    {
+     "path": "models(1).panelIntegration",
+     "value": {
+      "integration": "importance",
+      "tasks": 6,
+      "ess": 812.5,
+      "noise": 0.05,
+      "pooled": false,
+      "se": 0.01
+     }
+    }
+   ]
+  },
+  {
+   "id": "panel_prior_short",
+   "about": "shared draws with four tasks per respondent: no remark on them; a large simulation noise",
+   "caseId": "panel_blocks_exact",
+   "tag": "search",
+   "search": false,
+   "set": [
+    {
+     "path": "models(1).panelIntegration",
+     "value": {
+      "integration": "prior",
+      "tasks": 4,
+      "ess": 812.5,
+      "noise": 0.0849,
+      "pooled": false,
+      "se": 0.5
+     }
+    }
+   ]
+  },
+  {
+   "id": "panel_no_se",
+   "about": "a panel diagnostic without the field se (a result of an older version)",
+   "caseId": "panel_blocks_exact",
+   "tag": "search",
+   "search": false,
+   "set": [
+    {
+     "path": "models(1).panelIntegration",
+     "value": {
+      "integration": "importance",
+      "tasks": 6,
+      "ess": 100,
+      "noise": 0.2,
+      "pooled": false
+     }
+    }
+   ]
+  },
+  {
+   "id": "panel_second_model",
+   "about": "the panel model is the second model",
+   "caseId": "mnl_plus_panel",
+   "tag": "search",
+   "search": false,
+   "set": [
+    {
+     "path": "models(2).panelIntegration",
+     "value": {
+      "integration": "importance",
+      "tasks": 6,
+      "ess": 812.5,
+      "noise": 0.5,
+      "pooled": false,
+      "se": 0.1234
+     }
+    }
+   ]
+  },
+  {
+   "id": "probabilities_three",
+   "about": "a predicted share above 70% and near-certain choices set by hand",
+   "caseId": "base3",
+   "tag": "random",
+   "search": false,
+   "set": [
+    {
+     "path": "meanShare",
+     "value": [
+      0.1,
+      0.19,
+      0.71
+     ]
+    },
+    {
+     "path": "maxProbability",
+     "value": [
+      0.95,
+      0.91,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.9
+     ]
+    }
+   ]
+  },
+  {
+   "id": "probabilities_two",
+   "about": "two alternatives: no remark on the share of one of them",
+   "caseId": "base2",
+   "tag": "random",
+   "search": false,
+   "set": [
+    {
+     "path": "meanShare",
+     "value": [
+      0.9,
+      0.1
+     ]
+    },
+    {
+     "path": "maxProbability",
+     "value": [
+      0.95,
+      0.95,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5,
+      0.5
+     ]
+    }
+   ]
+  }
+ ]
+}

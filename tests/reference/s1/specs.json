@@ -1,0 +1,1081 @@
+{
+ "about": "Constructed specifications of work package M1-S1 (search basics); written by make_specs.py, read by dce_dev_reference.m (refS1) and python/tests/test_s1.py.",
+ "specs": [
+  {
+   "id": "few_levels",
+   "group": "precheck",
+   "about": "no rule excludes a task, 16 tasks, 18 rows: message 'The levels give only'",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 18,
+    "attributes": {
+     "x": [
+      0,
+      1
+     ],
+     "y": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_x*x + b_y*y",
+      "b": "b_x*x + b_y*y"
+     },
+     "priors": {
+      "b_x": 0.4,
+      "b_y": -0.3
+     }
+    },
+    "dominance": false,
+    "name": "few_levels"
+   }
+  },
+  {
+   "id": "few_levels_enough",
+   "group": "precheck",
+   "about": "16 tasks, 16 rows: no error",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 16,
+    "attributes": {
+     "x": [
+      0,
+      1
+     ],
+     "y": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_x*x + b_y*y",
+      "b": "b_x*x + b_y*y"
+     },
+     "priors": {
+      "b_x": 0.4,
+      "b_y": -0.3
+     }
+    },
+    "dominance": false,
+    "name": "few_levels_enough"
+   }
+  },
+  {
+   "id": "nonunique_many_rows",
+   "group": "precheck",
+   "about": "unique false: 40 rows from 16 tasks is no error",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 40,
+    "attributes": {
+     "x": [
+      0,
+      1
+     ],
+     "y": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_x*x + b_y*y",
+      "b": "b_x*x + b_y*y"
+     },
+     "priors": {
+      "b_x": 0.4,
+      "b_y": -0.3
+     }
+    },
+    "dominance": false,
+    "unique": false,
+    "name": "nonunique_many_rows"
+   }
+  },
+  {
+   "id": "nonunique_none",
+   "group": "precheck",
+   "about": "unique false and every task rejected: 0 tasks",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x": [
+      0,
+      1
+     ],
+     "y": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_x*x + b_y*y",
+      "b": "b_x*x + b_y*y"
+     },
+     "priors": {
+      "b_x": 0.4,
+      "b_y": -0.3
+     }
+    },
+    "dominance": false,
+    "unique": false,
+    "reject": [
+     "a.x >= 0"
+    ],
+    "name": "nonunique_none"
+   }
+  },
+  {
+   "id": "dominance_mirror",
+   "group": "precheck",
+   "about": "dominance leaves 2 tasks that are mirror images of each other: 1 distinct task",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x": [
+      0,
+      1
+     ],
+     "y": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_x*x + b_y*y",
+      "b": "b_x*x + b_y*y"
+     },
+     "priors": {
+      "b_x": 0.4,
+      "b_y": -0.3
+     }
+    },
+    "dominance": "auto",
+    "name": "dominance_mirror"
+   }
+  },
+  {
+   "id": "dominance_nomirror",
+   "group": "precheck",
+   "about": "the same with mirror false: 2 tasks",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x": [
+      0,
+      1
+     ],
+     "y": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_x*x + b_y*y",
+      "b": "b_x*x + b_y*y"
+     },
+     "priors": {
+      "b_x": 0.4,
+      "b_y": -0.3
+     }
+    },
+    "dominance": "auto",
+    "mirror": false,
+    "name": "dominance_nomirror"
+   }
+  },
+  {
+   "id": "mirror_none",
+   "group": "precheck",
+   "about": "every task rejected, with a mirror pair: 0 tasks and the mirror note",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "x": [
+      0,
+      1
+     ],
+     "y": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_x*x + b_y*y",
+      "b": "b_x*x + b_y*y"
+     },
+     "priors": {
+      "b_x": 0.4,
+      "b_y": -0.3
+     }
+    },
+    "dominance": "auto",
+    "reject": [
+     "a.x >= 0"
+    ],
+    "name": "mirror_none"
+   }
+  },
+  {
+   "id": "five_rules",
+   "group": "precheck",
+   "about": "each of the five rules excludes tasks; fewer feasible tasks than rows",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 240,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost"
+     },
+     "priors": {
+      "b_q": 0.9,
+      "b_acc": 0.5,
+      "b_cost": -0.08
+     }
+    },
+    "reject": [
+     "a.cost == 40 & b.cost == 40 & a.quality ~= b.quality"
+    ],
+    "require": [
+     "a.quality + b.quality >= 1"
+    ],
+    "maxProb": 0.75,
+    "name": "five_rules"
+   }
+  },
+  {
+   "id": "five_rules_enough",
+   "group": "precheck",
+   "about": "the same rules with 24 rows: no error",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 24,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost"
+     },
+     "priors": {
+      "b_q": 0.9,
+      "b_acc": 0.5,
+      "b_cost": -0.08
+     }
+    },
+    "reject": [
+     "a.cost == 40 & b.cost == 40 & a.quality ~= b.quality"
+    ],
+    "require": [
+     "a.quality + b.quality >= 1"
+    ],
+    "maxProb": 0.75,
+    "name": "five_rules_enough"
+   }
+  },
+  {
+   "id": "large_none",
+   "group": "precheck",
+   "about": "390625 tasks, none of 4000 random ones feasible: error without a start, rare with one",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 20,
+    "attributes": {
+     "x1": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "x2": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "x3": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "x4": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": 0.2,
+      "b3": -0.2,
+      "b4": -0.1
+     }
+    },
+    "reject": [
+     "a.x1 > b.x1"
+    ],
+    "require": [
+     "a.x1 > b.x1 + 100"
+    ],
+    "name": "large_none"
+   }
+  },
+  {
+   "id": "large_some",
+   "group": "precheck",
+   "about": "390625 tasks, some feasible",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 20,
+    "attributes": {
+     "x1": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "x2": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "x3": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "x4": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b1*x1 + b2*x2 + b3*x3 + b4*x4",
+      "b": "b1*x1 + b2*x2 + b3*x3 + b4*x4"
+     },
+     "priors": {
+      "b1": 0.3,
+      "b2": 0.2,
+      "b3": -0.2,
+      "b4": -0.1
+     }
+    },
+    "reject": [
+     "a.x1 > b.x1"
+    ],
+    "name": "large_some"
+   }
+  },
+  {
+   "id": "border_listed",
+   "group": "precheck",
+   "about": "exactly 200000 tasks are still listed: 9 feasible, 12 rows",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "p": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "q": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "r": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "s": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "s": [
+       1,
+       2,
+       3,
+       4
+      ]
+     },
+     "b": {
+      "r": [
+       1,
+       2,
+       3,
+       4
+      ],
+      "s": [
+       1,
+       2,
+       3,
+       4
+      ]
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_p*p + b_q*q + b_r*r + b_s*s",
+      "b": "b_p*p + b_q*q + b_r*r + b_s*s"
+     },
+     "priors": {
+      "b_p": 0.2,
+      "b_q": 0.1,
+      "b_r": -0.1,
+      "b_s": -0.2
+     }
+    },
+    "dominance": false,
+    "require": [
+     "a.p + a.q + a.r + a.s + b.p + b.q + b.r + b.s <= 9"
+    ],
+    "name": "border_listed"
+   }
+  },
+  {
+   "id": "border_sampled",
+   "group": "precheck",
+   "about": "250000 tasks are sampled: the same rule",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "p": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "q": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "r": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "s": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "s": [
+       1,
+       2,
+       3,
+       4,
+       5
+      ]
+     },
+     "b": {
+      "r": [
+       1,
+       2,
+       3,
+       4
+      ],
+      "s": [
+       1,
+       2,
+       3,
+       4
+      ]
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_p*p + b_q*q + b_r*r + b_s*s",
+      "b": "b_p*p + b_q*q + b_r*r + b_s*s"
+     },
+     "priors": {
+      "b_p": 0.2,
+      "b_q": 0.1,
+      "b_r": -0.1,
+      "b_s": -0.2
+     }
+    },
+    "dominance": false,
+    "require": [
+     "a.p + a.q + a.r + a.s + b.p + b.q + b.r + b.s <= 9"
+    ],
+    "name": "border_sampled"
+   }
+  },
+  {
+   "id": "one_column",
+   "group": "onecolumn",
+   "about": "4 tasks, 4 rows",
+   "spec": {
+    "alternatives": [
+     "a",
+     "sq"
+    ],
+    "rows": 4,
+    "attributes": {
+     "cost": [
+      0,
+      10,
+      20,
+      30
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_c*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_c": -0.05,
+      "asc_sq": 0.2
+     }
+    },
+    "name": "one_column"
+   }
+  },
+  {
+   "id": "one_column_short",
+   "group": "onecolumn",
+   "about": "4 tasks, 8 rows: too few",
+   "spec": {
+    "alternatives": [
+     "a",
+     "sq"
+    ],
+    "rows": 8,
+    "attributes": {
+     "cost": [
+      0,
+      10,
+      20,
+      30
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_c*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_c": -0.05,
+      "asc_sq": 0.2
+     }
+    },
+    "name": "one_column_short"
+   }
+  },
+  {
+   "id": "one_column_nonunique",
+   "group": "onecolumn",
+   "about": "4 tasks, 8 rows, unique false",
+   "spec": {
+    "alternatives": [
+     "a",
+     "sq"
+    ],
+    "rows": 8,
+    "attributes": {
+     "cost": [
+      0,
+      10,
+      20,
+      30
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_c*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_c": -0.05,
+      "asc_sq": 0.2
+     }
+    },
+    "unique": false,
+    "name": "one_column_nonunique"
+   }
+  },
+  {
+   "id": "one_column_rule",
+   "group": "onecolumn",
+   "about": "a reject expression leaves 3 of 4 tasks for 4 rows",
+   "spec": {
+    "alternatives": [
+     "a",
+     "sq"
+    ],
+    "rows": 4,
+    "attributes": {
+     "cost": [
+      0,
+      10,
+      20,
+      30
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_c*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_c": -0.05,
+      "asc_sq": 0.2
+     }
+    },
+    "reject": [
+     "a.cost == 20"
+    ],
+    "name": "one_column_rule"
+   }
+  },
+  {
+   "id": "one_column_collinear",
+   "group": "onecolumn",
+   "about": "two coefficients on the same regressor, levels that are no whole numbers: dd_identify counts the tasks",
+   "spec": {
+    "alternatives": [
+     "a",
+     "sq"
+    ],
+    "rows": 3,
+    "attributes": {
+     "cost": [
+      0.5,
+      1.5,
+      2.5
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "cost": 0.5
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_c*cost + b_d*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_c": -0.05,
+      "b_d": -0.02,
+      "asc_sq": 0.2
+     }
+    },
+    "name": "one_column_collinear"
+   }
+  },
+  {
+   "id": "one_column_integer",
+   "group": "onecolumn",
+   "about": "the same with whole-number levels: the dependency is certain",
+   "spec": {
+    "alternatives": [
+     "a",
+     "sq"
+    ],
+    "rows": 3,
+    "attributes": {
+     "cost": [
+      0,
+      1,
+      2
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_c*cost + b_d*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_c": -0.05,
+      "b_d": -0.02,
+      "asc_sq": 0.2
+     }
+    },
+    "name": "one_column_integer"
+   }
+  },
+  {
+   "id": "one_column_guard",
+   "group": "onecolumn",
+   "about": "2 tasks, 3 coefficients: dd_identify skips models with fewer observations than coefficients",
+   "spec": {
+    "alternatives": [
+     "a",
+     "sq"
+    ],
+    "rows": 4,
+    "attributes": {
+     "cost": [
+      1,
+      2
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "cost": 1
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_c*cost + b_d*cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_c": -0.05,
+      "b_d": -0.02,
+      "asc_sq": 0.2
+     }
+    },
+    "unique": false,
+    "name": "one_column_guard"
+   }
+  },
+  {
+   "id": "initial_frequency",
+   "group": "initial",
+   "about": "all tasks feasible, level counts 3 and 1 in both columns force a repeated task",
+   "spec": {
+    "alternatives": [
+     "a",
+     "sq"
+    ],
+    "rows": 4,
+    "attributes": {
+     "x": [
+      0,
+      1
+     ],
+     "y": [
+      0,
+      1
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_x*x + b_y*y",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_x": 0.4,
+      "b_y": -0.3,
+      "asc_sq": 0.1
+     }
+    },
+    "dominance": false,
+    "frequency": {
+     "x": {
+      "exact": [
+       3,
+       1
+      ]
+     },
+     "y": {
+      "exact": [
+       3,
+       1
+      ]
+     }
+    },
+    "name": "initial_frequency"
+   }
+  },
+  {
+   "id": "initial_rejected",
+   "group": "initial",
+   "about": "every task rejected: 0.0% feasible",
+   "spec": {
+    "alternatives": [
+     "a",
+     "sq"
+    ],
+    "rows": 4,
+    "attributes": {
+     "x": [
+      0,
+      1
+     ],
+     "y": [
+      0,
+      1
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "x": 0,
+      "y": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_x*x + b_y*y",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_x": 0.4,
+      "b_y": -0.3,
+      "asc_sq": 0.1
+     }
+    },
+    "dominance": false,
+    "reject": [
+     "a.x >= 0"
+    ],
+    "name": "initial_rejected"
+   }
+  },
+  {
+   "id": "initial_frequency_larger",
+   "group": "initial",
+   "about": "the same idea with 16 rows and 3 columns of 4, 4 and 2 levels (for the time of a failure)",
+   "spec": {
+    "alternatives": [
+     "a",
+     "sq"
+    ],
+    "rows": 16,
+    "attributes": {
+     "x": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "y": [
+      0,
+      1,
+      2,
+      3
+     ],
+     "z": [
+      0,
+      1
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_x*x + b_y*y + b_z*z",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_x": 0.4,
+      "b_y": -0.3,
+      "b_z": 0.2,
+      "asc_sq": 0.1
+     }
+    },
+    "dominance": false,
+    "frequency": {
+     "x": {
+      "exact": [
+       13,
+       1,
+       1,
+       1
+      ]
+     },
+     "y": {
+      "exact": [
+       13,
+       1,
+       1,
+       1
+      ]
+     }
+    },
+    "name": "initial_frequency_larger"
+   }
+  }
+ ]
+}

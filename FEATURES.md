@@ -33,8 +33,8 @@ Version 0.6.1, 2027-01-02. Ngene is software of ChoiceMetrics; this toolbox is i
 | **Sample size** | S-estimates per parameter; S-error as an objective | S-estimates per parameter, the S-error (also as an objective) and the respondents they mean for the blocked design (`result.sampleSize`) |
 | **Not in this toolbox** | pivot designs, covariates and segments (`;fisher`), availability and partial-profile designs through candidate files, optimal orthogonal-in-the-differences designs, continuous levels (Nelder-Mead), fold-over | see [Possible extensions](#possible-extensions) |
 | **Reproducibility** | draw seeds and algorithm-specific stopping rules | a seed fixes the starts and draws for the selected draw method; store the exact call and versions, and use fixed effort for replay |
-| **Automation** | GUI only | functions and a command-line entry (`dce_cli`: JSON in, JSON out) |
-| **Self-test** | none | `dce_selftest`: published designs, numerical derivatives, Monte Carlo, enumeration, the panel information against simulation with very many draws |
+| **Automation** | GUI only | functions and a command-line entry (`dce_cli`: JSON in, JSON out), in MATLAB and as a Python package (`python -m dcedesign`) that needs no MATLAB |
+| **Self-test** | none | `dce_selftest`: published designs, numerical derivatives, Monte Carlo, enumeration, the panel information against simulation with very many draws. The Python package has a smaller one and is tested against numbers that MATLAB computed |
 
 Ngene scripts are read by `dce_ngene`. It keeps the script's content and the base-level rule, uses the toolbox's conventions for constants, Bayesian priors, the panel unit and model weights, and lists each such case in the result's notes; `'Emulate', true` keeps Ngene's conventions to reproduce Ngene's values. Of the 620 Ngene files from our studies of 2012–2026, 588 (95%) are translated, and 233 designs that were saved together with their scripts are evaluated. Of the other 32 files, 15 use features in the "not in this toolbox" row (optimal orthogonal-in-the-differences designs 7, models with different sets of alternatives 3, continuous levels 2, other syntax 3), 10 are incomplete or cannot be read, and 7 contain inconsistencies detected by the translator or evaluator: an attribute name misspelt in one utility function (5 files), a panel model without random parameters, and a saved design with levels that its script does not list.
 
@@ -73,7 +73,7 @@ Sources: choice-metrics.com (features, pricing, manual of Ngene Online, forum), 
 
 In rough order of usefulness for the designs made here:
 
-1. A runtime without MATLAB: the same specification, self-test and task set (`tests/ai_tasks`) for a free language, or a compiled program; most AI agents in the cloud have no MATLAB.
+1. The Python package (`python/`, which runs the toolbox without MATLAB): starts of the search and replications of the simulation in parallel; tests on Linux and macOS, with older Python versions and with other numerical libraries (so far it was run only on Windows with Python 3.14).
 2. Criteria: a list of criteria inside one model (a weighted sum now lists the model twice and evaluates it twice); a t-ratio other than 1.96 for the S-error; the B-error.
 3. After a pilot: estimating the pilot from its choice data inside the toolbox; estimates in WTP space or with correlated random coefficients; designs that hold over a grid of shifted priors.
 4. Speed of the inner loop: a compiled kernel (the interpreted loop makes fewer calls per move since version 0.6.0), and exact evaluation of a move through the matrix determinant lemma for models with many parameters.

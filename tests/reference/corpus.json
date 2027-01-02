@@ -1,0 +1,12398 @@
+{
+ "cases": [
+  {
+   "id": "base2",
+   "about": "two unlabelled alternatives, linear attributes, dominance and mirror images by default",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    }
+   }
+  },
+  {
+   "id": "base3",
+   "about": "status quo with fixed levels and a constant, alternative-specific levels, two blocks",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   }
+  },
+  {
+   "id": "water_main_fixed",
+   "about": "the example of SPEC.md with fixed priors: dummy coding, status quo first, reject rules",
+   "spec": {
+    "name": "water_main_fixed",
+    "alternatives": [
+     "sq",
+     "a",
+     "b"
+    ],
+    "rows": 24,
+    "blocks": 3,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      20,
+      40,
+      80,
+      120
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     },
+     "b": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "sq": "asc_sq + b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*quality + b_acc*access + b_cost*cost"
+     },
+     "priors": {
+      "asc_sq": 0.2,
+      "b_q": [
+       0.35,
+       0.6
+      ],
+      "b_acc": 0.3,
+      "b_cost": -0.012
+     }
+    },
+    "reject": [
+     "a.quality == 0 & a.access == 0",
+     "b.quality == 0 & b.access == 0"
+    ]
+   }
+  },
+  {
+   "id": "coding_mix",
+   "about": "effects coding with a base that is not the first level, dummy coding, a dummy interaction, a quadratic term, an alternative without utility",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "none"
+    ],
+    "rows": 24,
+    "blocks": 2,
+    "attributes": {
+     "brand": [
+      1,
+      2,
+      3
+     ],
+     "label": [
+      0,
+      1,
+      2
+     ],
+     "price": [
+      1.5,
+      2,
+      2.5,
+      3
+     ]
+    },
+    "base": {
+     "brand": 2
+    },
+    "model": {
+     "type": "MNL",
+     "utility": {
+      "a": "asc + b_brand.effects*brand + b_lab.dummy*label + b_p*price + b_pl.dummy*label*price + b_p2*price*price",
+      "b": "asc + b_brand.effects*brand + b_lab.dummy*label + b_p*price + b_pl.dummy*label*price + b_p2*price*price"
+     },
+     "priors": {
+      "asc": 1.2,
+      "b_brand": [
+       0.3,
+       -0.1
+      ],
+      "b_lab": [
+       0.2,
+       0.45
+      ],
+      "b_p": -0.9,
+      "b_pl": [
+       -0.05,
+       -0.1
+      ],
+      "b_p2": 0.05
+     }
+    },
+    "dominance": false,
+    "criterion": "D",
+    "name": "coding_mix"
+   }
+  },
+  {
+   "id": "scenario",
+   "about": "two scenario variables (one dummy coded in an interaction), a rule on a scenario variable",
+   "spec": {
+    "alternatives": [
+     "opt1",
+     "opt2"
+    ],
+    "rows": 18,
+    "blocks": 2,
+    "attributes": {
+     "time": [
+      60,
+      90,
+      120
+     ],
+     "price": [
+      50,
+      80,
+      110
+     ],
+     "purpose": [
+      0,
+      1
+     ],
+     "season": [
+      1,
+      2,
+      3
+     ]
+    },
+    "scenario": [
+     "purpose",
+     "season"
+    ],
+    "model": {
+     "utility": {
+      "opt1": "b_time*time + b_price*price + b_tb*time*purpose + b_s.dummy*season*price",
+      "opt2": "b_time*time + b_price*price + b_tb*time*purpose + b_s.dummy*season*price"
+     },
+     "priors": {
+      "b_time": -0.02,
+      "b_price": -0.03,
+      "b_tb": -0.015,
+      "b_s": [
+       -0.004,
+       0.006
+      ]
+     }
+    },
+    "reject": [
+     "purpose == 1 & season == 3 & opt1.time == 120 & opt2.time == 120"
+    ],
+    "name": "scenario"
+   }
+  },
+  {
+   "id": "labelled_dominance_list",
+   "about": "labelled alternatives with their own levels; dominance between named alternatives, one of which lacks an attribute",
+   "spec": {
+    "alternatives": [
+     "car",
+     "bus",
+     "train"
+    ],
+    "rows": 18,
+    "blocks": 2,
+    "attributes": {
+     "time": [
+      25,
+      30,
+      35,
+      40,
+      45,
+      50,
+      55,
+      70
+     ],
+     "cost": [
+      5,
+      8,
+      11,
+      12,
+      16,
+      18,
+      24
+     ],
+     "headway": [
+      10,
+      20,
+      30,
+      60
+     ]
+    },
+    "altLevels": {
+     "car": {
+      "time": [
+       30,
+       40,
+       50
+      ],
+      "cost": [
+       12,
+       18,
+       24
+      ]
+     },
+     "bus": {
+      "time": [
+       40,
+       55,
+       70
+      ],
+      "cost": [
+       5,
+       8,
+       11
+      ],
+      "headway": [
+       10,
+       20,
+       30
+      ]
+     },
+     "train": {
+      "time": [
+       25,
+       35,
+       45
+      ],
+      "cost": [
+       8,
+       12,
+       16
+      ],
+      "headway": [
+       30,
+       60
+      ]
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "car": "b_time*time + b_cost*cost",
+      "bus": "asc_bus + b_time*time + b_cost*cost + b_head*headway",
+      "train": "asc_train + b_time*time + b_cost*cost + b_head*headway"
+     },
+     "priors": {
+      "b_time": -0.04,
+      "b_cost": -0.09,
+      "b_head": -0.015,
+      "asc_bus": -0.6,
+      "asc_train": -0.2
+     }
+    },
+    "dominance": [
+     "car",
+     "bus",
+     "train"
+    ],
+    "name": "labelled_dominance_list"
+   }
+  },
+  {
+   "id": "dominance_list_sq",
+   "about": "dominance list that names a status quo whose utility is a constant only",
+   "spec": {
+    "name": "dominance_list_sq",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 16,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "dominance": [
+     "a",
+     "b",
+     "sq"
+    ]
+   }
+  },
+  {
+   "id": "dominance_zero_prior",
+   "about": "a zero prior: the attribute cannot be ranked in the dominance check",
+   "spec": {
+    "name": "dominance_zero_prior",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": 0
+     }
+    }
+   }
+  },
+  {
+   "id": "dominance_off",
+   "about": "dominance = false: no dominance rule and no mirror pairs",
+   "spec": {
+    "name": "dominance_off",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "dominance": false
+   }
+  },
+  {
+   "id": "dominance_text_on",
+   "about": "dominance = 'ON' as text, mirror = false, unique = false",
+   "spec": {
+    "name": "dominance_text_on",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "dominance": "ON",
+    "mirror": false,
+    "unique": false
+   }
+  },
+  {
+   "id": "frequency_rules",
+   "about": "exact counts, bounds, a rule for one alternative only, rows that do not divide evenly",
+   "spec": {
+    "name": "frequency_rules",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 14,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "frequency": {
+     "time": {
+      "exact": [
+       2,
+       4,
+       4,
+       4
+      ]
+     },
+     "cost": {
+      "alt1": {
+       "min": 2,
+       "max": [
+        5,
+        5,
+        4,
+        4
+       ]
+      }
+     },
+     "transfers": {
+      "min": [
+       3,
+       3,
+       3
+      ]
+     }
+    }
+   }
+  },
+  {
+   "id": "balance_none_maxprob",
+   "about": "balance = 'none', maxProb, require with functions",
+   "spec": {
+    "name": "balance_none_maxprob",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 14,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "balance": "NONE",
+    "maxProb": 0.7,
+    "require": [
+     "abs(a.cost - b.cost) <= 20",
+     "max(a.quality, b.quality) >= 1"
+    ]
+   }
+  },
+  {
+   "id": "constraint_operators",
+   "about": "every operator and function a constraint may use, references to fixed levels",
+   "spec": {
+    "name": "constraint_operators",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 14,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "dominance": false,
+    "reject": [
+     "~(a.quality ~= b.quality) & a.access == b.access & a.cost == b.cost",
+     "a.cost - sq.cost > 30 & -a.quality + 1 >= 1 | b.cost / 10 * 2 == 8 & b.quality .* b.access ./ 2 >= 1",
+     "mod(a.cost + b.cost, 30) == 0 & xor(a.access, b.access) & not(a.quality)",
+     "and(a.cost >= 3e1, b.cost <= .5e2) & or(a.quality == 2, false) & true",
+     "min(a.cost, b.cost) > 25 & floor(a.cost / 15) == ceil(b.cost / 25) & round(a.quality / 2) == 1",
+     "(a.quality > 1) == (b.quality > 1) & a.access + b.access == 2 & a.cost < 20",
+     "+a.cost < -b.cost + 30 & ~a.access"
+    ]
+   }
+  },
+  {
+   "id": "decimal_levels",
+   "about": "levels of a range (0.30000000000000004, 5.5e-17) are read as the decimals they stand for",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "fee": [
+      0.1,
+      0.2,
+      0.30000000000000004,
+      0.4,
+      0.5
+     ],
+     "quality": [
+      -0.3,
+      -0.19999999999999998,
+      -0.09999999999999998,
+      5.551115123125783e-17,
+      0.1
+     ]
+    },
+    "base": {
+     "quality": 0
+    },
+    "model": {
+     "utility": {
+      "a": "b_q.dummy*quality + b_fee*fee",
+      "b": "b_q.dummy*quality + b_fee*fee"
+     },
+     "priors": {
+      "b_q": [
+       -0.3,
+       -0.2,
+       -0.1,
+       0.1
+      ],
+      "b_fee": -2
+     }
+    },
+    "reject": [
+     "a.fee == 0.30000000000000004 & b.fee == 0.3",
+     "a.quality == 0 & b.quality == 0",
+     "abs(a.fee - b.fee) > 0.35"
+    ],
+    "name": "decimal_levels"
+   }
+  },
+  {
+   "id": "units",
+   "about": "attributes in very different units: the test for a singular information matrix must not depend on them",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 12,
+    "attributes": {
+     "new": [
+      0,
+      1
+     ],
+     "price": [
+      1000000,
+      2000000,
+      3000000
+     ],
+     "small": [
+      0.001,
+      0.002,
+      0.003,
+      0.004
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b_new*new + b_price*price + b_small*small",
+      "b": "b_new*new + b_price*price + b_small*small"
+     },
+     "priors": {
+      "b_new": 0.4,
+      "b_price": -5e-07,
+      "b_small": 100
+     }
+    },
+    "name": "units"
+   }
+  },
+  {
+   "id": "exclude_nuisance",
+   "about": "a parameter left out of the criterion as a nuisance parameter",
+   "spec": {
+    "name": "exclude_nuisance",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "exclude": [
+     "b_acc"
+    ]
+   }
+  },
+  {
+   "id": "exclude_known",
+   "about": "parameters left out of the criterion and taken as known",
+   "spec": {
+    "name": "exclude_known",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "exclude": [
+     "b_acc",
+     "asc_sq"
+    ],
+    "excludeMode": "known"
+   }
+  },
+  {
+   "id": "constants_false",
+   "about": "constants out of the criterion",
+   "spec": {
+    "name": "constants_false",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "constants": false
+   }
+  },
+  {
+   "id": "criterion_a",
+   "about": "A-error as the criterion",
+   "spec": {
+    "name": "criterion_a",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "criterion": "a"
+   }
+  },
+  {
+   "id": "two_models",
+   "about": "two multinomial logit models with weights",
+   "spec": {
+    "name": "two_models",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "models": [
+     {
+      "type": "mnl",
+      "utility": {
+       "a": "b_q*quality + b_acc*access + b_cost*cost",
+       "b": "b_q*quality + b_acc*access + b_cost*cost",
+       "sq": "asc_sq"
+      },
+      "priors": {
+       "b_q": 0.5,
+       "b_acc": 0.4,
+       "b_cost": -0.03,
+       "asc_sq": 0.2
+      },
+      "name": "main"
+     },
+     {
+      "type": "mnl",
+      "utility": {
+       "a": "b_q*quality + b_acc*access + b_cost*cost + b_qa*quality*access",
+       "b": "b_q*quality + b_acc*access + b_cost*cost + b_qa*quality*access",
+       "sq": "asc_sq"
+      },
+      "priors": {
+       "b_q": 0.4,
+       "b_acc": 0.3,
+       "b_cost": -0.025,
+       "asc_sq": 0.1,
+       "b_qa": 0.15
+      },
+      "name": "interaction"
+     }
+    ],
+    "weights": [
+     2,
+     1
+    ]
+   }
+  },
+  {
+   "id": "inline_priors",
+   "about": "priors written in the utility strings, short coding suffix",
+   "spec": {
+    "name": "inline_priors",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "utility": {
+      "a": "b_q.dummy[0.3|0.6]*quality + b_acc[ 0.4 ]*access + b_cost[-0.03]*cost",
+      "b": "b_q.d*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq[0.2]"
+     }
+    }
+   }
+  },
+  {
+   "id": "single_level",
+   "about": "an attribute with one level is a constant, except where altLevels gives levels",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "c"
+    ],
+    "rows": 12,
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "cost": [
+      10,
+      20,
+      30
+     ],
+     "warranty": [
+      2
+     ]
+    },
+    "altLevels": {
+     "c": {
+      "warranty": [
+       1,
+       3,
+       5
+      ]
+     }
+    },
+    "model": {
+     "utility": {
+      "a": "b_q*quality + b_cost*cost + b_w*warranty",
+      "b": "b_q*quality + b_cost*cost + b_w*warranty",
+      "c": "asc_c + b_q*quality + b_cost*cost + b_w*warranty"
+     },
+     "priors": {
+      "b_q": 0.4,
+      "b_cost": -0.05,
+      "b_w": 0.1,
+      "asc_c": -0.2
+     }
+    },
+    "name": "single_level"
+   }
+  },
+  {
+   "id": "three_factors",
+   "about": "a term with three varying factors; logical levels; four alternatives",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "c",
+     "d"
+    ],
+    "rows": 16,
+    "blocks": 4,
+    "attributes": {
+     "x": [
+      1,
+      2
+     ],
+     "y": [
+      false,
+      true
+     ],
+     "z": [
+      1,
+      2,
+      4,
+      8
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b_x*x*y*z + b_y*y + b_z*z + b_x1*x",
+      "b": "b_x*x*y*z + b_y*y + b_z*z + b_x1*x",
+      "c": "b_x*x*y*z + b_y*y + b_z*z + b_x1*x",
+      "d": "asc_d"
+     },
+     "priors": {
+      "b_x": 0.02,
+      "b_y": 0.3,
+      "b_z": -0.1,
+      "b_x1": 0.2,
+      "asc_d": -0.5
+     }
+    },
+    "balance": "none",
+    "name": "three_factors"
+   }
+  },
+  {
+   "id": "labels_notes_search",
+   "about": "labels, notes with characters outside ASCII, a search block",
+   "spec": {
+    "name": "labels_notes_search",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "labels": {
+     "quality": [
+      "poor",
+      "moderate",
+      "good"
+     ],
+     "access": [
+      "no",
+      "yes"
+     ]
+    },
+    "notes": [
+     "Priors from the pilot of 2025.",
+     "Za\u017c\u00f3\u0142\u0107 g\u0119\u015bl\u0105 ja\u017a\u0144."
+    ],
+    "search": {
+     "Seed": 3,
+     "Restarts": 2,
+     "Kicks": 2
+    },
+    "panelUnit": "design"
+   }
+  },
+  {
+   "id": "water_main_bayes",
+   "about": "the example of SPEC.md: Bayesian normal priors, mean over the draws",
+   "spec": {
+    "name": "water_main_bayes",
+    "alternatives": [
+     "sq",
+     "a",
+     "b"
+    ],
+    "rows": 24,
+    "blocks": 3,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      20,
+      40,
+      80,
+      120
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     },
+     "b": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "sq": "asc_sq + b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*quality + b_acc*access + b_cost*cost"
+     },
+     "priors": {
+      "asc_sq": "N(0.2, 0.25)",
+      "b_q": [
+       "N(0.35, 0.15)",
+       "N(0.60, 0.15)"
+      ],
+      "b_acc": 0.3,
+      "b_cost": "N(-0.012, 0.004)"
+     }
+    },
+    "reject": [
+     "a.quality == 0 & a.access == 0",
+     "b.quality == 0 & b.access == 0"
+    ]
+   },
+   "evaluate": {
+    "EvalBayesDraws": 64
+   },
+   "search": {
+    "Restarts": 1,
+    "Kicks": 2,
+    "BayesDraws": 32
+   }
+  },
+  {
+   "id": "bayes_median_uniform",
+   "about": "uniform and normal priors in every spelling, median over the draws, A-error",
+   "spec": {
+    "name": "bayes_median_uniform",
+    "alternatives": [
+     "sq",
+     "a",
+     "b"
+    ],
+    "rows": 24,
+    "blocks": 3,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      20,
+      40,
+      80,
+      120
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     },
+     "b": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "sq": "asc_sq + b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*quality + b_acc*access + b_cost*cost"
+     },
+     "priors": {
+      "asc_sq": "uniform(0, 0.4)",
+      "b_q": "N(0.35,0.15)|0.6",
+      "b_acc": "(u, 0.1, 0.5)",
+      "b_cost": "normal(-0.012, 0.004)"
+     },
+     "stat": "median"
+    },
+    "reject": [
+     "a.quality == 0 & a.access == 0",
+     "b.quality == 0 & b.access == 0"
+    ],
+    "criterion": "a"
+   },
+   "evaluate": {
+    "EvalBayesDraws": 64
+   },
+   "search": {
+    "Restarts": 1,
+    "Kicks": 2,
+    "BayesDraws": 32
+   }
+  },
+  {
+   "id": "bayes_halton",
+   "about": "Bayesian priors with Halton points: MATLAB's draws can be reproduced exactly (radical inverse and one shift per dimension from the Mersenne Twister)",
+   "spec": {
+    "name": "bayes_halton",
+    "alternatives": [
+     "sq",
+     "a",
+     "b"
+    ],
+    "rows": 24,
+    "blocks": 3,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      20,
+      40,
+      80,
+      120
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     },
+     "b": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "sq": "asc_sq + b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*quality + b_acc*access + b_cost*cost"
+     },
+     "priors": {
+      "asc_sq": "N(0.2, 0.25)",
+      "b_q": [
+       "N(0.35, 0.15)",
+       "N(0.60, 0.15)"
+      ],
+      "b_acc": 0.3,
+      "b_cost": "N(-0.012, 0.004)"
+     }
+    },
+    "reject": [
+     "a.quality == 0 & a.access == 0",
+     "b.quality == 0 & b.access == 0"
+    ]
+   },
+   "evaluate": {
+    "EvalBayesDraws": 64,
+    "DrawType": "halton"
+   },
+   "designs": [
+    "random"
+   ]
+  },
+  {
+   "id": "bayes_stat_fixed",
+   "about": "Bayesian priors used at their means (stat = 'fixed')",
+   "spec": {
+    "name": "bayes_stat_fixed",
+    "alternatives": [
+     "sq",
+     "a",
+     "b"
+    ],
+    "rows": 24,
+    "blocks": 3,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      20,
+      40,
+      80,
+      120
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     },
+     "b": {
+      "cost": [
+       20,
+       40,
+       80,
+       120
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "sq": "asc_sq + b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*quality + b_acc*access + b_cost*cost"
+     },
+     "priors": {
+      "asc_sq": "N(0.2, 0.25)",
+      "b_q": [
+       "N(0.35, 0.15)",
+       "N(0.60, 0.15)"
+      ],
+      "b_acc": 0.3,
+      "b_cost": "N(-0.012, 0.004)"
+     },
+     "stat": "fixed"
+    },
+    "reject": [
+     "a.quality == 0 & a.access == 0",
+     "b.quality == 0 & b.access == 0"
+    ]
+   }
+  },
+  {
+   "id": "rp_four_distributions",
+   "about": "cross-sectional mixed logit: normal, uniform, negative lognormal, triangular, fixed",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      10,
+      20,
+      30,
+      40
+     ],
+     "time": [
+      1,
+      2,
+      3
+     ],
+     "comfort": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "type": "rp",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost + b_t*time + b_c*comfort",
+      "b": "b_q*quality + b_acc*access + b_cost*cost + b_t*time + b_c*comfort",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -3.5,
+      "b_t": -0.2,
+      "b_c": 0.3,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_q": "normal(0.4)",
+      "b_acc": "uniform(0.3)",
+      "b_cost": "-lognormal(0.5)",
+      "b_t": "triangular(0.15)",
+      "b_c": "fixed"
+     }
+    },
+    "name": "rp_four_distributions"
+   },
+   "evaluate": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "prior"
+   },
+   "search": {
+    "Restarts": 1,
+    "Kicks": 1
+   }
+  },
+  {
+   "id": "rp_bayes",
+   "about": "cross-sectional mixed logit with a Bayesian mean and a Bayesian spread",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      10,
+      20,
+      30,
+      40
+     ],
+     "time": [
+      1,
+      2,
+      3
+     ],
+     "comfort": [
+      0,
+      1
+     ]
+    },
+    "model": {
+     "type": "rp",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost + b_t*time + b_c*comfort",
+      "b": "b_q*quality + b_acc*access + b_cost*cost + b_t*time + b_c*comfort",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": "N(0.4, 0.1)",
+      "b_cost": -3.5,
+      "b_t": -0.2,
+      "b_c": 0.3,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_q": "normal(U(0.2, 0.6))",
+      "b_acc": "uniform(0.3)",
+      "b_cost": "-lognormal(0.5)",
+      "b_t": "triangular(0.15)",
+      "b_c": "fixed"
+     }
+    },
+    "name": "rp_bayes"
+   },
+   "evaluate": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "prior"
+   },
+   "search": {
+    "Restarts": 1,
+    "Kicks": 1
+   }
+  },
+  {
+   "id": "panel_blocks_exact",
+   "about": "panel mixed logit, two blocks of six tasks: all 729 choice sequences are listed",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "model": {
+     "type": "rppanel",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_q": "normal(0.4)",
+      "b_acc": "normal(0.5)"
+     }
+    },
+    "name": "panel_blocks_exact"
+   },
+   "evaluate": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "prior"
+   },
+   "search": {
+    "Restarts": 1,
+    "Kicks": 1
+   }
+  },
+  {
+   "id": "panel_simulated",
+   "about": "panel mixed logit, sequences of simulated respondents (PanelExactMax = 100)",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "model": {
+     "type": "rppanel",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_q": "normal(0.4)",
+      "b_acc": "normal(0.5)"
+     }
+    },
+    "name": "panel_simulated"
+   },
+   "evaluate": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "prior",
+    "PanelExactMax": 100
+   },
+   "search": {
+    "Restarts": 1,
+    "Kicks": 1
+   },
+   "designs": [
+    "random"
+   ]
+  },
+  {
+   "id": "panel_unit_design",
+   "about": "panel mixed logit, a respondent answers every row (panelUnit = 'design')",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 8,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "model": {
+     "type": "rppanel",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_q": "normal(0.4)",
+      "b_acc": "normal(0.5)"
+     }
+    },
+    "panelUnit": "design",
+    "name": "panel_unit_design"
+   },
+   "evaluate": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "prior",
+    "PanelExactMax": 100
+   },
+   "search": {
+    "Restarts": 1,
+    "Kicks": 1
+   },
+   "designs": [
+    "random"
+   ]
+  },
+  {
+   "id": "panel_bayes_lognormal",
+   "about": "panel mixed logit with a lognormal coefficient, Bayesian mean and spread",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "model": {
+     "type": "mxl-panel",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": "U(0.2, 0.6)",
+      "b_cost": -3.5,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_q": "normal(N(0.4, 0.05))",
+      "b_cost": "-ln(0.5)"
+     }
+    },
+    "name": "panel_bayes_lognormal"
+   },
+   "evaluate": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "prior",
+    "PanelBayesDraws": 3
+   },
+   "search": {
+    "Restarts": 1,
+    "Kicks": 1
+   },
+   "designs": [
+    "random"
+   ]
+  },
+  {
+   "id": "mnl_plus_panel",
+   "about": "a multinomial logit and a panel mixed logit, equal weights",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "models": [
+     {
+      "name": "MNL",
+      "type": "mnl",
+      "utility": {
+       "a": "b_q*quality + b_acc*access + b_cost*cost",
+       "b": "b_q*quality + b_acc*access + b_cost*cost",
+       "sq": "asc_sq"
+      },
+      "priors": {
+       "b_q": 0.4,
+       "b_acc": 0.3,
+       "b_cost": -0.025,
+       "asc_sq": 0.25
+      }
+     },
+     {
+      "type": "rppanel",
+      "utility": {
+       "a": "b_q*quality + b_acc*access + b_cost*cost",
+       "b": "b_q*quality + b_acc*access + b_cost*cost",
+       "sq": "asc_sq"
+      },
+      "priors": {
+       "b_q": 0.5,
+       "b_acc": 0.4,
+       "b_cost": -0.03,
+       "asc_sq": 0.2
+      },
+      "random": {
+       "b_q": "normal(0.4)",
+       "b_acc": "normal(0.5)"
+      },
+      "name": "MXL"
+     }
+    ],
+    "name": "mnl_plus_panel"
+   },
+   "evaluate": {
+    "EvalRandomDraws": 64,
+    "EvalBayesDraws": 16,
+    "EvalPanelRespondents": 100,
+    "PanelIntegration": "prior"
+   },
+   "search": {
+    "Restarts": 1,
+    "Kicks": 1
+   }
+  },
+  {
+   "id": "full_factorial",
+   "about": "full factorial without dominated, identical and mirrored tasks",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "name": "full_factorial"
+   }
+  },
+  {
+   "id": "full_fraction",
+   "about": "random fraction of a full factorial, in blocks",
+   "spec": {
+    "alternatives": [
+     "left",
+     "right"
+    ],
+    "type": "full",
+    "attributes": {
+     "quality": [
+      1,
+      2,
+      3
+     ],
+     "price": [
+      10,
+      20,
+      30
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "left": "b_q*quality + b_p*price",
+      "right": "b_q*quality + b_p*price"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_p": -0.05
+     }
+    },
+    "rows": 12,
+    "blocks": 2,
+    "name": "full_fraction"
+   }
+  },
+  {
+   "id": "orthogonal",
+   "about": "orthogonal design, all columns in one array, blocks",
+   "spec": {
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 36,
+    "blocks": 3,
+    "type": "orthogonal",
+    "attributes": {
+     "range": [
+      300,
+      400,
+      500
+     ],
+     "charge": [
+      20,
+      40,
+      60
+     ],
+     "price": [
+      120,
+      160
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_range*range + b_charge*charge + b_price*price",
+      "alt2": "b_range*range + b_charge*charge + b_price*price"
+     }
+    },
+    "name": "orthogonal"
+   }
+  }
+ ],
+ "errors": [
+  {
+   "id": "type_not_object",
+   "spec": [
+    1,
+    2
+   ],
+   "call": "check"
+  },
+  {
+   "id": "unknown_field",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "atributes": {
+     "x": [
+      1,
+      2
+     ]
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "name_not_text",
+   "spec": {
+    "name": 5,
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "no_alternatives",
+   "spec": {
+    "name": "base3",
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "one_alternative",
+   "spec": {
+    "name": "base2",
+    "alternatives": "alt1",
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "alternative_name",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "2nd"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "alternatives_repeated",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt1"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "alternatives_numbers",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     1,
+     2
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "rows_missing",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "rows_text",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": "12",
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "rows_fraction",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12.5,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "rows_one",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 1,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "rows_bool",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": true,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "blocks_zero",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 0,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "blocks_above_rows",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 13,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "attributes_missing",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "attributes_list",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": [
+     1,
+     2,
+     3
+    ],
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "attribute_named_as_alternative",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ],
+     "alt1": [
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "levels_text",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": "fast",
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "levels_empty",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "levels_null",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      null
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "levels_repeated",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      20
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "altlevels_not_object",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": [
+     1,
+     2
+    ],
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "altlevels_unknown_alternative",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "c": {
+      "cost": [
+       10,
+       20
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "altlevels_alternative_not_object",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": [
+      10,
+      20
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "altlevels_unknown_attribute",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "price": [
+       10,
+       20
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "altlevels_one_level",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "scenario_unknown",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "scenario": [
+     "purpose"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "scenario_number",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "scenario": 3
+   },
+   "call": "check"
+  },
+  {
+   "id": "scenario_one_level",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      1
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "scenario": [
+     "transfers"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "fixed_not_object",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": "sq",
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "fixed_unknown_alternative",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "c": {
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "fixed_alternative_not_object",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": 0
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "fixed_unknown_attribute",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "price": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "fixed_not_scalar",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": [
+       0,
+       1
+      ],
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "fixed_text",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": "0",
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "fixed_scenario",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "scenario": [
+     "transfers"
+    ],
+    "fixed": {
+     "alt1": {
+      "transfers": 0
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "base_not_object",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "base": 2
+   },
+   "call": "check"
+  },
+  {
+   "id": "base_unknown_attribute",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "base": {
+     "price": 0
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "base_not_scalar",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "base": {
+     "quality": [
+      0,
+      1
+     ]
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "base_not_a_level",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "base": {
+     "quality": 5
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "model_and_models",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "models": [
+     {
+      "type": "mnl",
+      "utility": {
+       "a": "b_q*quality + b_acc*access + b_cost*cost",
+       "b": "b_q*quality + b_acc*access + b_cost*cost",
+       "sq": "asc_sq"
+      },
+      "priors": {
+       "b_q": 0.5,
+       "b_acc": 0.4,
+       "b_cost": -0.03,
+       "asc_sq": 0.2
+      }
+     }
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "no_model",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "models_empty",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "models": []
+   },
+   "call": "check"
+  },
+  {
+   "id": "models_text",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "models": "mnl"
+   },
+   "call": "check"
+  },
+  {
+   "id": "model_not_object",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "models": [
+     1,
+     2
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "model_unknown_field",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     },
+     "prior": {
+      "b_q": 1
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "model_unknown_type",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "probit",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "utility_missing",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "utility_text",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": "b_q*quality",
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "utility_unknown_alternative",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq",
+      "c": "asc_c"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "utility_unknown_attribute",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_p*price",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "utility_empty_term",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "utility_minus",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality - b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "utility_bad_head",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "2*quality",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "utility_bad_coding",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q.dumy*quality",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "utility_bad_bracket",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q[0.5*quality",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "utility_bad_attribute",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality*2",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "attribute_unused",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ],
+     "extra": [
+      1,
+      2
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "nothing_varies",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 4,
+    "attributes": {
+     "x": [
+      1
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "asc + b*x"
+     },
+     "priors": {
+      "b": 1
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "coded_constant",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq.dummy"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "coded_one_level",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 4,
+    "attributes": {
+     "x": [
+      1
+     ],
+     "y": [
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b.dummy*x + c*y",
+      "b": "c*y"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "two_codings",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "coded_two_attributes",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q.dummy*quality + b_acc*access + b_cost*cost",
+      "b": "b_q.dummy*access + b_cost*cost",
+      "sq": "asc_sq"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "two_inline_priors",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q[0.5]*quality + b_cost*cost",
+      "b": "b_q[0.6]*quality + b_cost*cost",
+      "sq": "asc_sq"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "prior_inline_and_field",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q[0.5]*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "four_factors",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 8,
+    "attributes": {
+     "w": [
+      1,
+      2
+     ],
+     "x": [
+      1,
+      2
+     ],
+     "y": [
+      1,
+      2
+     ],
+     "z": [
+      1,
+      2
+     ]
+    },
+    "model": {
+     "utility": {
+      "a": "b*w*x*y*z",
+      "b": "b*w*x*y*z"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "no_parameters",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "",
+      "b": "0",
+      "sq": ""
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "parameter_never_enters",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 8,
+    "attributes": {
+     "q": [
+      0,
+      1,
+      2
+     ],
+     "c": [
+      1,
+      2
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "q": 0,
+      "c": 0
+     }
+    },
+    "model": {
+     "utility": {
+      "a": "b_c*c",
+      "b": "b_c*c",
+      "sq": "b_q.dummy*q"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "fixed_coded_not_a_level",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 8,
+    "attributes": {
+     "q": [
+      0,
+      1,
+      2
+     ],
+     "c": [
+      1,
+      2
+     ]
+    },
+    "fixed": {
+     "sq": {
+      "q": 7,
+      "c": 0
+     }
+    },
+    "model": {
+     "utility": {
+      "a": "b_q.dummy*q + b_c*c",
+      "b": "b_q.dummy*q + b_c*c",
+      "sq": "b_q.dummy*q"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "altlevels_coded_not_a_level",
+   "spec": {
+    "alternatives": [
+     "a",
+     "b"
+    ],
+    "rows": 8,
+    "attributes": {
+     "q": [
+      0,
+      1,
+      2
+     ],
+     "c": [
+      1,
+      2
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "q": [
+       1,
+       2,
+       3
+      ]
+     }
+    },
+    "model": {
+     "utility": {
+      "a": "b_q.dummy*q + b_c*c",
+      "b": "b_q.dummy*q + b_c*c"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "priors_not_object",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": [
+      0.5,
+      0.4
+     ]
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "priors_unknown_parameter",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2,
+      "b_price": 1
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "priors_wrong_count",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": [
+       0.5,
+       0.6
+      ],
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "priors_bad_text",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": "about 0.5",
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "priors_decimal_comma",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": "0,5",
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "priors_sd_zero",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": "N(0.5, 0)",
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "priors_bounds",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": "U(0.5, 0.1)",
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "priors_null",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": null,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "priors_object",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": {
+       "mean": 0.5
+      },
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "random_in_mnl",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_q": "normal(0.3)"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "rp_without_random",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "rp",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "random_unknown_parameter",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "rp",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_x": "normal(0.3)"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "random_number",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "rp",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_q": 0.3
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "random_bad_text",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "rp",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_q": "gamma(0.3)"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "random_minus_normal",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "rp",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_q": "-normal(0.3)"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "random_spread_zero",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "rp",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_q": "normal(0)"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "random_spread_negative_bound",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "rp",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_q": "normal(U(-0.1, 0.3))"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "stat_unknown",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     },
+     "stat": "mode"
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "criterion_unknown",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "criterion": "g"
+   },
+   "call": "check"
+  },
+  {
+   "id": "criterion_number",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "criterion": 1
+   },
+   "call": "check"
+  },
+  {
+   "id": "weights_count",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "weights": [
+     1,
+     1
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "weights_negative",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "weights": [
+     -1
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "weights_text",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "weights": "1"
+   },
+   "call": "check"
+  },
+  {
+   "id": "weights_all_zero",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "weights": [
+     0
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "exclude_mode",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "excludeMode": "drop"
+   },
+   "call": "check"
+  },
+  {
+   "id": "exclude_unknown",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "exclude": [
+     "b_price"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "exclude_all",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "exclude": [
+     "b_q",
+     "b_acc",
+     "b_cost",
+     "asc_sq"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "constants_text",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "constants": "no"
+   },
+   "call": "check"
+  },
+  {
+   "id": "rows_too_few",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 2,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "panel_rows_too_few",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 2,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "rppanel",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_q": "normal(0.3)",
+      "b_acc": "normal(0.3)",
+      "b_cost": "normal(0.01)",
+      "asc_sq": "normal(1)"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "balance_unknown",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "balance": "loose"
+   },
+   "call": "check"
+  },
+  {
+   "id": "frequency_not_object",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "frequency": [
+     4,
+     4,
+     4
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "frequency_unknown_attribute",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "frequency": {
+     "price": {
+      "exact": [
+       4,
+       4,
+       4
+      ]
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "frequency_attribute_not_object",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "frequency": {
+     "time": [
+      3,
+      3,
+      3,
+      3
+     ]
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "frequency_unknown_field",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "frequency": {
+     "time": {
+      "exactly": [
+       3,
+       3,
+       3,
+       3
+      ]
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "frequency_alternative_not_object",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "frequency": {
+     "time": {
+      "alt1": 3
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "frequency_alternative_unknown_field",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "frequency": {
+     "time": {
+      "alt1": {
+       "minimum": 3
+      }
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "frequency_wrong_count",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "frequency": {
+     "time": {
+      "exact": [
+       6,
+       6
+      ]
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "frequency_negative",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "frequency": {
+     "time": {
+      "min": -1
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "frequency_text",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "frequency": {
+     "time": {
+      "min": "2"
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "frequency_cannot_be_met",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "frequency": {
+     "time": {
+      "exact": [
+       3,
+       3,
+       3,
+       4
+      ]
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "frequency_min_above_max",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "frequency": {
+     "time": {
+      "min": 4,
+      "max": 2
+     }
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "reject_number",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "reject": 5
+   },
+   "call": "check"
+  },
+  {
+   "id": "constraint_unknown_name",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "reject": [
+     "time > 30"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "constraint_not_alt_attr",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "reject": [
+     "alt3.time > 30"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "constraint_no_such_column",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "reject": [
+     "a.quality > sq.price"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "constraint_attribute_not_in_alternative",
+   "spec": {
+    "alternatives": [
+     "car",
+     "bus",
+     "train"
+    ],
+    "rows": 18,
+    "blocks": 2,
+    "attributes": {
+     "time": [
+      25,
+      30,
+      35,
+      40,
+      45,
+      50,
+      55,
+      70
+     ],
+     "cost": [
+      5,
+      8,
+      11,
+      12,
+      16,
+      18,
+      24
+     ],
+     "headway": [
+      10,
+      20,
+      30,
+      60
+     ]
+    },
+    "altLevels": {
+     "car": {
+      "time": [
+       30,
+       40,
+       50
+      ],
+      "cost": [
+       12,
+       18,
+       24
+      ]
+     },
+     "bus": {
+      "time": [
+       40,
+       55,
+       70
+      ],
+      "cost": [
+       5,
+       8,
+       11
+      ],
+      "headway": [
+       10,
+       20,
+       30
+      ]
+     },
+     "train": {
+      "time": [
+       25,
+       35,
+       45
+      ],
+      "cost": [
+       8,
+       12,
+       16
+      ],
+      "headway": [
+       30,
+       60
+      ]
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "car": "b_time*time + b_cost*cost",
+      "bus": "asc_bus + b_time*time + b_cost*cost + b_head*headway",
+      "train": "asc_train + b_time*time + b_cost*cost + b_head*headway"
+     },
+     "priors": {
+      "b_time": -0.04,
+      "b_cost": -0.09,
+      "b_head": -0.015,
+      "asc_bus": -0.6,
+      "asc_train": -0.2
+     }
+    },
+    "reject": [
+     "car.headway > 10"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "constraint_characters",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "reject": [
+     "alt1.time ^ 2 > 900"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "constraint_no_attribute",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "reject": [
+     "sq.cost > 0"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "constraint_two_comparisons",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "reject": [
+     "20 <= alt1.time <= 40"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "constraint_two_comparisons_nested",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "require": [
+     "(20 <= alt1.time <= 40) & alt2.cost > 4"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "constraint_syntax",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "reject": [
+     "alt1.time > & alt2.time"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "constraint_assignment",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "reject": [
+     "alt1.time = 30"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "constraint_short_circuit",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "reject": [
+     "alt1.time > 30 && alt2.time > 30"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "constraint_not_per_task",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "reject": [
+     "min(alt1.time) > 20"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "constraint_unbalanced",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "reject": [
+     "(alt1.time > 30"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "dominance_unknown_text",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "dominance": "sometimes"
+   },
+   "call": "check"
+  },
+  {
+   "id": "dominance_list_unknown",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "dominance": [
+     "alt1",
+     "alt3"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "dominance_true_no_pairs",
+   "spec": {
+    "alternatives": [
+     "car",
+     "bus",
+     "train"
+    ],
+    "rows": 18,
+    "blocks": 2,
+    "attributes": {
+     "time": [
+      25,
+      30,
+      35,
+      40,
+      45,
+      50,
+      55,
+      70
+     ],
+     "cost": [
+      5,
+      8,
+      11,
+      12,
+      16,
+      18,
+      24
+     ],
+     "headway": [
+      10,
+      20,
+      30,
+      60
+     ]
+    },
+    "altLevels": {
+     "car": {
+      "time": [
+       30,
+       40,
+       50
+      ],
+      "cost": [
+       12,
+       18,
+       24
+      ]
+     },
+     "bus": {
+      "time": [
+       40,
+       55,
+       70
+      ],
+      "cost": [
+       5,
+       8,
+       11
+      ],
+      "headway": [
+       10,
+       20,
+       30
+      ]
+     },
+     "train": {
+      "time": [
+       25,
+       35,
+       45
+      ],
+      "cost": [
+       8,
+       12,
+       16
+      ],
+      "headway": [
+       30,
+       60
+      ]
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "car": "b_time*time + b_cost*cost",
+      "bus": "asc_bus + b_time*time + b_cost*cost + b_head*headway",
+      "train": "asc_train + b_time*time + b_cost*cost + b_head*headway"
+     },
+     "priors": {
+      "b_time": -0.04,
+      "b_cost": -0.09,
+      "b_head": -0.015,
+      "asc_bus": -0.6,
+      "asc_train": -0.2
+     }
+    },
+    "dominance": true
+   },
+   "call": "check"
+  },
+  {
+   "id": "dominance_vector",
+   "spec": {
+    "name": "base2",
+    "alternatives": [
+     "alt1",
+     "alt2"
+    ],
+    "rows": 12,
+    "attributes": {
+     "time": [
+      20,
+      30,
+      40,
+      50
+     ],
+     "cost": [
+      4,
+      6,
+      8,
+      10
+     ],
+     "transfers": [
+      0,
+      1,
+      2
+     ]
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "alt1": "b_time*time + b_cost*cost + b_tr*transfers",
+      "alt2": "b_time*time + b_cost*cost + b_tr*transfers"
+     },
+     "priors": {
+      "b_time": -0.045,
+      "b_cost": -0.24,
+      "b_tr": -0.35
+     }
+    },
+    "dominance": [
+     1,
+     0
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "maxprob_low",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "maxProb": 0.2
+   },
+   "call": "check"
+  },
+  {
+   "id": "maxprob_high",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "maxProb": 1.5
+   },
+   "call": "check"
+  },
+  {
+   "id": "maxprob_text",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "maxProb": "0.8"
+   },
+   "call": "check"
+  },
+  {
+   "id": "panelunit_unknown",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "panelUnit": "person"
+   },
+   "call": "check"
+  },
+  {
+   "id": "unique_text",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "unique": "yes"
+   },
+   "call": "check"
+  },
+  {
+   "id": "mirror_number",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "mirror": 2
+   },
+   "call": "check"
+  },
+  {
+   "id": "labels_not_object",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "labels": [
+     "low",
+     "high"
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "labels_unknown_attribute",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "labels": {
+     "price": [
+      "low",
+      "high"
+     ]
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "labels_count",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "labels": {
+     "access": [
+      "no",
+      "maybe",
+      "yes"
+     ]
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "labels_numbers",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "labels": {
+     "access": [
+      0,
+      1
+     ]
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "notes_number",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "notes": 5
+   },
+   "call": "check"
+  },
+  {
+   "id": "search_unknown_option",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "search": {
+     "Restart": 3
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "search_bad_value",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "search": {
+     "Restarts": 0
+    }
+   },
+   "call": "check"
+  },
+  {
+   "id": "search_not_object",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "search": [
+     1,
+     2
+    ]
+   },
+   "call": "check"
+  },
+  {
+   "id": "type_unknown",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    },
+    "type": "random"
+   },
+   "call": "check"
+  },
+  {
+   "id": "design_too_few_columns",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "evaluate",
+   "design": [
+    [
+     0,
+     0,
+     10,
+     1,
+     1
+    ],
+    [
+     1,
+     1,
+     20,
+     2,
+     0
+    ],
+    [
+     2,
+     0,
+     30,
+     0,
+     1
+    ],
+    [
+     0,
+     1,
+     40,
+     1,
+     0
+    ],
+    [
+     1,
+     0,
+     10,
+     2,
+     1
+    ],
+    [
+     2,
+     1,
+     20,
+     0,
+     0
+    ],
+    [
+     0,
+     0,
+     30,
+     1,
+     1
+    ],
+    [
+     1,
+     1,
+     40,
+     2,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "design_level_not_listed",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "evaluate",
+   "design": [
+    [
+     0,
+     0,
+     10,
+     1,
+     1,
+     20
+    ],
+    [
+     1,
+     1,
+     20,
+     2,
+     0,
+     10
+    ],
+    [
+     2,
+     0,
+     35,
+     0,
+     1,
+     40
+    ],
+    [
+     0,
+     1,
+     40,
+     1,
+     0,
+     30
+    ],
+    [
+     1,
+     0,
+     10,
+     2,
+     1,
+     20
+    ],
+    [
+     2,
+     1,
+     20,
+     0,
+     0,
+     10
+    ],
+    [
+     0,
+     0,
+     30,
+     1,
+     1,
+     40
+    ],
+    [
+     1,
+     1,
+     40,
+     2,
+     0,
+     30
+    ]
+   ]
+  },
+  {
+   "id": "design_blocks_length",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "evaluate",
+   "design": [
+    [
+     0,
+     0,
+     10,
+     1,
+     1,
+     20
+    ],
+    [
+     1,
+     1,
+     20,
+     2,
+     0,
+     10
+    ],
+    [
+     2,
+     0,
+     30,
+     0,
+     1,
+     40
+    ],
+    [
+     0,
+     1,
+     40,
+     1,
+     0,
+     30
+    ],
+    [
+     1,
+     0,
+     10,
+     2,
+     1,
+     20
+    ],
+    [
+     2,
+     1,
+     20,
+     0,
+     0,
+     10
+    ],
+    [
+     0,
+     0,
+     30,
+     1,
+     1,
+     40
+    ],
+    [
+     1,
+     1,
+     40,
+     2,
+     0,
+     30
+    ]
+   ],
+   "blocks": [
+    1,
+    1,
+    2,
+    2
+   ]
+  },
+  {
+   "id": "design_blocks_text",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "evaluate",
+   "design": [
+    [
+     0,
+     0,
+     10,
+     1,
+     1,
+     20
+    ],
+    [
+     1,
+     1,
+     20,
+     2,
+     0,
+     10
+    ],
+    [
+     2,
+     0,
+     30,
+     0,
+     1,
+     40
+    ],
+    [
+     0,
+     1,
+     40,
+     1,
+     0,
+     30
+    ],
+    [
+     1,
+     0,
+     10,
+     2,
+     1,
+     20
+    ],
+    [
+     2,
+     1,
+     20,
+     0,
+     0,
+     10
+    ],
+    [
+     0,
+     0,
+     30,
+     1,
+     1,
+     40
+    ],
+    [
+     1,
+     1,
+     40,
+     2,
+     0,
+     30
+    ]
+   ],
+   "blocks": "12121212"
+  },
+  {
+   "id": "design_panel_blocks_missing",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "rppanel",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     },
+     "random": {
+      "b_q": "normal(0.3)"
+     }
+    }
+   },
+   "call": "evaluate",
+   "design": [
+    [
+     0,
+     0,
+     10,
+     1,
+     1,
+     20
+    ],
+    [
+     1,
+     1,
+     20,
+     2,
+     0,
+     10
+    ],
+    [
+     2,
+     0,
+     30,
+     0,
+     1,
+     40
+    ],
+    [
+     0,
+     1,
+     40,
+     1,
+     0,
+     30
+    ],
+    [
+     1,
+     0,
+     10,
+     2,
+     1,
+     20
+    ],
+    [
+     2,
+     1,
+     20,
+     0,
+     0,
+     10
+    ],
+    [
+     0,
+     0,
+     30,
+     1,
+     1,
+     40
+    ],
+    [
+     1,
+     1,
+     40,
+     2,
+     0,
+     30
+    ]
+   ]
+  },
+  {
+   "id": "design_too_few_rows",
+   "spec": {
+    "name": "base3",
+    "alternatives": [
+     "a",
+     "b",
+     "sq"
+    ],
+    "rows": 12,
+    "blocks": 2,
+    "attributes": {
+     "quality": [
+      0,
+      1,
+      2
+     ],
+     "access": [
+      0,
+      1
+     ],
+     "cost": [
+      0,
+      10,
+      20,
+      30,
+      40
+     ]
+    },
+    "altLevels": {
+     "a": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     },
+     "b": {
+      "cost": [
+       10,
+       20,
+       30,
+       40
+      ]
+     }
+    },
+    "fixed": {
+     "sq": {
+      "quality": 0,
+      "access": 0,
+      "cost": 0
+     }
+    },
+    "model": {
+     "type": "mnl",
+     "utility": {
+      "a": "b_q*quality + b_acc*access + b_cost*cost",
+      "b": "b_q*quality + b_acc*access + b_cost*cost",
+      "sq": "asc_sq"
+     },
+     "priors": {
+      "b_q": 0.5,
+      "b_acc": 0.4,
+      "b_cost": -0.03,
+      "asc_sq": 0.2
+     }
+    }
+   },
+   "call": "evaluate",
+   "design": [
+    [
+     0,
+     0,
+     10,
+     1,
+     1,
+     20
+    ]
+   ]
+  }
+ ]
+}

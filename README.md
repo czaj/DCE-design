@@ -2,7 +2,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25133465.svg)](https://doi.org/10.5281/zenodo.25133465)
 
-Experimental designs for discrete choice experiments in MATLAB: generate a design, block it, evaluate it, compare it with an existing one.
+Experimental designs for discrete choice experiments in MATLAB or Python: generate a design, block it, evaluate it, compare it with an existing one. Without MATLAB, the same toolbox runs as the Python package `dcedesign`, which needs only `numpy` and `scipy`: see [Without MATLAB: the Python package](#without-matlab-the-python-package).
 
 The toolbox finds efficient designs: it minimises the D-error (or the A-error, the C-error of the willingness to pay or the S-error of the sample size) of a multinomial logit, a cross-sectional or a panel mixed logit model, or of a weighted combination of models and criteria, with fixed or Bayesian priors, under level-balance rules and constraints on the choice tasks. It also builds orthogonal and full factorial designs, reads Ngene scripts, simulates the survey on a design, updates a design after a pilot, and says what it notices about a specification and a design. Each design comes with its evaluation and checks. To reproduce the cards, keep the specification, starting design, seed, exact call and software versions. Use the same draw method and a fixed search budget in starts and passes. A wall-clock cutoff can stop a run at a different move.
 
@@ -10,7 +10,7 @@ The toolbox finds efficient designs: it minimises the D-error (or the A-error, t
 
 ## Getting started
 
-Clone the public repository, change into it and run the bundled JSON example from a shell with MATLAB on the path.
+Clone the public repository, change into it and run the bundled JSON example from a shell with MATLAB on the path. (The same steps in Python are in the [next section](#without-matlab-the-python-package).)
 
 ```sh
 git clone https://github.com/czaj/DCE-design.git
@@ -63,7 +63,127 @@ dce_export(r, 'outputs');        % csv (wide and long), xlsx, json, mat, report
 
 `examples/` has six runnable scripts: a basic design, a Bayesian design with a status quo and constraints, one design for a multinomial logit and a panel mixed logit, an Ngene script, full factorial, orthogonal and efficient designs side by side, and the update of a design after a pilot (`example_6_update_after_pilot.m`). [SPEC.md](SPEC.md) documents every field of the specification. [AGENTS.md](AGENTS.md) is a short guide for AI agents that run the toolbox from the command line.
 
+## Without MATLAB: the Python package
+
+The folder `python/` holds the toolbox as a Python package, `dcedesign`. It was ported from the MATLAB code function by function and reads the same specifications ([SPEC.md](SPEC.md)), takes the same options, raises the same error identifiers and writes the same files, except the `.mat` file. It covers the whole toolbox: every model, criterion, prior and constraint, full factorial and orthogonal designs, blocking, Ngene scripts and `.ngd` files, the simulation of the survey (also with the mixed logit), and the update after a pilot.
+
+**Install.** Python 3.10 or newer. `numpy` and `scipy` are installed with the package; `openpyxl` (the extra `xlsx`) is needed to write and read workbooks. From a clone of the repository:
+
+```sh
+git clone https://github.com/czaj/DCE-design.git
+cd DCE-design
+python -m pip install "./python[xlsx]"
+python -m dcedesign selftest
+```
+
+The self-test takes about half a minute and all its checks must pass. It compares the package with published designs and with numbers that MATLAB computed, and needs neither MATLAB nor the repository. Without installing, put the folder `python` of the clone on the variable `PYTHONPATH`.
+
+**Commands.** `python -m dcedesign` takes the arguments of `dce_cli` as words: the specification, the folder for the files, then pairs of an option name and a value ([Options of `dce_cli`](#options-of-dce_cli)). The commands of Getting started are:
+
+```sh
+python -m dcedesign examples/pilot.json Check true
+python -m dcedesign examples/pilot.json outputs/pilot_v1
+python -m dcedesign examples/pilot.json outputs/pilot_check Evaluate outputs/pilot_v1/pilot_design.csv
+python -m dcedesign examples/pilot.json outputs/main_v1 Update examples/pilot_estimates.json Start outputs/pilot_v1/pilot_design.csv
+```
+
+The last line printed starts with `DCE_RESULT ` followed by JSON, as in MATLAB. The exit status is 0, or 1 after a failure.
+
+**Functions.** The names are those of MATLAB without `dce_`, and options are keyword arguments with MATLAB's names. A specification is a dict or a file; a result is a dict with the field names of [SPEC.md](SPEC.md#results). The example in MATLAB above is, in Python:
+
+```python
+import dcedesign
+
+utility = "b_q.dummy*quality + b_acc*access + b_cost*cost"
+spec = {
+    "alternatives": ["a", "b", "sq"], "rows": 24, "blocks": 3,
+    "attributes": {"quality": [0, 1, 2], "access": [0, 1], "cost": [0, 20, 40, 80, 120]},
+    "altLevels": {"a": {"cost": [20, 40, 80, 120]}, "b": {"cost": [20, 40, 80, 120]}},
+    "fixed": {"sq": {"quality": 0, "access": 0, "cost": 0}},
+    "model": {
+        "utility": {"a": utility, "b": utility, "sq": "asc_sq + " + utility},
+        "priors": {"b_q": ["N(0.35, 0.15)", "N(0.60, 0.15)"], "b_acc": 0.3, "b_cost": -0.012, "asc_sq": 0.2},
+    },
+}
+dcedesign.check(spec, Verbose=True)
+result = dcedesign.design(spec, Seed=1)
+files = dcedesign.export(result, "outputs/example_v1")
+```
+
+| MATLAB | Python |
+|---|---|
+| `dce_check(spec)` | `check(spec, Verbose=True)`; without `Verbose` it prints nothing and returns the reading |
+| `dce_design(spec, ...)` | `design(spec, ...)` |
+| `dce_evaluate(spec, design, ...)` | `evaluate(spec, design, ...)`; the design is a matrix, a dict of columns, a result or a file |
+| `dce_simulate(result, ...)` | `simulate(result, ...)` |
+| `dce_update(spec, estimates, oldDesign, ...)` | `update(spec, estimates, old_design, ...)` |
+| `dce_advise(x)` | `advise(x)` |
+| `dce_full(spec, ...)`, `dce_orthogonal(spec, ...)` | `full(spec, ...)`, `orthogonal(spec, ...)` |
+| `[y, out] = dce_block(X, B, ...)` | `y, out = block(X, B, ...)`; column numbers start at 0 |
+| `dce_report(result, file)`, `dce_export(result, folder)` | `report(result, file)`, `export(result, folder)` |
+| `dce_ngene(script)`, `[d, s] = dce_readngd(file)` | `ngene(script)`, `d, s = read_ngd(file)` |
+| `dce_selftest` | `selftest()`, or `python -m dcedesign selftest` |
+| `check_ai_task`, `grade_ai_run`, `make_ai_refs` (`tests/ai_tasks/`) | `python -m dcedesign.ai_tasks list`, `check`, `grade`, `refs` |
+
+An error is a `dcedesign.DceError` with the fields `identifier` and `message`.
+
+### How close it is to MATLAB
+
+The package was compared with MATLAB R2026b on reference numbers that MATLAB wrote for this purpose (`tests/reference/`), and its test suite repeats the comparison without MATLAB. The tests pass against the numbers that the MATLAB code of this version wrote. The counts below are from the comparisons made while the package was written: with 0.6.0, and for blocks, Sobol draws, panel models and simulated surveys with 0.5.0. Three cases have to be told apart.
+
+**Identical to rounding: everything that does not depend on a random number that MATLAB keeps to itself.** How a specification is read, constraints, information matrices, D-, A-, C- and S-errors, standard errors, willingness to pay, notes, reports and the exported files agree with MATLAB, numbers to a relative difference of 1e-10 or less (a little more only for an inverse of a badly conditioned matrix) and texts word for word (except a message that quotes the JSON or expression parser of each language, and the speed that the advice quotes, which each measures itself). This was tested on 65 specifications with 152 invalid ones, on 52 more for the C-error and the S-error, and on 89 runs of `dce_cli`. All 602 Ngene scripts of the test corpus are translated alike. Full factorials, their random fractions and orthogonal designs are MATLAB's row for row, blocks apart. With `DrawType = 'halton'` the prior draws are MATLAB's too, and so are the values for Bayesian priors. Given the same choices, the multinomial logit and the mixed logit of the simulation return the same estimates and standard errors.
+
+**The search: as a rule the same design for the same seed.** The package reproduces the random numbers of MATLAB's search and makes the same moves until two moves tie to the last digit; rounding then decides, and it differs between the languages. "MATLAB's design" below means the same set of choice tasks.
+
+| Searches with the same seed in both languages | MATLAB's design | The other designs |
+|---|---|---|
+| D- and A-error, 307 searches: 288 with little effort (mostly 2 or 3 starts and 4 to 12 rounds), 19 with the default effort | 263 (86%) | 44; their criterion is between 0.8% below and 0.7% above that of MATLAB's design, the median is equal |
+| of these, the 19 with the default effort (960 rounds) | 14 | 5; four have the same criterion, one is 0.05% worse |
+| C-error, S-error and their sums with the D-error, 215 searches with little effort | 198 (92%) | 17; between 0.5% below and 1.1% above |
+| the same with the default effort, 12 searches | 9 | 3; the same criterion to six digits |
+| correlated Bayesian priors, Halton draws, 15 searches with little effort | 15 | |
+| update after a pilot, Halton draws, 25 searches with little effort | 24 | 1; the same criterion |
+
+Nearly all searches of the table are for a multinomial logit, with fixed priors or Halton draws. The agreement is not spread evenly: a few specifications with ties built in (interchangeable alternatives, zero priors) account for most of the differences. One of them returned MATLAB's design in only 2 of 12 searches on the C- and S-error.
+
+**Statistical: what rests on other random numbers.** MATLAB's scrambled Sobol points and normal random numbers cannot be reproduced. The blocks and the simulated choices have random numbers of their own by decision. So these differ from MATLAB for the same seed:
+
+- *The blocks.* The choice tasks are MATLAB's, their assignment to blocks is another one. Over 91 blocked designs 70.8% of the restarts of the Python search ended at the best blocking known for the design, and 70.7% of MATLAB's.
+- *Bayesian priors with the default Sobol draws.* The reported D-error of a given design for a multinomial logit (2,048 draws) was within 0.006% of MATLAB's for the mean over the draws and within 0.13% for the median. Searches give another design of the same quality: in three searches with little effort the criterion was 0.03% and 0.17% above MATLAB's and equal to it; in six updates after a pilot at the default effort four designs were MATLAB's, one was 0.06% better and one 0.01% worse.
+- *Panel mixed logit.* The design is another one. At the default effort eight designs had a criterion between 1.3% below and 0.14% above that of MATLAB's design for the same specification, with a median of 0.07% above (both designs evaluated on the same draws). In a search with one start and one round one design was 2.2% worse. Given MATLAB's blocks, Halton draws and `PanelIntegration = 'prior'`, 28 of 30 whole runs return MATLAB's design row for row. For the C-error and the S-error with the default draws this was measured on one specification only: three seeds each, and the criterion was equal to that of MATLAB's design to four digits.
+- *Simulation of the survey.* In 930 comparisons of shares, means and spreads with MATLAB's output the largest difference was 3.4 standard errors, which is what two samples give.
+
+The 26 gold specifications of `tests/ai_tasks` were run through `python -m dcedesign` and graded against the results of MATLAB 0.6.0: all 26 pass, and the 22 efficient designs have a criterion between 0.50% below and 0.11% above that of MATLAB's (with 240 rounds in Python, its default at that time, and 960 in MATLAB).
+
+### Speed
+
+Each of these comparisons was made on one computer that other programs were using, so the ratio counts more than the seconds, and none of them is a promise for another problem. The first two are with version 0.5.0 of both languages; the MATLAB loop has become faster since.
+
+| What was timed | Python, one thread | MATLAB | Conditions |
+|---|---|---|---|
+| Whole default run, multinomial logit, 4 specifications of 12 to 60 rows, and one with Bayesian priors | 0.32 to 0.52 of MATLAB's time (2.4 to 30 s) | 7 to 66 s | version 0.5.0 (240 rounds); the same slow cores and priority; MATLAB on two threads |
+| Whole default run, panel mixed logit, 8 specifications of 8 to 24 rows | 0.36 to 0.59 of MATLAB's time (7 to 81 s) | 13 to 143 s | version 0.5.0; the same slow cores and priority; one thread each |
+| Default search for the C-error, the S-error and the sum of the D- and the C-error, 4 specifications | 10 to 30 s | 22 to 53 s | version 0.6.0 (960 rounds); MATLAB on two threads of slow cores, Python not on the same cores: an indication only |
+| Default search of the largest test specification, 60 rows in 15 columns | 99 to 109 s | 99 s | version 0.6.0 (960 rounds); not at the same time, Python inside a run of the test suite |
+| Simulation with the mixed logit, 4 cases, 100 or 200 replications | 8 to 109 s | 11 to 116 s | version 0.6.0; MATLAB on two threads of slow cores |
+| Importance sampling for one block of a panel model, 6 cases | 1.1 to 1.6 times MATLAB's time | 0.03 to 3.1 s | version 0.5.0; the same slow cores; MATLAB on two threads |
+
+In whole runs the package was between about three times as fast as MATLAB and as fast as MATLAB; for the largest problem the advantage over version 0.5.0 (0.43 of MATLAB's time) did not show with version 0.6.0. A process of its own adds about two seconds for starting Python and loading `numpy` and `scipy`. MATLAB can spread the starts over a parallel pool, which the package cannot.
+
+### What is different or missing
+
+- No `.mat` file is written. The `.json` file holds the result, and `files` in `DCE_RESULT` has no `mat`. Without `openpyxl` there is no workbook either, and a note says so.
+- `Parallel` is accepted, but the starts of a search and the replications of a simulation run one after another.
+- A result of the package DCE for `update` is read from a `.mat` file only if it was saved with `-v7` or `-v6`. A file saved with `-v7.3`, a MATLAB table and names stored as MATLAB strings are refused with a message that says what to do. The reader was tested on synthetic files, not on the result of a real estimation.
+- `result["levels"]` and the column numbers in `block` start at 0. Tasks, blocks and the numbers of models start at 1, as in MATLAB and in the files.
+- The package was run only on Windows with Python 3.14.4, numpy 2.6.0 and scipy 1.18.1. It uses nothing that is known to need this system, but Linux, macOS and older Python versions were not tried. Run the self-test first. On another processor or numerical library a search can end in another design of the same quality; the self-test accepts that and says so.
+- Its self-test is smaller than `dce_selftest`; the comparison with MATLAB is in the test suite (`python/tests/`, run with `pytest`).
+
+[python/PLAN.md](python/PLAN.md) lists the remaining differences and says how the package is built and tested.
+
 ## Functions
+
+The MATLAB functions; their Python names are in the section above.
 
 | Function | Purpose |
 |---|---|
@@ -282,7 +402,7 @@ Version 0.4.0 gave a multinomial logit with fixed priors 240 rounds. For the eig
 
 Version 0.3.0 gave lower values in 13 of the 15 cases. Its design N was 0.02% and its design L 4.4% worse than Ngene's, for two reasons that the search of version 0.4.0 removes. It spent its time on new random starts instead of developing the best ones, and it searched for panel models on the multinomial logit at the prior means, which in design L hardly follows the panel criterion. Its results for E and K were also too favourable, because the translated `;cond` rules left their level counts more room than Ngene's had.
 
-With version 0.4.0 we then repeated the comparison for the 216 other `.ngd` files in our archive, from about 20 studies; the numbers of this paragraph are those of 0.4.0 and were not computed again. Many are successive versions of one design, and some of these files served to find errors in earlier drafts of version 0.4.0, so they are not an independent sample. The new design is better in 198 cases, whichever draws are used for the evaluation, and equal to Ngene's within 0.02% in 14. In two Bayesian designs the sign of the difference depends on the prior draws. One design is worse in the evaluation with 8,000 respondents (+68.5%) and better in both evaluations with the default sample (-23.6% and -27.4%): its random coefficients have such wide spreads that the panel criterion does not settle even with 8,000 respondents. For one script, with a cost prior that makes nearly all choices certain, the toolbox finds no design that identifies all parameters. The median reduction is 2.4%; it is 12% for the 69 designs with a panel model and 0.8% for the others, which include all 14 ties.
+We repeated the comparison for the 216 other `.ngd` files in our archive, from about 20 studies, with version 0.4.0 and again with version 0.6.1; the numbers of this paragraph are those of 0.6.1 (215 designs made by 0.6.0, whose search 0.6.1 does not change, and the one script that the correction of 0.6.1 concerns searched again). Many of the files are successive versions of one design, and some of them served to find errors in earlier drafts of version 0.4.0, so they are not an independent sample. The new design is better in 201 cases, whichever draws are used for the evaluation, and equal to Ngene's within 0.005% in 10. In three Bayesian designs the sign of the difference depends on the prior draws; all three are within 0.5% of Ngene's design. One design is worse in the evaluation with 8,000 respondents (+68.5%), and the two evaluations with the default sample disagree (+103.6% and -25.8%): its random coefficients have such wide spreads that the panel criterion does not settle even with 8,000 respondents. For one script, with a cost prior that makes nearly all choices certain, the toolbox finds no design that identifies all parameters. The median reduction is 2.5%; it is 12% for the 69 designs with a panel model and 0.8% for the 146 others, which include all the ties. Against version 0.4.0 the designs with a panel model are the same. Of the 146 others, among which a multinomial logit with fixed priors now gets 960 rounds instead of 240, 90 are better (by up to 13.5%), 49 the same and 7 worse (six by less than 0.05%, one by 0.70%); all searches together took 1.9 times as long, on shared computers.
 
 Archived Ngene output sheets also permitted a direct check of the reported D-errors. Nine MNL values matched the toolbox to six decimal places on identical cards and priors. Four of these designs also had identical block assignments and a panel mixed logit output. On those four, the toolbox's panel D-errors (importance sampling, 512 draws per sequence, 2,000 respondents, seed 1) ranged from 5.71% below to 5.04% above the archived Ngene values. Plain prior sampling in MATLAB with the original scripts' small draw counts gave substantially different numbers from the native output.
 
@@ -364,9 +484,11 @@ For two alternatives both searches retained exactly the same marginal level coun
 | `test_dce_block.m` | tests and worked example of `dce_block` (the published hotel design); run by `tests/run_tests.m` |
 | `SPEC.md`, `AGENTS.md`, `FEATURES.md` | specification reference, guide for AI agents, feature comparison |
 | `tests/ai_tasks/` | 26 requests as a researcher would write them, each with a gold specification, and a checker for what an AI agent delivers (`tasks.json`, `check_ai_task.m`, `grade_ai_run.m`, `make_ai_refs.m`) |
+| `python/` | the Python package `dcedesign` (`python/README.md`: install and first command; `python/PLAN.md`: how it is built), with its tests in `python/tests/` |
+| `dce_dev_reference.m`, `tests/reference/` | developer tool that writes MATLAB's reference numbers, and these numbers, with which the Python package is tested; not needed to use the toolbox |
 | `CITATION.cff`, `LICENSE` | how to cite; licence (CC BY 4.0) |
 
-Requires MATLAB R2022a or later (paged matrix functions) and the Statistics and Machine Learning Toolbox for Sobol draws (Halton draws are used without it). The Parallel Computing Toolbox is optional.
+The MATLAB toolbox requires MATLAB R2022a or later (paged matrix functions) and the Statistics and Machine Learning Toolbox for Sobol draws (Halton draws are used without it). The Parallel Computing Toolbox is optional. The Python package requires Python 3.10 or newer with `numpy` and `scipy`, and `openpyxl` for workbooks; it needs none of the MATLAB products.
 
 ## Citing
 
